@@ -309,7 +309,7 @@ public class FirefoxDriver : WebDriver
     /// <returns>The unique identifier of the installed add-on.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="addOnDirectoryToInstall"/> is null or empty.</exception>
     /// <exception cref="ArgumentException">If the directory at <paramref name="addOnDirectoryToInstall"/> does not exist.</exception>
-    [Obsolete("Use InstallAddOnFromDirectoryAsync instead.")]
+    [Obsolete("Use InstallWebExtensionAsync instead.")]
     public string InstallAddOnFromDirectory(string addOnDirectoryToInstall, bool temporary = false)
     {
         return Task.Run(() => this.InstallAddOnFromDirectoryAsync(addOnDirectoryToInstall, temporary)).GetAwaiter().GetResult();
@@ -324,6 +324,7 @@ public class FirefoxDriver : WebDriver
     /// <returns>A task that represents the asynchronous operation. The task result contains the following: The unique identifier of the installed add-on.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="addOnDirectoryToInstall"/> is null or empty.</exception>
     /// <exception cref="ArgumentException">If the directory at <paramref name="addOnDirectoryToInstall"/> does not exist.</exception>
+    [Obsolete("Use InstallWebExtensionAsync instead.")]
     public async Task<string> InstallAddOnFromDirectoryAsync(string addOnDirectoryToInstall, bool temporary = false, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(addOnDirectoryToInstall))
@@ -353,7 +354,7 @@ public class FirefoxDriver : WebDriver
     /// or
     /// <para>If the file at <paramref name="addOnFileToInstall"/> does not exist.</para>
     /// </exception>
-    [Obsolete("Use InstallAddOnFromFileAsync instead.")]
+    [Obsolete("Use InstallWebExtensionAsync instead.")]
     public string InstallAddOnFromFile(string addOnFileToInstall, bool temporary = false)
     {
         return Task.Run(() => this.InstallAddOnFromFileAsync(addOnFileToInstall, temporary)).GetAwaiter().GetResult();
@@ -371,6 +372,7 @@ public class FirefoxDriver : WebDriver
     /// or
     /// <para>If the file at <paramref name="addOnFileToInstall"/> does not exist.</para>
     /// </exception>
+    [Obsolete("Use InstallWebExtensionAsync instead.")]
     public async Task<string> InstallAddOnFromFileAsync(string addOnFileToInstall, bool temporary = false, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(addOnFileToInstall))
@@ -400,7 +402,7 @@ public class FirefoxDriver : WebDriver
     /// <param name="temporary">Whether the add-on is temporary; required for unsigned add-ons.</param>
     /// <returns>The unique identifier of the installed add-on.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="base64EncodedAddOn"/> is null or empty.</exception>
-    [Obsolete("Use InstallAddOnAsync instead.")]
+    [Obsolete("Use InstallWebExtensionFromBase64Async instead.")]
     public string InstallAddOn(string base64EncodedAddOn, bool temporary = false)
     {
         return Task.Run(() => this.InstallAddOnAsync(base64EncodedAddOn, temporary)).GetAwaiter().GetResult();
@@ -414,6 +416,7 @@ public class FirefoxDriver : WebDriver
     /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains the following: The unique identifier of the installed add-on.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="base64EncodedAddOn"/> is null or empty.</exception>
+    [Obsolete("Use InstallWebExtensionFromBase64Async instead.")]
     public async Task<string> InstallAddOnAsync(string base64EncodedAddOn, bool temporary = false, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(base64EncodedAddOn))
@@ -436,7 +439,7 @@ public class FirefoxDriver : WebDriver
     /// </summary>
     /// <param name="addOnId">The ID of the add-on to uninstall.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="addOnId"/> is null or empty.</exception>
-    [Obsolete("Use UninstallAddOnAsync instead.")]
+    [Obsolete("Use UninstallWebExtensionAsync instead.")]
     public void UninstallAddOn(string addOnId)
     {
         Task.Run(() => this.UninstallAddOnAsync(addOnId)).GetAwaiter().GetResult();
@@ -449,6 +452,7 @@ public class FirefoxDriver : WebDriver
     /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="addOnId"/> is null or empty.</exception>
+    [Obsolete("Use UninstallWebExtensionAsync instead.")]
     public async Task UninstallAddOnAsync(string addOnId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(addOnId))

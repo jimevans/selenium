@@ -20,6 +20,8 @@
 using System.IO;
 using OpenQA.Selenium.Firefox;
 
+#pragma warning disable CS0618 // The add-on methods are obsolete, but still have to work
+
 namespace OpenQA.Selenium.Tests.Firefox;
 
 [TestFixture]

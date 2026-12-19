@@ -85,6 +85,11 @@ public sealed class FakeRemoteEnd : IAsyncDisposable
     public bool ClosesConnectionOnQuit { get; set; }
 
     /// <summary>
+    /// Gets or sets the browser that new sessions report.
+    /// </summary>
+    public string BrowserName { get; set; } = "chrome";
+
+    /// <summary>
     /// Gets the values that classic commands return, by the end of their path. Others return null.
     /// </summary>
     public ConcurrentDictionary<string, string> HttpValues { get; } = new();
@@ -231,7 +236,7 @@ public sealed class FakeRemoteEnd : IAsyncDisposable
         JsonNode value = null;
         if (context.Request.Method == "POST" && context.Request.Path == "/session")
         {
-            JsonObject capabilities = new() { ["browserName"] = "chrome", ["unhandledPromptBehavior"] = "ignore", ["pageLoadStrategy"] = this.PageLoadStrategy };
+            JsonObject capabilities = new() { ["browserName"] = this.BrowserName, ["unhandledPromptBehavior"] = "ignore", ["pageLoadStrategy"] = this.PageLoadStrategy };
             if (this.OffersBiDi)
             {
                 capabilities["webSocketUrl"] = $"ws://{context.Request.Host}/bidi";

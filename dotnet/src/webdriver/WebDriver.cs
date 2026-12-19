@@ -30,7 +30,7 @@ namespace OpenQA.Selenium;
 /// <summary>
 /// A base class representing a driver for a web browser.
 /// </summary>
-public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator
+public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator, IHasWebExtensions
 {
     /// <summary>
     /// The default command timeout for HTTP requests in a RemoteWebDriver instance.
@@ -601,6 +601,24 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     public ITargetLocator SwitchTo()
     {
         return new TargetLocator(this);
+    }
+
+    /// <inheritdoc/>
+    public Task<WebExtension> InstallWebExtensionAsync(string path, WebExtensionOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        return new WebExtensionManager(this).InstallAsync(path, options, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public Task<WebExtension> InstallWebExtensionFromBase64Async(string base64EncodedExtension, WebExtensionOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        return new WebExtensionManager(this).InstallFromBase64Async(base64EncodedExtension, options, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public Task UninstallWebExtensionAsync(WebExtension extension, CancellationToken cancellationToken = default)
+    {
+        return new WebExtensionManager(this).UninstallAsync(extension, cancellationToken);
     }
 
     /// <summary>
