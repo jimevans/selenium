@@ -17,6 +17,10 @@
 // under the License.
 // </copyright>
 
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Text;
+
 namespace OpenQA.Selenium;
 
 /// <summary>
@@ -54,5 +58,57 @@ public class JavaScriptException : WebDriverException
     public JavaScriptException(string? message, Exception? innerException)
         : base(message, innerException)
     {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="JavaScriptException"/> class with
+    /// a specified error message and the stack frames of the script that failed.
+    /// </summary>
+    /// <param name="message">The message that describes the error.</param>
+    /// <param name="scriptStackTrace">The stack frames of the script, innermost first,
+    /// or <see langword="null"/> if they are not known.</param>
+    public JavaScriptException(string? message, IEnumerable<StackTraceElement>? scriptStackTrace)
+        : base(message)
+    {
+        if (scriptStackTrace is not null)
+        {
+            this.ScriptStackTrace = new ReadOnlyCollection<StackTraceElement>(new List<StackTraceElement>(scriptStackTrace));
+        }
+    }
+
+    /// <summary>
+    /// Gets the stack frames of the script that failed, innermost first. The list is empty when
+    /// the driver did not report them, as classic WebDriver over HTTP does not.
+    /// </summary>
+    /// <remarks>
+    /// Line and column numbers count from 1. For frames in the script itself, they are where the
+    /// browser placed the script when it ran it, which may not match the lines of the script text.
+    /// </remarks>
+    public ReadOnlyCollection<StackTraceElement> ScriptStackTrace { get; } = new ReadOnlyCollection<StackTraceElement>([]);
+
+    /// <summary>
+    /// Gets the stack trace of the exception: the frames of the script that failed, if they are known,
+    /// followed by the frames of the .NET code that ran it.
+    /// </summary>
+    public override string? StackTrace
+    {
+        get
+        {
+            if (this.ScriptStackTrace.Count == 0)
+            {
+                return base.StackTrace;
+            }
+
+            StringBuilder builder = new StringBuilder();
+            foreach (StackTraceElement frame in this.ScriptStackTrace)
+            {
+                string name = string.IsNullOrEmpty(frame.MethodName) ? "<anonymous>" : frame.MethodName;
+                builder.AppendFormat(CultureInfo.InvariantCulture, "   at {0} ({1}:{2}:{3})", name, frame.FileName, frame.LineNumber, frame.ColumnNumber);
+                builder.AppendLine();
+            }
+
+            builder.Append(base.StackTrace);
+            return builder.ToString();
+        }
     }
 }

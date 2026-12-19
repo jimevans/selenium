@@ -296,11 +296,20 @@ public class WebElement : IWebElement, IFindsElement, IWrapsDriver, ILocatable, 
     public virtual async Task<bool> IsDisplayedAsync(CancellationToken cancellationToken = default)
     {
         Dictionary<string, object> parameters = new Dictionary<string, object>();
-        string atom = GetWrappedAtom("is_displayed", ResourceUtilities.IsDisplayedAtom);
-        parameters.Add("script", atom);
-        parameters.Add("args", new object[] { ((IWebDriverObjectReference)this).ToDictionary() });
-
-        Response commandResponse = await ExecuteAsync(DriverCommand.ExecuteScript, parameters, cancellationToken).ConfigureAwait(false);
+        Response commandResponse;
+        if (this.driver.UsesBiDi)
+        {
+            // The browser already has the script.
+            parameters.Add("id", this.Id);
+            commandResponse = await this.ExecuteAsync(DriverCommand.IsElementDisplayed, parameters, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            string atom = GetWrappedAtom("is_displayed", ResourceUtilities.IsDisplayedAtom);
+            parameters.Add("script", atom);
+            parameters.Add("args", new object[] { ((IWebDriverObjectReference)this).ToDictionary() });
+            commandResponse = await this.ExecuteAsync(DriverCommand.ExecuteScript, parameters, cancellationToken).ConfigureAwait(false);
+        }
 
         return Convert.ToBoolean(commandResponse.Value);
     }

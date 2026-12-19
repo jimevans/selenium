@@ -11,6 +11,7 @@ dotnet_nunit_test_suite(
         ],
     ),
     out = "Selenium.WebDriver.UnitTests",
+    project_sdk = "web",
     tags = ["unit"],
     target_frameworks = ["net10.0"],
     deps = [

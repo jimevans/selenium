@@ -123,7 +123,7 @@ public class RemoteWebDriver : WebDriver, IDevTools, IHasDownloads
     /// <param name="commandTimeout">The maximum amount of time to wait for each command.</param>
     [Obsolete("Use CreateAsync instead.")]
     public RemoteWebDriver(Uri remoteAddress, ICapabilities capabilities, TimeSpan commandTimeout)
-        : this(new HttpCommandExecutor(remoteAddress, commandTimeout), capabilities)
+        : this(new BiDi.BiDiCommandExecutor(new HttpCommandExecutor(remoteAddress, commandTimeout), commandTimeout), capabilities)
     {
     }
 
@@ -176,7 +176,8 @@ public class RemoteWebDriver : WebDriver, IDevTools, IHasDownloads
     /// <returns>A task whose result is the new driver, with its session started.</returns>
     public static async Task<RemoteWebDriver> CreateAsync(Uri remoteAddress, ICapabilities capabilities, TimeSpan? commandTimeout = null, CancellationToken cancellationToken = default)
     {
-        RemoteWebDriver driver = new RemoteWebDriver(new HttpCommandExecutor(remoteAddress, commandTimeout ?? DefaultCommandTimeout));
+        TimeSpan timeout = commandTimeout ?? DefaultCommandTimeout;
+        RemoteWebDriver driver = new RemoteWebDriver(new BiDi.BiDiCommandExecutor(new HttpCommandExecutor(remoteAddress, timeout), timeout));
         await driver.InitializeSessionAsync(capabilities, cancellationToken).ConfigureAwait(false);
         return driver;
     }

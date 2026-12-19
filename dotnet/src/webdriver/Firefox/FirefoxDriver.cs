@@ -519,7 +519,7 @@ public class FirefoxDriver : WebDriver
         try
         {
             await service.StartAsync(cancellationToken).ConfigureAwait(false);
-            return new DriverServiceCommandExecutor(service, commandTimeout);
+            return new BiDi.BiDiCommandExecutor(new DriverServiceCommandExecutor(service, commandTimeout), commandTimeout);
         }
         catch
         {

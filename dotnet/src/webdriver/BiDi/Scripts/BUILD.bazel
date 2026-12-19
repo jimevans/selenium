@@ -1,0 +1,33 @@
+load("@aspect_rules_esbuild//esbuild:defs.bzl", "esbuild")
+load("@aspect_rules_js//js:defs.bzl", "js_library")
+
+js_library(
+    name = "preload-config",
+    srcs = ["esbuild.preload.config.mjs"],
+)
+
+js_library(
+    name = "page-call-config",
+    srcs = ["esbuild.page-call.config.mjs"],
+)
+
+[
+    esbuild(
+        name = name,
+        srcs = glob(["*.js"]) + ["//javascript/atoms:atoms-npm-compiled"],
+        bundle = True,
+        config = ":%s-config" % name,
+        entry_point = "%s.js" % name,
+        format = "iife",
+        output = "%s.generated.js" % name,
+        platform = "browser",
+        # The text is sent to the browser, which could not fetch a source map.
+        sourcemap = "",
+        target = "es2020",
+        visibility = ["//dotnet/src/webdriver:__pkg__"],
+    )
+    for name in [
+        "page-call",
+        "preload",
+    ]
+]
