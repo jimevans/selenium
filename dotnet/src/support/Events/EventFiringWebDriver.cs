@@ -27,7 +27,7 @@ namespace OpenQA.Selenium.Support.Events;
 /// A wrapper around an arbitrary WebDriver instance which supports registering for
 /// events, e.g. for logging purposes.
 /// </summary>
-public class EventFiringWebDriver : IWebDriver, IJavaScriptExecutor, ITakesScreenshot, IWrapsDriver
+public class EventFiringWebDriver : IWebDriver, IJavaScriptExecutor, ITakesScreenshot, IWrapsDriver, IHasNetwork
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="EventFiringWebDriver"/> class.
@@ -129,6 +129,11 @@ public class EventFiringWebDriver : IWebDriver, IJavaScriptExecutor, ITakesScree
     /// Gets the <see cref="IWebDriver"/> wrapped by this EventsFiringWebDriver instance.
     /// </summary>
     public IWebDriver WrappedDriver { get; }
+
+    /// <inheritdoc/>
+    /// <exception cref="NotSupportedException">If the wrapped driver cannot observe and change network traffic.</exception>
+    public INetwork Network => (this.WrappedDriver as IHasNetwork)?.Network
+        ?? throw new NotSupportedException("The wrapped driver does not support the network API.");
 
     /// <summary>
     /// Gets or sets the URL the browser is currently displaying.
@@ -1276,6 +1281,7 @@ public class EventFiringWebDriver : IWebDriver, IJavaScriptExecutor, ITakesScree
 
         public ILogs Logs => this.wrappedOptions.Logs;
 
+        [Obsolete("Use the Network property of the driver instead.")]
         public INetwork Network => this.wrappedOptions.Network;
 
         /// <summary>

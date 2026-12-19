@@ -17,96 +17,205 @@
 // under the License.
 // </copyright>
 
-using OpenQA.Selenium.DevTools;
+using System.Collections.Concurrent;
 
 namespace OpenQA.Selenium.Tests;
 
 [TestFixture]
+[IgnoreBrowser(Browser.Edge, "Edge sessions do not use WebDriver BiDi yet")]
+[IgnoreBrowser(Browser.IE, "IE does not support WebDriver BiDi")]
+[IgnoreBrowser(Browser.Safari, "Safari does not support WebDriver BiDi")]
 public class NetworkInterceptionTests : DriverTestFixture
 {
+    private INetwork network;
+
+    [SetUp]
+    public void FindNetwork()
+    {
+        network = ((IHasNetwork)Driver).Network;
+        RequireBiDi();
+    }
+
     [TearDown]
-    public void RemoveHandlers()
+    public async Task RemoveHandlersAsync()
     {
-        if (Driver is IDevTools)
-        {
-            INetwork network = Driver.Manage().Network;
-            network.ClearAuthenticationHandlers();
-            network.ClearRequestHandlers();
-            network.ClearResponseHandlers();
-        }
+        await network.StopMonitoringAsync();
+        await network.ClearRequestHandlersAsync();
+        await network.ClearResponseHandlersAsync();
+        await network.ClearAuthenticationHandlersAsync();
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not implement the CDP Fetch domain required for network interception")]
-    public async Task TestCanInterceptNetworkCalls()
+    public async Task CanAnswerARequest()
     {
-        if (Driver is IDevTools)
-        {
-            INetwork network = Driver.Manage().Network;
-            NetworkResponseHandler handler = new NetworkResponseHandler();
-            handler.ResponseMatcher = (responseData) => responseData.Url.Contains("simpleTest.html");
-            handler.ResponseTransformer = (responseData) =>
-            {
-                responseData.Body = "<html><body><p>I intercepted you</p></body></html>";
-                return responseData;
-            };
-            network.AddResponseHandler(handler);
-            await network.StartMonitoring();
-            await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
-            string text = await (await Driver.FindElementAsync(By.CssSelector("p"))).GetTextAsync();
-            await network.StopMonitoring();
-            Assert.That(text, Is.EqualTo("I intercepted you"));
-            await Driver.Navigate().RefreshAsync();
-            text = await (await Driver.FindElementAsync(By.CssSelector("h1"))).GetTextAsync();
-            Assert.That(text, Is.EqualTo("Heading"));
-        }
+        NetworkHandler handler = await network.AddRequestHandlerAsync(request => request.Respond(CreatePage("Creamy, delicious cheese!")));
+
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        Assert.That(await GetBodyTextAsync(), Is.EqualTo("Creamy, delicious cheese!"));
+
+        await network.RemoveRequestHandlerAsync(handler);
+
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        Assert.That(await (await Driver.FindElementAsync(By.CssSelector("h1"))).GetTextAsync(), Is.EqualTo("Heading"));
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not implement the CDP Fetch domain required for network interception")]
-    public async Task TestCanUseAuthorizationHandler()
+    public async Task CanFailARequest()
     {
-        if (Driver is IDevTools)
-        {
-            INetwork network = Driver.Manage().Network;
-            NetworkAuthenticationHandler handler = new NetworkAuthenticationHandler()
-            {
-                UriMatcher = (uri) => uri.PathAndQuery.Contains("basicAuth"),
-                Credentials = new PasswordCredentials("test", "test")
-            };
-            network.AddAuthenticationHandler(handler);
-            await network.StartMonitoring();
-            await Driver.Navigate().GoToUrlAsync(Urls.AuthenticationPage);
-            string text = await (await Driver.FindElementAsync(By.CssSelector("h1"))).GetTextAsync();
-            await network.StopMonitoring();
-            Assert.That(text, Is.EqualTo("authorized"));
-        }
+        await network.AddRequestHandlerAsync(request => request.Fail(), new RequestHandlerOptions { UrlPatterns = { Urls.SimpleTestPage } });
+
+        Assert.That(async () => await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage), Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await Driver.Navigate().GoToUrlAsync(Urls.FormsPage), Throws.Nothing);
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
-    public async Task TransformNetworkResponse()
+    public async Task CanChangeTheHeadersOfARequest()
     {
-        if (Driver is IDevTools)
-        {
-            var handler = new NetworkResponseHandler()
+        await network.AddRequestHandlerAsync(request => { request.Headers["X-Selenium-Test"] = "added"; });
+        ConcurrentQueue<string> sent = new();
+        await network.AddResponseHandlerAsync(response => sent.Enqueue(response.Request.Headers["X-Selenium-Test"]));
+
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+
+        Assert.That(sent, Does.Contain("added"));
+    }
+
+    [Test]
+    public async Task CanReadAndReplaceTheBodyOfARequest()
+    {
+        ConcurrentQueue<string> bodies = new();
+        RequestHandlerOptions options = new() { CollectBody = true, UrlPatterns = { new UrlPattern { PathName = "/common/post-target" } } };
+        await network.AddRequestHandlerAsync(
+            request =>
             {
-                ResponseMatcher = _ => true,
-                ResponseTransformer = _ => new HttpResponseData
-                {
-                    StatusCode = 200,
-                    Body = "Creamy, delicious cheese!"
-                }
-            };
-            INetwork networkInterceptor = Driver.Manage().Network;
-            networkInterceptor.AddResponseHandler(handler);
-            await networkInterceptor.StartMonitoring();
+                bodies.Enqueue(request.BodyText);
+                request.Respond(CreatePage("posted"));
+            },
+            options);
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-            await Driver.Navigate().GoToUrlAsync("https://www.selenium.dev");
-            await networkInterceptor.StopMonitoring();
+        object result = await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return fetch('/common/post-target', { method: 'POST', body: 'cheese' }).then(response => response.status);");
 
-            var body = await Driver.FindElementAsync(By.TagName("body"));
-            Assert.AreEqual("Creamy, delicious cheese!", await body.GetTextAsync());
-        }
+        Assert.That(result, Is.EqualTo(200));
+        Assert.That(bodies, Is.EqualTo(new[] { "cheese" }));
+    }
+
+    [Test]
+    [IgnoreBrowser(Browser.Firefox, "Firefox only allows a body when answering a request")]
+    public async Task CanReplaceTheBodyOfAResponse()
+    {
+        await network.AddResponseHandlerAsync(response => { response.BodyText = "<html><body><p>I intercepted you</p></body></html>"; });
+
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+
+        Assert.That(await GetBodyTextAsync(), Is.EqualTo("I intercepted you"));
+    }
+
+    [Test]
+    public async Task CanChangeTheStatusAndHeadersOfAResponse()
+    {
+        await network.AddResponseHandlerAsync(
+            response =>
+            {
+                response.StatusCode = 418;
+                response.Headers["X-Selenium-Test"] = "added";
+            },
+            new NetworkHandlerOptions { UrlPatterns = { Urls.SimpleTestPage } });
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+
+        object result = await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return fetch(arguments[0]).then(response => response.status + ' ' + response.headers.get('X-Selenium-Test'));", Urls.SimpleTestPage);
+
+        Assert.That(result, Is.EqualTo("418 added"));
+    }
+
+    [Test]
+    public async Task CanAuthenticate()
+    {
+        await network.AddAuthenticationAsync(new PasswordCredentials("test", "test"), new NetworkHandlerOptions { UrlPatterns = { Urls.AuthenticationPage } });
+
+        await Driver.Navigate().GoToUrlAsync(Urls.AuthenticationPage);
+
+        Assert.That(await (await Driver.FindElementAsync(By.CssSelector("h1"))).GetTextAsync(), Is.EqualTo("authorized"));
+    }
+
+    [Test]
+    public async Task CanRefuseToAuthenticate()
+    {
+        ConcurrentQueue<string> challenged = new();
+        await network.AddAuthenticationHandlerAsync(challenge =>
+        {
+            challenged.Enqueue(challenge.Url);
+            challenge.Cancel();
+        });
+
+        await Driver.Navigate().GoToUrlAsync(Urls.AuthenticationPage);
+
+        Assert.That(challenged, Is.EqualTo(new[] { Urls.AuthenticationPage }));
+
+        // Chrome shows an error page of its own, which has a heading too.
+        Assert.That(await Driver.FindElementsAsync(By.XPath("//h1[text()='authorized']")), Is.Empty);
+    }
+
+    [Test]
+    public async Task ReportsAnExceptionFromAHandler()
+    {
+        InvalidOperationException error = new("Rancid cheese");
+        await network.AddRequestHandlerAsync((Action<InterceptedRequest>)(_ => throw error));
+
+        Assert.That(
+            async () => await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage),
+            Throws.InstanceOf<WebDriverException>().With.InnerException.SameAs(error));
+    }
+
+    [Test]
+    public async Task CanUseTheDriverInAHandler()
+    {
+        ConcurrentQueue<string> handles = new();
+        await network.AddRequestHandlerAsync(async _ => handles.Enqueue(await Driver.GetCurrentWindowHandleAsync()));
+
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+
+        Assert.That(handles, Does.Contain(await Driver.GetCurrentWindowHandleAsync()));
+    }
+
+    [Test]
+    [NeedsFreshDriver(IsCreatedAfterTest = true)]
+    public async Task CanLimitAHandlerToAWindow()
+    {
+        string window = await Driver.GetCurrentWindowHandleAsync();
+        await network.AddRequestHandlerAsync(request => request.Respond(CreatePage("intercepted")), new RequestHandlerOptions { WindowHandle = window });
+
+        await Driver.SwitchTo().NewWindowAsync(WindowType.Tab);
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        Assert.That(await GetBodyTextAsync(), Is.Not.EqualTo("intercepted"));
+
+        await Driver.SwitchTo().WindowAsync(window);
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        Assert.That(await GetBodyTextAsync(), Is.EqualTo("intercepted"));
+    }
+
+    [Test]
+    public async Task CanMonitorTraffic()
+    {
+        ConcurrentQueue<string> requests = new();
+        ConcurrentQueue<string> responses = new();
+        network.NetworkRequestSent += (_, e) => requests.Enqueue(e.RequestUrl);
+        network.NetworkResponseReceived += (_, e) => responses.Enqueue($"{e.ResponseStatusCode} {e.ResponseUrl}");
+        await network.StartMonitoringAsync();
+
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+
+        await WaitForAsync(() => Task.FromResult(responses.Contains("200 " + Urls.SimpleTestPage)), "The response was not reported");
+        Assert.That(requests, Does.Contain(Urls.SimpleTestPage));
+    }
+
+    private static MockResponse CreatePage(string text)
+    {
+        return new MockResponse { Headers = { { "Content-Type", "text/html" } }, BodyText = $"<html><body>{text}</body></html>" };
+    }
+
+    private async Task<string> GetBodyTextAsync()
+    {
+        return await (await Driver.FindElementAsync(By.TagName("body"))).GetTextAsync();
     }
 }

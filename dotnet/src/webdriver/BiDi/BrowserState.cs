@@ -285,6 +285,17 @@ internal sealed class BrowserState
         }
     }
 
+    /// <summary>
+    /// Gets the window that a frame is in, or the ID itself if it is a window or not known.
+    /// </summary>
+    public string GetWindowId(string id)
+    {
+        lock (this.stateLock)
+        {
+            return this.FindTop(id);
+        }
+    }
+
     public bool IsWindow(string id)
     {
         lock (this.stateLock)

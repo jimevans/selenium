@@ -61,5 +61,6 @@ internal sealed class OptionsManager : IOptions
         return new Timeouts(this.driver);
     }
 
+    [Obsolete("Use the Network property of the driver instead.")]
     public INetwork Network => this.driver.Network;
 }

@@ -63,6 +63,11 @@ internal sealed class BiDiCommandExecutor : ICommandExecutor
     /// </summary>
     public BiDiDriver? Connection => this.session?.Connection;
 
+    /// <summary>
+    /// Gets everything that deals with network traffic, or <see langword="null"/> if the session does not use BiDi.
+    /// </summary>
+    public NetworkTraffic? Network => this.runner?.Network;
+
     /// <inheritdoc/>
     public bool TryAddCommand(string commandName, [NotNullWhen(true)] CommandInfo? info)
     {
@@ -109,6 +114,11 @@ internal sealed class BiDiCommandExecutor : ICommandExecutor
             Response response = await this.httpExecutor.ExecuteAsync(commandToExecute, cancellationToken).ConfigureAwait(false);
             await this.DisconnectAsync().ConfigureAwait(false);
             return response;
+        }
+
+        if (NetworkHandlerScope.IsActive)
+        {
+            return await currentRunner.ExecuteInHandlerAsync(commandToExecute, cancellationToken).ConfigureAwait(false);
         }
 
         // Commands that overlap would race on the current frame, navigation and prompt.

@@ -176,6 +176,10 @@ public interface IWebDriver : ISearchContext, IDisposable, IAsyncDisposable
     /// </summary>
     /// <param name="cancellationToken">A token that cancels quitting before it starts.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="WebDriverException">
+    /// If a network handler threw an exception that no command has reported yet. It is the inner exception. The session
+    /// has ended by then. Disposing the driver instead does not throw.
+    /// </exception>
     Task QuitAsync(CancellationToken cancellationToken = default);
 
     /// <summary>

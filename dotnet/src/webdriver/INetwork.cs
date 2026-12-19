@@ -17,74 +17,165 @@
 // under the License.
 // </copyright>
 
-using System.Diagnostics.CodeAnalysis;
-
 namespace OpenQA.Selenium;
 
 /// <summary>
-/// Defines an interface allowing the user to manage network communication by the browser.
+/// Observes and changes the network traffic of a session. It needs a session that uses WebDriver BiDi.
 /// </summary>
+/// <remarks>
+/// <para>The handler added last is run first. A handler can change what it is given, which passes to the next one, or
+/// settle it, which stops the others from being run. If no handler settles it, it goes on with the changes made.</para>
+/// <para>If a handler throws, the request fails, and the next or current driver command throws a
+/// <see cref="WebDriverException"/> whose inner exception is the one from the handler. If there is no other command,
+/// <see cref="IWebDriver.QuitAsync"/> throws it once the session has ended.</para>
+/// <para>A handler can use the driver, but not to wait for the page whose request it is holding.</para>
+/// </remarks>
 public interface INetwork
 {
     /// <summary>
-    /// Occurs when a browser sends a network request.
+    /// Occurs when the browser sends a request, after <see cref="StartMonitoringAsync"/>. The request does not wait.
     /// </summary>
     event EventHandler<NetworkRequestSentEventArgs>? NetworkRequestSent;
 
     /// <summary>
-    /// Occurs when a browser receives a network response.
+    /// Occurs when the browser has received a response, after <see cref="StartMonitoringAsync"/>. The response does not wait, and its
+    /// body is not available.
     /// </summary>
     event EventHandler<NetworkResponseReceivedEventArgs>? NetworkResponseReceived;
 
     /// <summary>
-    /// Adds a <see cref="NetworkRequestHandler"/> to examine incoming network requests,
-    /// and optionally modify the request or provide a response.
+    /// Adds a handler that is run for each request, which waits for it. It can change the request, fail it, or answer it.
     /// </summary>
-    /// <param name="handler">The <see cref="NetworkRequestHandler"/> to add.</param>
-    void AddRequestHandler(NetworkRequestHandler handler);
+    /// <param name="handler">The handler.</param>
+    /// <param name="options">Which requests to handle, or <see langword="null"/> for all of them.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result identifies the handler, so that it can be removed.</returns>
+    Task<NetworkHandler> AddRequestHandlerAsync(Action<InterceptedRequest> handler, RequestHandlerOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Clears all added <see cref="NetworkRequestHandler"/> instances.
+    /// Adds an asynchronous handler that is run for each request, which waits for it. It can change the request, fail it, or answer it.
     /// </summary>
-    void ClearRequestHandlers();
+    /// <param name="handler">The handler.</param>
+    /// <param name="options">Which requests to handle, or <see langword="null"/> for all of them.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result identifies the handler, so that it can be removed.</returns>
+    Task<NetworkHandler> AddRequestHandlerAsync(Func<InterceptedRequest, Task> handler, RequestHandlerOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Adds a <see cref="NetworkAuthenticationHandler"/> to supply authentication
-    /// credentials for network requests.
+    /// Removes a handler added for requests. Those it is already handling are not affected.
     /// </summary>
-    /// <param name="handler">The <see cref="NetworkAuthenticationHandler"/> to add.</param>
-    void AddAuthenticationHandler(NetworkAuthenticationHandler handler);
+    /// <param name="handler">The handler, as returned when it was added.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="handler"/> was not added for requests in this session, or was already removed.</exception>
+    Task RemoveRequestHandlerAsync(NetworkHandler handler, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Clears all added <see cref="NetworkAuthenticationHandler"/> instances.
+    /// Removes every handler added for requests.
     /// </summary>
-    void ClearAuthenticationHandlers();
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task ClearRequestHandlersAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Adds a <see cref="NetworkResponseHandler"/> to examine received network responses,
-    /// and optionally modify the response.
+    /// Adds a handler that is run for each response, which waits for it. It can change the response or fail it.
     /// </summary>
-    /// <param name="handler">The <see cref="NetworkResponseHandler"/> to add.</param>
-    void AddResponseHandler(NetworkResponseHandler handler);
+    /// <param name="handler">The handler.</param>
+    /// <param name="options">Which responses to handle, or <see langword="null"/> for all of them.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result identifies the handler, so that it can be removed.</returns>
+    Task<NetworkHandler> AddResponseHandlerAsync(Action<InterceptedResponse> handler, NetworkHandlerOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Clears all added <see cref="NetworkResponseHandler"/> instances.
+    /// Adds an asynchronous handler that is run for each response, which waits for it. It can change the response or fail it.
     /// </summary>
-    void ClearResponseHandlers();
+    /// <param name="handler">The handler.</param>
+    /// <param name="options">Which responses to handle, or <see langword="null"/> for all of them.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result identifies the handler, so that it can be removed.</returns>
+    Task<NetworkHandler> AddResponseHandlerAsync(Func<InterceptedResponse, Task> handler, NetworkHandlerOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Asynchronously starts monitoring for network traffic.
+    /// Removes a handler added for responses. Those it is already handling are not affected.
+    /// </summary>
+    /// <param name="handler">The handler, as returned when it was added.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="handler"/> was not added for responses in this session, or was already removed.</exception>
+    Task RemoveResponseHandlerAsync(NetworkHandler handler, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes every handler added for responses.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task ClearResponseHandlersAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adds a handler that is run for each authentication challenge, which waits for it. It can give credentials or refuse.
+    /// </summary>
+    /// <param name="handler">The handler.</param>
+    /// <param name="options">Which authentication challenges to handle, or <see langword="null"/> for all of them.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result identifies the handler, so that it can be removed.</returns>
+    Task<NetworkHandler> AddAuthenticationHandlerAsync(Action<AuthenticationChallenge> handler, NetworkHandlerOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adds an asynchronous handler that is run for each authentication challenge, which waits for it. It can give credentials or refuse.
+    /// </summary>
+    /// <param name="handler">The handler.</param>
+    /// <param name="options">Which authentication challenges to handle, or <see langword="null"/> for all of them.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result identifies the handler, so that it can be removed.</returns>
+    Task<NetworkHandler> AddAuthenticationHandlerAsync(Func<AuthenticationChallenge, Task> handler, NetworkHandlerOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Answers authentication challenges with credentials.
+    /// </summary>
+    /// <param name="credentials">The credentials, which must be <see cref="PasswordCredentials"/>.</param>
+    /// <param name="options">Which authentication challenges to answer, or <see langword="null"/> for all of them.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result identifies the handler, which is removed like any other for authentication.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="credentials"/> are of another kind, or have no user name or password.</exception>
+    Task<NetworkHandler> AddAuthenticationAsync(ICredentials credentials, NetworkHandlerOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Answers authentication challenges with a user name and password.
+    /// </summary>
+    /// <param name="userName">The user name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="options">Which authentication challenges to answer, or <see langword="null"/> for all of them.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result identifies the handler, which is removed like any other for authentication.</returns>
+    Task<NetworkHandler> AddAuthenticationAsync(string userName, string password, NetworkHandlerOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes a handler added for authentication challenges. Those it is already handling are not affected.
+    /// </summary>
+    /// <param name="handler">The handler, as returned when it was added.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="handler"/> was not added for authentication challenges in this session, or was already removed.</exception>
+    Task RemoveAuthenticationHandlerAsync(NetworkHandler handler, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes every handler added for authentication challenges.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task ClearAuthenticationHandlersAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Starts raising <see cref="NetworkRequestSent"/> and <see cref="NetworkResponseReceived"/>. Handlers do not need it.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task StartMonitoringAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stops raising <see cref="NetworkRequestSent"/> and <see cref="NetworkResponseReceived"/>, once those already
+    /// received have been raised.
     /// </summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
-    [RequiresUnreferencedCode("Network monitoring is currently implemented with CDP. When it is implemented with BiDi, AOT will be supported")]
-    [RequiresDynamicCode("Network monitoring is currently implemented with CDP. When it is implemented with BiDi, AOT will be supported.")]
-    Task StartMonitoring();
-
-    /// <summary>
-    /// Asynchronously stops monitoring for network traffic.
-    /// </summary>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    [RequiresUnreferencedCode("Network monitoring is currently implemented with CDP. When it is implemented with BiDi, AOT will be supported")]
-    [RequiresDynamicCode("Network monitoring is currently implemented with CDP. When it is implemented with BiDi, AOT will be supported.")]
-    Task StopMonitoring();
+    Task StopMonitoringAsync();
 }

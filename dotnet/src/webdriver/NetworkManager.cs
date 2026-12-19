@@ -17,256 +17,244 @@
 // under the License.
 // </copyright>
 
-using System.Diagnostics.CodeAnalysis;
-using OpenQA.Selenium.DevTools;
+using OpenQA.Selenium.BiDi;
+using WebDriverBiDi;
 
 namespace OpenQA.Selenium;
 
 /// <summary>
-/// Provides methods for monitoring, intercepting, and modifying network requests and responses.
+/// The network API of a driver.
 /// </summary>
-public class NetworkManager : INetwork
+internal sealed class NetworkManager : INetwork
 {
-    private readonly Lazy<DevToolsSession> session;
-    private readonly List<NetworkRequestHandler> requestHandlers = new List<NetworkRequestHandler>();
-    private readonly List<NetworkResponseHandler> responseHandlers = new List<NetworkResponseHandler>();
-    private readonly List<NetworkAuthenticationHandler> authenticationHandlers = new List<NetworkAuthenticationHandler>();
+    private readonly WebDriver driver;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NetworkManager"/> class.
     /// </summary>
-    /// <param name="driver">The <see cref="IWebDriver"/> instance on which the network should be monitored.</param>
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Warnings are added to StartMonitoring and StopMonitoring")]
-    [UnconditionalSuppressMessage("Trimming", "IL3050", Justification = "Warnings are added to StartMonitoring and StopMonitoring")]
-    public NetworkManager(IWebDriver driver)
+    /// <param name="driver">The driver.</param>
+    public NetworkManager(WebDriver driver)
     {
-        // Use of Lazy<T> means this exception won't be thrown until the user first
-        // attempts to access the DevTools session, probably on the first call to
-        // StartMonitoring().
-        this.session = new Lazy<DevToolsSession>(() =>
-        {
-            if (driver is not IDevTools devToolsDriver)
-            {
-                throw new WebDriverException("Driver must implement IDevTools to use these features");
-            }
-
-            return devToolsDriver.GetDevToolsSession();
-        });
+        this.driver = driver;
     }
 
-    /// <summary>
-    /// Occurs when a browser sends a network request.
-    /// </summary>
+    /// <inheritdoc/>
     public event EventHandler<NetworkRequestSentEventArgs>? NetworkRequestSent;
 
-    /// <summary>
-    /// Occurs when a browser receives a network response.
-    /// </summary>
+    /// <inheritdoc/>
     public event EventHandler<NetworkResponseReceivedEventArgs>? NetworkResponseReceived;
 
-    /// <summary>
-    /// Asynchronously starts monitoring for network traffic.
-    /// </summary>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    [RequiresUnreferencedCode("NetworkManager is currently implemented with CDP. When it is implemented with BiDi, AOT will be supported")]
-    [RequiresDynamicCode("NetworkManager is currently implemented with CDP. When it is implemented with BiDi, AOT will be supported.")]
-    public async Task StartMonitoring()
+    /// <inheritdoc/>
+    public Task<NetworkHandler> AddRequestHandlerAsync(Action<InterceptedRequest> handler, RequestHandlerOptions? options = null, CancellationToken cancellationToken = default)
     {
-        this.session.Value.Domains.Network.RequestPaused += OnRequestPaused;
-        this.session.Value.Domains.Network.AuthRequired += OnAuthRequired;
-        this.session.Value.Domains.Network.ResponsePaused += OnResponsePaused;
-        await this.session.Value.Domains.Network.EnableFetchForAllPatterns().ConfigureAwait(false);
-        await this.session.Value.Domains.Network.EnableNetwork().ConfigureAwait(false);
-        await this.session.Value.Domains.Network.DisableNetworkCaching().ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(handler);
+        return this.AddRequestHandlerAsync(networkEvent => RunSynchronously(handler, networkEvent), options, cancellationToken);
     }
 
-    /// <summary>
-    /// Asynchronously stops monitoring for network traffic.
-    /// </summary>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    [RequiresUnreferencedCode("Network monitoring is currently implemented with CDP. When it is implemented with BiDi, AOT will be supported")]
-    [RequiresDynamicCode("Network monitoring is currently implemented with CDP. When it is implemented with BiDi, AOT will be supported.")]
-    public async Task StopMonitoring()
+    /// <inheritdoc/>
+    public async Task<NetworkHandler> AddRequestHandlerAsync(Func<InterceptedRequest, Task> handler, RequestHandlerOptions? options = null, CancellationToken cancellationToken = default)
     {
-        this.session.Value.Domains.Network.ResponsePaused -= OnResponsePaused;
-        this.session.Value.Domains.Network.AuthRequired -= OnAuthRequired;
-        this.session.Value.Domains.Network.RequestPaused -= OnRequestPaused;
-        await this.session.Value.Domains.Network.EnableNetworkCaching().ConfigureAwait(false);
-        await this.session.Value.Domains.Network.DisableNetwork().ConfigureAwait(false);
-        await this.session.Value.Domains.Network.DisableFetch().ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(handler);
+        NetworkTraffic traffic = this.GetTraffic();
+        return await AddAsync(traffic.RequestHandlers, traffic.PrepareForRequestsAsync, handler, options, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Adds a <see cref="NetworkRequestHandler"/> to examine incoming network requests,
-    /// and optionally modify the request or provide a response.
-    /// </summary>
-    /// <param name="handler">The <see cref="NetworkRequestHandler"/> to add.</param>
-    /// <exception cref="ArgumentNullException">If <paramref name="handler"/> is <see langword="null"/>.</exception>
-    public void AddRequestHandler(NetworkRequestHandler handler)
+    /// <inheritdoc/>
+    public async Task RemoveRequestHandlerAsync(NetworkHandler handler, CancellationToken cancellationToken = default)
     {
-        if (handler == null)
-        {
-            throw new ArgumentNullException(nameof(handler), "Request handler cannot be null");
-        }
-
-        if (handler.RequestMatcher == null)
-        {
-            throw new ArgumentException("Matcher for request cannot be null", nameof(handler));
-        }
-
-        if (handler.RequestTransformer == null && handler.ResponseSupplier == null)
-        {
-            throw new ArgumentException("Request transformer and response supplier cannot both be null", nameof(handler));
-        }
-
-        this.requestHandlers.Add(handler);
+        await RemoveAsync(this.GetTraffic().RequestHandlers, handler, "requests", cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Clears all added <see cref="NetworkRequestHandler"/> instances.
-    /// </summary>
-    public void ClearRequestHandlers()
+    /// <inheritdoc/>
+    public async Task ClearRequestHandlersAsync(CancellationToken cancellationToken = default)
     {
-        this.requestHandlers.Clear();
-    }
-
-    /// <summary>
-    /// Adds a <see cref="NetworkAuthenticationHandler"/> to supply authentication
-    /// credentials for network requests.
-    /// </summary>
-    /// <param name="handler">The <see cref="NetworkAuthenticationHandler"/> to add.</param>
-    public void AddAuthenticationHandler(NetworkAuthenticationHandler handler)
-    {
-        if (handler == null)
+        cancellationToken.ThrowIfCancellationRequested();
+        if (this.FindTraffic() is { } traffic)
         {
-            throw new ArgumentNullException(nameof(handler), "Authentication handler cannot be null");
-        }
-
-        if (handler.UriMatcher == null)
-        {
-            throw new ArgumentException("Matcher for delegate for URL cannot be null", nameof(handler));
-        }
-
-        if (handler.Credentials == null)
-        {
-            throw new ArgumentException("Credentials to use for authentication cannot be null", nameof(handler));
-        }
-
-        if (handler.Credentials is not PasswordCredentials)
-        {
-            throw new ArgumentException("Credentials must contain user name and password (PasswordCredentials)", nameof(handler));
-        }
-
-        this.authenticationHandlers.Add(handler);
-    }
-
-    /// <summary>
-    /// Clears all added <see cref="NetworkAuthenticationHandler"/> instances.
-    /// </summary>
-    public void ClearAuthenticationHandlers()
-    {
-        this.authenticationHandlers.Clear();
-    }
-
-    /// <summary>
-    /// Adds a <see cref="NetworkResponseHandler"/> to examine received network responses,
-    /// and optionally modify the response.
-    /// </summary>
-    /// <param name="handler">The <see cref="NetworkResponseHandler"/> to add.</param>
-    public void AddResponseHandler(NetworkResponseHandler handler)
-    {
-        if (handler == null)
-        {
-            throw new ArgumentNullException(nameof(handler), "Request handler cannot be null");
-        }
-
-        if (handler.ResponseMatcher == null)
-        {
-            throw new ArgumentException("Matcher for response cannot be null", nameof(handler));
-        }
-
-        this.responseHandlers.Add(handler);
-    }
-
-    /// <summary>
-    /// Clears all added <see cref="NetworkResponseHandler"/> instances.
-    /// </summary>
-    public void ClearResponseHandlers()
-    {
-        this.responseHandlers.Clear();
-    }
-
-    private async Task OnAuthRequired(object sender, AuthRequiredEventArgs e)
-    {
-        string requestId = e.RequestId;
-        Uri uri = new Uri(e.Uri);
-        bool successfullyAuthenticated = false;
-        foreach (var authenticationHandler in this.authenticationHandlers)
-        {
-            if (authenticationHandler.UriMatcher!.Invoke(uri))
-            {
-                PasswordCredentials credentials = (PasswordCredentials)authenticationHandler.Credentials!;
-                await this.session.Value.Domains.Network.ContinueWithAuth(e.RequestId, credentials.UserName, credentials.Password).ConfigureAwait(false);
-                successfullyAuthenticated = true;
-                break;
-            }
-        }
-
-        if (!successfullyAuthenticated)
-        {
-            await this.session.Value.Domains.Network.CancelAuth(e.RequestId).ConfigureAwait(false);
+            await TranslateErrorsAsync(traffic.RequestHandlers.ClearAsync).ConfigureAwait(false);
         }
     }
 
-    private async Task OnRequestPaused(object sender, RequestPausedEventArgs e)
+    /// <inheritdoc/>
+    public Task<NetworkHandler> AddResponseHandlerAsync(Action<InterceptedResponse> handler, NetworkHandlerOptions? options = null, CancellationToken cancellationToken = default)
     {
-        this.NetworkRequestSent?.Invoke(this, new NetworkRequestSentEventArgs(e.RequestData));
-
-        foreach (var handler in this.requestHandlers)
-        {
-            if (handler.RequestMatcher!.Invoke(e.RequestData))
-            {
-                if (handler.RequestTransformer != null)
-                {
-                    await this.session.Value.Domains.Network.ContinueRequest(handler.RequestTransformer(e.RequestData)).ConfigureAwait(false);
-                    return;
-                }
-
-                if (handler.ResponseSupplier != null)
-                {
-                    await this.session.Value.Domains.Network.ContinueRequestWithResponse(e.RequestData, handler.ResponseSupplier(e.RequestData)).ConfigureAwait(false);
-                    return;
-                }
-            }
-        }
-
-        await this.session.Value.Domains.Network.ContinueRequestWithoutModification(e.RequestData).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(handler);
+        return this.AddResponseHandlerAsync(networkEvent => RunSynchronously(handler, networkEvent), options, cancellationToken);
     }
 
-    private async Task OnResponsePaused(object sender, ResponsePausedEventArgs e)
+    /// <inheritdoc/>
+    public async Task<NetworkHandler> AddResponseHandlerAsync(Func<InterceptedResponse, Task> handler, NetworkHandlerOptions? options = null, CancellationToken cancellationToken = default)
     {
-        if (e.ResponseData.Headers.Count > 0)
+        ArgumentNullException.ThrowIfNull(handler);
+        NetworkTraffic traffic = this.GetTraffic();
+        return await AddAsync(traffic.ResponseHandlers, traffic.PrepareForResponsesAsync, handler, options, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task RemoveResponseHandlerAsync(NetworkHandler handler, CancellationToken cancellationToken = default)
+    {
+        await RemoveAsync(this.GetTraffic().ResponseHandlers, handler, "responses", cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task ClearResponseHandlersAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (this.FindTraffic() is { } traffic)
         {
-            // If no headers are present, the body cannot be retrieved.
-            await this.session.Value.Domains.Network.AddResponseBody(e.ResponseData).ConfigureAwait(false);
+            await TranslateErrorsAsync(traffic.ResponseHandlers.ClearAsync).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc/>
+    public Task<NetworkHandler> AddAuthenticationHandlerAsync(Action<AuthenticationChallenge> handler, NetworkHandlerOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        return this.AddAuthenticationHandlerAsync(networkEvent => RunSynchronously(handler, networkEvent), options, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<NetworkHandler> AddAuthenticationHandlerAsync(Func<AuthenticationChallenge, Task> handler, NetworkHandlerOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        NetworkTraffic traffic = this.GetTraffic();
+        return await AddAsync(traffic.AuthenticationHandlers, traffic.PrepareForAuthenticationAsync, handler, options, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task RemoveAuthenticationHandlerAsync(NetworkHandler handler, CancellationToken cancellationToken = default)
+    {
+        await RemoveAsync(this.GetTraffic().AuthenticationHandlers, handler, "authentication challenges", cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task ClearAuthenticationHandlersAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (this.FindTraffic() is { } traffic)
+        {
+            await TranslateErrorsAsync(traffic.AuthenticationHandlers.ClearAsync).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc/>
+    public Task<NetworkHandler> AddAuthenticationAsync(ICredentials credentials, NetworkHandlerOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        AuthenticationChallenge.CheckCredentials(credentials);
+        return this.AddAuthenticationHandlerAsync(new CredentialsHandler(credentials).HandleAsync, options, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public Task<NetworkHandler> AddAuthenticationAsync(string userName, string password, NetworkHandlerOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(userName);
+        ArgumentNullException.ThrowIfNull(password);
+        return this.AddAuthenticationAsync(new PasswordCredentials(userName, password), options, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task StartMonitoringAsync(CancellationToken cancellationToken = default)
+    {
+        NetworkTraffic traffic = this.GetTraffic();
+        await TranslateErrorsAsync(() => traffic.PrepareForObserverAsync(cancellationToken)).ConfigureAwait(false);
+        traffic.Observer.RequestSent -= this.OnRequestSent;
+        traffic.Observer.RequestSent += this.OnRequestSent;
+        traffic.Observer.ResponseReceived -= this.OnResponseReceived;
+        traffic.Observer.ResponseReceived += this.OnResponseReceived;
+        traffic.Observer.Start();
+    }
+
+    /// <inheritdoc/>
+    public async Task StopMonitoringAsync()
+    {
+        if (this.FindTraffic() is { } traffic)
+        {
+            await traffic.Observer.StopAsync().ConfigureAwait(false);
+        }
+    }
+
+    private static Task RunSynchronously<TEvent>(Action<TEvent> handler, TEvent networkEvent)
+    {
+        handler(networkEvent);
+        return Task.CompletedTask;
+    }
+
+    private static async Task<NetworkHandler> AddAsync<TEvent>(
+        NetworkHandlerRegistry<TEvent> registry,
+        Func<CancellationToken, Task> prepare,
+        Func<TEvent, Task> handler,
+        NetworkHandlerOptions? options,
+        CancellationToken cancellationToken)
+    {
+        options ??= new NetworkHandlerOptions();
+        if (options.WindowHandle is not null && options.UserContext is not null)
+        {
+            throw new ArgumentException("A network handler can be for a window or for a user context, but not both.", nameof(options));
         }
 
-        this.NetworkResponseReceived?.Invoke(this, new NetworkResponseReceivedEventArgs(e.ResponseData));
-
-        foreach (var handler in this.responseHandlers)
+        if (options.UrlPatterns.Contains(null!))
         {
-            if (handler.ResponseMatcher!.Invoke(e.ResponseData))
-            {
-                // NOTE: We create a dummy HttpRequestData object here, because the ContinueRequestWithResponse
-                // method demands one; however, the only property used by that method is the RequestId property.
-                // It might be better to refactor that method signature to simply pass the request ID, or
-                // alternatively, just pass the response data, which should also contain the request ID anyway.
-                HttpRequestData requestData = new HttpRequestData { RequestId = e.ResponseData.RequestId };
-                await this.session.Value.Domains.Network.ContinueRequestWithResponse(requestData, handler.ResponseTransformer!(e.ResponseData)).ConfigureAwait(false);
-                return;
-            }
+            throw new ArgumentException("A URL pattern cannot be null.", nameof(options));
         }
 
-        await this.session.Value.Domains.Network.ContinueResponseWithoutModification(e.ResponseData).ConfigureAwait(false);
+        NetworkHandler? added = null;
+        await TranslateErrorsAsync(async () =>
+        {
+            await prepare(cancellationToken).ConfigureAwait(false);
+            added = await registry.AddAsync(handler, options, cancellationToken).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+        return added!;
+    }
+
+    private static async Task RemoveAsync<TEvent>(NetworkHandlerRegistry<TEvent> registry, NetworkHandler handler, string kind, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        cancellationToken.ThrowIfCancellationRequested();
+        bool isRemoved = false;
+        await TranslateErrorsAsync(async () => isRemoved = await registry.RemoveAsync(handler).ConfigureAwait(false)).ConfigureAwait(false);
+        if (!isRemoved)
+        {
+            throw new ArgumentException($"There is no such handler for {kind}.", nameof(handler));
+        }
+    }
+
+    private static async Task TranslateErrorsAsync(Func<Task> operation)
+    {
+        try
+        {
+            await operation().ConfigureAwait(false);
+        }
+        catch (WebDriverBiDiErrorResponseException ex) when (ex.ErrorCode == ErrorCode.NoSuchFrame)
+        {
+            throw new NoSuchWindowException("There is no window with the handle that the network handler is for.", ex);
+        }
+        catch (WebDriverBiDiErrorResponseException ex) when (ex.ErrorCode == ErrorCode.InvalidArgument)
+        {
+            throw new WebDriverArgumentException(ex.ProtocolErrorMessage, ex);
+        }
+        catch (WebDriverBiDiException ex)
+        {
+            throw new WebDriverException($"The browser could not change how network traffic is handled: {ex.Message}", ex);
+        }
+    }
+
+    private NetworkTraffic? FindTraffic()
+    {
+        return (this.driver.CommandExecutor as BiDiCommandExecutor)?.Network;
+    }
+
+    private NetworkTraffic GetTraffic()
+    {
+        return this.FindTraffic() ?? throw new WebDriverException("The network API needs a session that uses WebDriver BiDi.");
+    }
+
+    private void OnRequestSent(NetworkRequestSentEventArgs eventArgs)
+    {
+        this.NetworkRequestSent?.Invoke(this.driver, eventArgs);
+    }
+
+    private void OnResponseReceived(NetworkResponseReceivedEventArgs eventArgs)
+    {
+        this.NetworkResponseReceived?.Invoke(this.driver, eventArgs);
     }
 }

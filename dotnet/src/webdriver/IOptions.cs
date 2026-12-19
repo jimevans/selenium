@@ -44,6 +44,7 @@ public interface IOptions
     /// <summary>
     /// Gets an object allowing the user to manage network communication by the browser.
     /// </summary>
+    [Obsolete("Use the Network property of the driver instead.")]
     INetwork Network { get; }
 
     /// <summary>

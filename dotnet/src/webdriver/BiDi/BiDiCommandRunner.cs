@@ -75,6 +75,7 @@ internal sealed class BiDiCommandRunner
     /// <param name="registeredCommands">The names of the commands that were registered with an HTTP end point.</param>
     public BiDiCommandRunner(BiDiSession session, ICommandExecutor httpExecutor, HashSet<string> registeredCommands)
     {
+        this.Network = new NetworkTraffic(session);
         this.waiter = new PageWaiter(session);
         ScriptRunner scripts = new(session, this.waiter);
         NavigationSettler settler = new(session, this.waiter, scripts);
@@ -102,14 +103,49 @@ internal sealed class BiDiCommandRunner
     }
 
     /// <summary>
+    /// Gets everything that deals with network traffic.
+    /// </summary>
+    public NetworkTraffic Network { get; }
+
+    /// <summary>
     /// Runs a command, over BiDi if possible.
     /// </summary>
     /// <param name="command">The command.</param>
     /// <param name="cancellationToken">A token that cancels the wait.</param>
     /// <returns>The response, which describes an error if there was one.</returns>
-    /// <exception cref="WebDriverException">If the connection failed.</exception>
+    /// <exception cref="WebDriverException">If the connection failed, or a network handler threw an exception.</exception>
     /// <exception cref="NotImplementedException">If neither protocol has the command.</exception>
     public async Task<Response> ExecuteAsync(Command command, CancellationToken cancellationToken)
+    {
+        this.Network.Errors.ThrowIfAny();
+        Response response;
+        try
+        {
+            response = await this.ExecuteAsync(command, false, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception) when (this.Network.Errors.HasAny)
+        {
+            // If a handler has failed a request, that explains whatever went wrong with the command.
+            this.Network.Errors.ThrowIfAny();
+            throw;
+        }
+
+        this.Network.Errors.ThrowIfAny();
+        return response;
+    }
+
+    /// <summary>
+    /// Runs a command sent by a network handler, which must not wait for a page or for another command.
+    /// </summary>
+    /// <param name="command">The command.</param>
+    /// <param name="cancellationToken">A token that cancels the wait.</param>
+    /// <returns>The response, which describes an error if there was one.</returns>
+    public Task<Response> ExecuteInHandlerAsync(Command command, CancellationToken cancellationToken)
+    {
+        return this.ExecuteAsync(command, true, cancellationToken);
+    }
+
+    private async Task<Response> ExecuteAsync(Command command, bool isInHandler, CancellationToken cancellationToken)
     {
         if (_logger.IsEnabled(LogEventLevel.Debug))
         {
@@ -119,7 +155,10 @@ internal sealed class BiDiCommandRunner
         Response response;
         try
         {
-            await this.PrepareAsync(command.Name, cancellationToken).ConfigureAwait(false);
+            if (!isInHandler)
+            {
+                await this.PrepareAsync(command.Name, cancellationToken).ConfigureAwait(false);
+            }
 
             if (!this.fallback.UsesChromeContext && this.handlers.TryGetValue(command.Name, out CommandHandler? handler))
             {
