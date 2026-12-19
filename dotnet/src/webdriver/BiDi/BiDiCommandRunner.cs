@@ -93,6 +93,7 @@ internal sealed class BiDiCommandRunner
             new InputCommands(session, this.waiter, scripts, settler, frames),
             new CookieCommands(session),
             new CaptureCommands(session, this.waiter, scripts, frames),
+            new WebExtensionCommands(session),
         ];
         foreach (ICommandGroup group in groups)
         {

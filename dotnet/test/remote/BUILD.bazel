@@ -13,6 +13,7 @@ dotnet_nunit_test_suite(
     out = "Selenium.WebDriver.Remote.Tests",
     browsers = ["remote"],
     data = [
+        "//common/extensions",
         "//dotnet/src/webdriver:manager-linux-arm64",
         "//dotnet/src/webdriver:manager-linux-x86_64",
         "//dotnet/src/webdriver:manager-macos",
