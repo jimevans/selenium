@@ -24,23 +24,23 @@ public class ElementPropertyTests : DriverTestFixture
 {
     [Test]
     [IgnoreBrowser(Browser.Remote)]
-    public void ShouldReturnNullWhenGettingTheValueOfAPropertyThatIsNotListed()
+    public async Task ShouldReturnNullWhenGettingTheValueOfAPropertyThatIsNotListed()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement head = Driver.FindElement(By.XPath("/html"));
-        string attribute = head.GetDomProperty("cheese");
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement head = await Driver.FindElementAsync(By.XPath("/html"));
+        string attribute = await head.GetDomPropertyAsync("cheese");
         Assert.That(attribute, Is.Null);
     }
 
     [Test]
     [IgnoreBrowser(Browser.Remote)]
-    public void CanRetrieveTheCurrentValueOfAProperty()
+    public async Task CanRetrieveTheCurrentValueOfAProperty()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement element = Driver.FindElement(By.Id("working"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("working"));
 
-        Assert.That(element.GetDomProperty("value"), Is.Empty);
-        element.SendKeys("hello world");
-        Assert.That(element.GetDomProperty("value"), Is.EqualTo("hello world"));
+        Assert.That(await element.GetDomPropertyAsync("value"), Is.Empty);
+        await element.SendKeysAsync("hello world");
+        Assert.That(await element.GetDomPropertyAsync("value"), Is.EqualTo("hello world"));
     }
 }

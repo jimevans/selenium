@@ -25,9 +25,9 @@ namespace OpenQA.Selenium.Tests;
 public class ObjectStateAssumptionsTests : DriverTestFixture
 {
     [Test]
-    public void UninitializedWebDriverDoesNotThrowException()
+    public async Task UninitializedWebDriverDoesNotThrowException()
     {
-        variousMethodCallsToCheckAssumptions();
+        await variousMethodCallsToCheckAssumptions();
     }
 
     /**
@@ -35,32 +35,32 @@ public class ObjectStateAssumptionsTests : DriverTestFixture
     * WebDriver with an initial call to get(). It also should not fail.
     */
     [Test]
-    public void InitializedWebDriverDoesNotThrowException()
+    public async Task InitializedWebDriverDoesNotThrowException()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        variousMethodCallsToCheckAssumptions();
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        await variousMethodCallsToCheckAssumptions();
     }
 
     /**
     * Test the various options, again for an uninitialized driver, NPEs are thrown.
     */
     [Test]
-    public void OptionsForUninitializedWebDriverDoesNotThrowException()
+    public async Task OptionsForUninitializedWebDriverDoesNotThrowException()
     {
         IOptions options = Driver.Manage();
-        ReadOnlyCollection<Cookie> allCookies = options.Cookies.AllCookies;
+        ReadOnlyCollection<Cookie> allCookies = await options.Cookies.GetAllCookiesAsync();
     }
 
     /**
     * Add the various method calls you want to try here...
     */
-    private void variousMethodCallsToCheckAssumptions()
+    private async Task variousMethodCallsToCheckAssumptions()
     {
-        string currentUrl = Driver.Url;
-        string currentTitle = Driver.Title;
-        string pageSource = Driver.PageSource;
+        string currentUrl = await Driver.GetUrlAsync();
+        string currentTitle = await Driver.GetTitleAsync();
+        string pageSource = await Driver.GetPageSourceAsync();
         By byHtml = By.XPath("//html");
-        Driver.FindElement(byHtml);
-        Driver.FindElements(byHtml);
+        await Driver.FindElementAsync(byHtml);
+        await Driver.FindElementsAsync(byHtml);
     }
 }

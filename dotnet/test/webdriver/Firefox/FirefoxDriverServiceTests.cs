@@ -54,7 +54,7 @@ public class FirefoxDriverServiceTests
     }
 
     [Test]
-    public void ShouldRedirectGeckoDriverLogsToFile()
+    public async Task ShouldRedirectGeckoDriverLogsToFile()
     {
         FirefoxOptions options = new FirefoxOptions();
         options.BinaryLocation = EnvironmentManager.Instance.BrowserLocation;
@@ -64,8 +64,8 @@ public class FirefoxDriverServiceTests
         FirefoxDriverService service = FirefoxDriverService.CreateDefaultService();
         service.LogPath = logPath;
 
-        IWebDriver firefoxDriver = new FirefoxDriver(service, options);
-        firefoxDriver.Quit();
+        IWebDriver firefoxDriver = await FirefoxDriver.CreateAsync(options, service);
+        await firefoxDriver.QuitAsync();
 
         try
         {
@@ -80,7 +80,7 @@ public class FirefoxDriverServiceTests
     }
 
     [Test]
-    public void ShouldRedirectGeckoDriverLogsToConsole()
+    public async Task ShouldRedirectGeckoDriverLogsToConsole()
     {
         Log.SetLevel(LogEventLevel.Trace).Handlers.Add(testLogHandler);
         FirefoxOptions options = new FirefoxOptions();
@@ -89,7 +89,7 @@ public class FirefoxDriverServiceTests
 
         FirefoxDriverService service = FirefoxDriverService.CreateDefaultService();
 
-        IWebDriver firefoxDriver = new FirefoxDriver(service, options);
+        IWebDriver firefoxDriver = await FirefoxDriver.CreateAsync(options, service);
 
         try
         {
@@ -98,7 +98,7 @@ public class FirefoxDriverServiceTests
         }
         finally
         {
-            firefoxDriver.Quit();
+            await firefoxDriver.QuitAsync();
         }
     }
 }

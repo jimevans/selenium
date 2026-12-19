@@ -23,42 +23,42 @@ namespace OpenQA.Selenium.Tests;
 public class GetMultipleAttributeTests : DriverTestFixture
 {
     [Test]
-    public void MultipleAttributeShouldBeNullWhenNotSet()
+    public async Task MultipleAttributeShouldBeNullWhenNotSet()
     {
-        Driver.Url = Urls.SelectPage;
-        IWebElement element = Driver.FindElement(By.Id("selectWithoutMultiple"));
-        Assert.That(element.GetAttribute("multiple"), Is.Null);
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("selectWithoutMultiple"));
+        Assert.That(await element.GetAttributeAsync("multiple"), Is.Null);
     }
 
     [Test]
-    public void MultipleAttributeShouldBeTrueWhenSet()
+    public async Task MultipleAttributeShouldBeTrueWhenSet()
     {
-        Driver.Url = Urls.SelectPage;
-        IWebElement element = Driver.FindElement(By.Id("selectWithMultipleEqualsMultiple"));
-        Assert.That(element.GetAttribute("multiple"), Is.EqualTo("true"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("selectWithMultipleEqualsMultiple"));
+        Assert.That(await element.GetAttributeAsync("multiple"), Is.EqualTo("true"));
     }
 
     [Test]
-    public void MultipleAttributeShouldBeTrueWhenSelectHasMutilpeWithValueAsBlank()
+    public async Task MultipleAttributeShouldBeTrueWhenSelectHasMutilpeWithValueAsBlank()
     {
-        Driver.Url = Urls.SelectPage;
-        IWebElement element = Driver.FindElement(By.Id("selectWithEmptyStringMultiple"));
-        Assert.That(element.GetAttribute("multiple"), Is.EqualTo("true"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("selectWithEmptyStringMultiple"));
+        Assert.That(await element.GetAttributeAsync("multiple"), Is.EqualTo("true"));
     }
 
     [Test]
-    public void MultipleAttributeShouldBeTrueWhenSelectHasMutilpeWithoutAValue()
+    public async Task MultipleAttributeShouldBeTrueWhenSelectHasMutilpeWithoutAValue()
     {
-        Driver.Url = Urls.SelectPage;
-        IWebElement element = Driver.FindElement(By.Id("selectWithMultipleWithoutValue"));
-        Assert.That(element.GetAttribute("multiple"), Is.EqualTo("true"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("selectWithMultipleWithoutValue"));
+        Assert.That(await element.GetAttributeAsync("multiple"), Is.EqualTo("true"));
     }
 
     [Test]
-    public void MultipleAttributeShouldBeTrueWhenSelectHasMutilpeWithValueAsSomethingElse()
+    public async Task MultipleAttributeShouldBeTrueWhenSelectHasMutilpeWithValueAsSomethingElse()
     {
-        Driver.Url = Urls.SelectPage;
-        IWebElement element = Driver.FindElement(By.Id("selectWithRandomMultipleValue"));
-        Assert.That(element.GetAttribute("multiple"), Is.EqualTo("true"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("selectWithRandomMultipleValue"));
+        Assert.That(await element.GetAttributeAsync("multiple"), Is.EqualTo("true"));
     }
 }

@@ -38,7 +38,7 @@ public class TimeoutDriverOptionsTests
     }
 
     [Test]
-    public void CanSetScriptTimeout()
+    public async Task CanSetScriptTimeout()
     {
         var expectedScriptTimeout = TimeSpan.FromSeconds(5);
 
@@ -51,17 +51,17 @@ public class TimeoutDriverOptionsTests
         Assert.That(options.PageLoadTimeout, Is.Null);
         Assert.That(options.ImplicitWaitTimeout, Is.Null);
 
-        driver = driverFactory.CreateDriver(options);
+        driver = await driverFactory.CreateDriverAsync(options);
 
-        Assert.That(driver.Manage().Timeouts().AsynchronousJavaScript, Is.EqualTo(expectedScriptTimeout));
+        Assert.That(await driver.Manage().Timeouts().GetAsynchronousJavaScriptAsync(), Is.EqualTo(expectedScriptTimeout));
 
         // other timeout options are still default
-        Assert.That(driver.Manage().Timeouts().PageLoad, Is.EqualTo(defaultPageLoadTimeout));
-        Assert.That(driver.Manage().Timeouts().ImplicitWait, Is.EqualTo(defaultImplicitWaitTimeout));
+        Assert.That(await driver.Manage().Timeouts().GetPageLoadAsync(), Is.EqualTo(defaultPageLoadTimeout));
+        Assert.That(await driver.Manage().Timeouts().GetImplicitWaitAsync(), Is.EqualTo(defaultImplicitWaitTimeout));
     }
 
     [Test]
-    public void CanSetPageLoadTimeout()
+    public async Task CanSetPageLoadTimeout()
     {
         var expectedPageLoadTimeout = TimeSpan.FromSeconds(5);
 
@@ -74,17 +74,17 @@ public class TimeoutDriverOptionsTests
         Assert.That(options.ScriptTimeout, Is.Null);
         Assert.That(options.ImplicitWaitTimeout, Is.Null);
 
-        driver = driverFactory.CreateDriver(options);
+        driver = await driverFactory.CreateDriverAsync(options);
 
-        Assert.That(driver.Manage().Timeouts().PageLoad, Is.EqualTo(expectedPageLoadTimeout));
+        Assert.That(await driver.Manage().Timeouts().GetPageLoadAsync(), Is.EqualTo(expectedPageLoadTimeout));
 
         // other timeout options are still default
-        Assert.That(driver.Manage().Timeouts().AsynchronousJavaScript, Is.EqualTo(defaultScriptTimeout));
-        Assert.That(driver.Manage().Timeouts().ImplicitWait, Is.EqualTo(defaultImplicitWaitTimeout));
+        Assert.That(await driver.Manage().Timeouts().GetAsynchronousJavaScriptAsync(), Is.EqualTo(defaultScriptTimeout));
+        Assert.That(await driver.Manage().Timeouts().GetImplicitWaitAsync(), Is.EqualTo(defaultImplicitWaitTimeout));
     }
 
     [Test]
-    public void CanSetImplicitWaitTimeout()
+    public async Task CanSetImplicitWaitTimeout()
     {
         var expectedImplicitWaitTimeout = TimeSpan.FromSeconds(5);
 
@@ -97,16 +97,16 @@ public class TimeoutDriverOptionsTests
         Assert.That(options.ScriptTimeout, Is.Null);
         Assert.That(options.PageLoadTimeout, Is.Null);
 
-        driver = driverFactory.CreateDriver(options);
+        driver = await driverFactory.CreateDriverAsync(options);
 
-        Assert.That(driver.Manage().Timeouts().ImplicitWait, Is.EqualTo(expectedImplicitWaitTimeout));
+        Assert.That(await driver.Manage().Timeouts().GetImplicitWaitAsync(), Is.EqualTo(expectedImplicitWaitTimeout));
 
         // other timeout options are still default
-        Assert.That(driver.Manage().Timeouts().AsynchronousJavaScript, Is.EqualTo(defaultScriptTimeout));
-        Assert.That(driver.Manage().Timeouts().PageLoad, Is.EqualTo(defaultPageLoadTimeout));
+        Assert.That(await driver.Manage().Timeouts().GetAsynchronousJavaScriptAsync(), Is.EqualTo(defaultScriptTimeout));
+        Assert.That(await driver.Manage().Timeouts().GetPageLoadAsync(), Is.EqualTo(defaultPageLoadTimeout));
     }
     [Test]
-    public void CanSetTimeout()
+    public async Task CanSetTimeout()
     {
         var expectedScriptTimeout = TimeSpan.FromSeconds(3);
         var expectedPageLoadTimeout = TimeSpan.FromSeconds(4);
@@ -123,11 +123,11 @@ public class TimeoutDriverOptionsTests
         Assert.That(options.PageLoadTimeout, Is.EqualTo(expectedPageLoadTimeout));
         Assert.That(options.ImplicitWaitTimeout, Is.EqualTo(expectedImplicitWaitTimeout));
 
-        driver = driverFactory.CreateDriver(options);
+        driver = await driverFactory.CreateDriverAsync(options);
 
-        Assert.That(driver.Manage().Timeouts().AsynchronousJavaScript, Is.EqualTo(expectedScriptTimeout));
-        Assert.That(driver.Manage().Timeouts().PageLoad, Is.EqualTo(expectedPageLoadTimeout));
-        Assert.That(driver.Manage().Timeouts().ImplicitWait, Is.EqualTo(expectedImplicitWaitTimeout));
+        Assert.That(await driver.Manage().Timeouts().GetAsynchronousJavaScriptAsync(), Is.EqualTo(expectedScriptTimeout));
+        Assert.That(await driver.Manage().Timeouts().GetPageLoadAsync(), Is.EqualTo(expectedPageLoadTimeout));
+        Assert.That(await driver.Manage().Timeouts().GetImplicitWaitAsync(), Is.EqualTo(expectedImplicitWaitTimeout));
     }
 
     private class TestDriverOptions : DriverOptions

@@ -200,7 +200,7 @@ internal class BrowsingContextTests : BiDiTestFixture
     {
         await context.NavigateAsync(Urls.AlertsPage, new() { Wait = ReadinessState.Complete });
 
-        driver.FindElement(By.Id("alert")).Click();
+        await (await driver.FindElementAsync(By.Id("alert"))).ClickAsync();
 
         await context.HandleUserPromptAsync();
     }
@@ -210,7 +210,7 @@ internal class BrowsingContextTests : BiDiTestFixture
     {
         await context.NavigateAsync(Urls.AlertsPage, new() { Wait = ReadinessState.Complete });
 
-        driver.FindElement(By.Id("alert")).Click();
+        await (await driver.FindElementAsync(By.Id("alert"))).ClickAsync();
 
         await context.HandleUserPromptAsync(new()
         {
@@ -223,7 +223,7 @@ internal class BrowsingContextTests : BiDiTestFixture
     {
         await context.NavigateAsync(Urls.AlertsPage, new() { Wait = ReadinessState.Complete });
 
-        driver.FindElement(By.Id("alert")).Click();
+        await (await driver.FindElementAsync(By.Id("alert"))).ClickAsync();
 
         await context.HandleUserPromptAsync(new()
         {
@@ -236,7 +236,7 @@ internal class BrowsingContextTests : BiDiTestFixture
     {
         await context.NavigateAsync(Urls.AlertsPage, new() { Wait = ReadinessState.Complete });
 
-        driver.FindElement(By.Id("alert")).Click();
+        await (await driver.FindElementAsync(By.Id("alert"))).ClickAsync();
 
         await context.HandleUserPromptAsync(new()
         {

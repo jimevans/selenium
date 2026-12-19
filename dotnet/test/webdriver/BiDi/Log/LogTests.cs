@@ -31,8 +31,8 @@ internal class LogTests : BiDiTestFixture
 
         await using var subscription = await context.Log.EntryAdded.SubscribeAsync(e => tcs.TrySetResult(e));
 
-        driver.Url = Urls.WhereIs("bidi/logEntryAdded.html");
-        driver.FindElement(By.Id("consoleLog")).Click();
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("bidi/logEntryAdded.html"));
+        await (await driver.FindElementAsync(By.Id("consoleLog"))).ClickAsync();
 
         var logEntry = await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -59,8 +59,8 @@ internal class LogTests : BiDiTestFixture
 
         await using var subscription = await context.Log.EntryAdded.SubscribeAsync(e => tcs.TrySetResult(e));
 
-        driver.Url = Urls.WhereIs("bidi/logEntryAdded.html");
-        driver.FindElement(By.Id("jsException")).Click();
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("bidi/logEntryAdded.html"));
+        await (await driver.FindElementAsync(By.Id("jsException"))).ClickAsync();
 
         var logEntry = await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -80,8 +80,8 @@ internal class LogTests : BiDiTestFixture
 
         await using var subscription = await bidi.Log.EntryAdded.SubscribeAsync(e => tcs.TrySetResult(e));
 
-        driver.Url = Urls.WhereIs("bidi/logEntryAdded.html");
-        driver.FindElement(By.Id("logWithStacktrace")).Click();
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("bidi/logEntryAdded.html"));
+        await (await driver.FindElementAsync(By.Id("logWithStacktrace"))).ClickAsync();
 
         var logEntry = await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
 

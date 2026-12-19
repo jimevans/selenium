@@ -31,40 +31,40 @@ public class GetLogsTests : DriverTestFixture
     private IWebDriver localDriver;
 
     [TearDown]
-    public void QuitDriver()
+    public async Task QuitDriver()
     {
         if (localDriver != null)
         {
-            localDriver.Quit();
+            await localDriver.QuitAsync();
             localDriver = null;
         }
     }
 
     [Test]
-    public void LogBufferShouldBeResetAfterEachGetLogCall()
+    public async Task LogBufferShouldBeResetAfterEachGetLogCall()
     {
-        ReadOnlyCollection<string> logTypes = Driver.Manage().Logs.AvailableLogTypes;
+        ReadOnlyCollection<string> logTypes = await Driver.Manage().Logs.GetAvailableLogTypesAsync();
         foreach (string logType in logTypes)
         {
-            Driver.Url = Urls.SimpleTestPage;
-            ReadOnlyCollection<LogEntry> firstEntries = Driver.Manage().Logs.GetLog(logType);
+            await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+            ReadOnlyCollection<LogEntry> firstEntries = await Driver.Manage().Logs.GetLogAsync(logType);
             if (firstEntries.Count > 0)
             {
-                ReadOnlyCollection<LogEntry> secondEntries = Driver.Manage().Logs.GetLog(logType);
+                ReadOnlyCollection<LogEntry> secondEntries = await Driver.Manage().Logs.GetLogAsync(logType);
                 Assert.That(HasOverlappingLogEntries(firstEntries, secondEntries), Is.False, string.Format("There should be no overlapping log entries in consecutive get log calls for {0} logs", logType));
             }
         }
     }
 
     [Test]
-    public void DifferentLogsShouldNotContainTheSameLogEntries()
+    public async Task DifferentLogsShouldNotContainTheSameLogEntries()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         Dictionary<string, ReadOnlyCollection<LogEntry>> logTypeToEntriesDictionary = new Dictionary<string, ReadOnlyCollection<LogEntry>>();
-        ReadOnlyCollection<string> logTypes = Driver.Manage().Logs.AvailableLogTypes;
+        ReadOnlyCollection<string> logTypes = await Driver.Manage().Logs.GetAvailableLogTypesAsync();
         foreach (string logType in logTypes)
         {
-            logTypeToEntriesDictionary.Add(logType, Driver.Manage().Logs.GetLog(logType));
+            logTypeToEntriesDictionary.Add(logType, await Driver.Manage().Logs.GetLogAsync(logType));
         }
 
         foreach (string firstLogType in logTypeToEntriesDictionary.Keys)
@@ -80,22 +80,22 @@ public class GetLogsTests : DriverTestFixture
     }
 
     [Test]
-    public void TurningOffLogShouldMeanNoLogMessages()
+    public async Task TurningOffLogShouldMeanNoLogMessages()
     {
-        ReadOnlyCollection<string> logTypes = Driver.Manage().Logs.AvailableLogTypes;
+        ReadOnlyCollection<string> logTypes = await Driver.Manage().Logs.GetAvailableLogTypesAsync();
         foreach (string logType in logTypes)
         {
-            CreateWebDriverWithLogging(logType, LogLevel.Off);
-            ReadOnlyCollection<LogEntry> entries = localDriver.Manage().Logs.GetLog(logType);
+            await CreateWebDriverWithLogging(logType, LogLevel.Off);
+            ReadOnlyCollection<LogEntry> entries = await localDriver.Manage().Logs.GetLogAsync(logType);
             Assert.That(entries, Is.Empty, string.Format("There should be no log entries for log type {0} when logging is turned off.", logType));
-            QuitDriver();
+            await QuitDriver();
         }
     }
 
-    private void CreateWebDriverWithLogging(string logType, LogLevel logLevel)
+    private async Task CreateWebDriverWithLogging(string logType, LogLevel logLevel)
     {
-        localDriver = CreateDriverInstance(configureOptions: options => options.SetLoggingPreference(logType, logLevel));
-        localDriver.Url = Urls.SimpleTestPage;
+        localDriver = await CreateDriverInstanceAsync(configureOptions: options => options.SetLoggingPreference(logType, logLevel));
+        await localDriver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
     }
 
     private bool HasOverlappingLogEntries(ReadOnlyCollection<LogEntry> firstLog, ReadOnlyCollection<LogEntry> secondLog)

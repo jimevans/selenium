@@ -26,10 +26,10 @@ public class SlowLoadingPageTests : DriverTestFixture
 
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true)]
-    public void ShouldBlockUntilPageLoads()
+    public async Task ShouldBlockUntilPageLoads()
     {
         DateTime start = DateTime.Now;
-        Driver.Url = Urls.SleepingPage + "?time=" + LoadTimeInSeconds.ToString();
+        await Driver.Navigate().GoToUrlAsync(Urls.SleepingPage + "?time=" + LoadTimeInSeconds.ToString());
         DateTime now = DateTime.Now;
         double elapsedTime = now.Subtract(start).TotalSeconds;
         Assert.That(elapsedTime, Is.GreaterThanOrEqualTo(LoadTimeInSeconds));
@@ -37,10 +37,10 @@ public class SlowLoadingPageTests : DriverTestFixture
 
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true)]
-    public void ShouldBlockUntilIFramesAreLoaded()
+    public async Task ShouldBlockUntilIFramesAreLoaded()
     {
         DateTime start = DateTime.Now;
-        Driver.Url = Urls.SlowIframes;
+        await Driver.Navigate().GoToUrlAsync(Urls.SlowIframes);
         DateTime now = DateTime.Now;
         double elapsedTime = now.Subtract(start).TotalSeconds;
         Assert.That(elapsedTime, Is.GreaterThanOrEqualTo(LoadTimeInSeconds));
@@ -48,15 +48,15 @@ public class SlowLoadingPageTests : DriverTestFixture
 
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true)]
-    public void RefreshShouldBlockUntilPageLoads()
+    public async Task RefreshShouldBlockUntilPageLoads()
     {
         DateTime start = DateTime.Now;
-        Driver.Url = Urls.SleepingPage + "?time=" + LoadTimeInSeconds.ToString();
+        await Driver.Navigate().GoToUrlAsync(Urls.SleepingPage + "?time=" + LoadTimeInSeconds.ToString());
         DateTime now = DateTime.Now;
         double elapsedTime = now.Subtract(start).TotalSeconds;
         Assert.That(elapsedTime, Is.GreaterThanOrEqualTo(LoadTimeInSeconds));
         start = DateTime.Now;
-        Driver.Navigate().Refresh();
+        await Driver.Navigate().RefreshAsync();
         now = DateTime.Now;
         elapsedTime = now.Subtract(start).TotalSeconds;
         Assert.That(elapsedTime, Is.GreaterThanOrEqualTo(LoadTimeInSeconds));

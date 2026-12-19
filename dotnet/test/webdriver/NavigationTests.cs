@@ -25,28 +25,28 @@ public class NavigationTests : DriverTestFixture
 
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true)]
-    public void ShouldNotHaveProblemNavigatingWithNoPagesBrowsed()
+    public async Task ShouldNotHaveProblemNavigatingWithNoPagesBrowsed()
     {
         INavigation navigation;
         navigation = Driver.Navigate();
-        navigation.Back();
-        navigation.Forward();
+        await navigation.BackAsync();
+        await navigation.ForwardAsync();
     }
 
     [Test]
-    public void ShouldGoBackAndForward()
+    public async Task ShouldGoBackAndForward()
     {
         INavigation navigation;
         navigation = Driver.Navigate();
 
-        Driver.Url = Urls.MacbethPage;
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.MacbethPage);
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        navigation.Back();
-        Assert.That(Driver.Title, Is.EqualTo("Macbeth: Entire Play"));
+        await navigation.BackAsync();
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Macbeth: Entire Play"));
 
-        navigation.Forward();
-        Assert.That(Driver.Title, Is.EqualTo("Hello WebDriver"));
+        await navigation.ForwardAsync();
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Hello WebDriver"));
     }
 
     [Test]
@@ -54,55 +54,55 @@ public class NavigationTests : DriverTestFixture
     {
         INavigation navigation;
         navigation = Driver.Navigate();
-        Assert.That(() => navigation.GoToUrl((Uri)null), Throws.InstanceOf<ArgumentNullException>());
+        Assert.That(async () => await navigation.GoToUrlAsync((Uri)null), Throws.InstanceOf<ArgumentNullException>());
         // new Uri("") and new Uri("isidsji30342??éåµñ©æ")
         // throw an exception, so we needn't worry about them.
     }
 
     [Test]
-    public void ShouldGoToUrlUsingString()
+    public async Task ShouldGoToUrlUsingString()
     {
         INavigation navigation;
         navigation = Driver.Navigate();
 
-        navigation.GoToUrl(Urls.MacbethPage);
-        Assert.That(Driver.Title, Is.EqualTo("Macbeth: Entire Play"));
+        await navigation.GoToUrlAsync(Urls.MacbethPage);
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Macbeth: Entire Play"));
 
         // We go to two pages to ensure that the browser wasn't
         // already at the desired page through a previous test.
-        navigation.GoToUrl(Urls.SimpleTestPage);
-        Assert.That(Driver.Title, Is.EqualTo("Hello WebDriver"));
+        await navigation.GoToUrlAsync(Urls.SimpleTestPage);
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Hello WebDriver"));
     }
 
     [Test]
-    public void ShouldGoToUrlUsingUri()
+    public async Task ShouldGoToUrlUsingUri()
     {
         Uri macBeth = new Uri(Urls.MacbethPage);
         Uri simpleTest = new Uri(Urls.SimpleTestPage);
         INavigation navigation;
         navigation = Driver.Navigate();
 
-        navigation.GoToUrl(macBeth);
-        Assert.That(Driver.Title, Is.EqualTo("Macbeth: Entire Play"));
+        await navigation.GoToUrlAsync(macBeth);
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Macbeth: Entire Play"));
 
         // We go to two pages to ensure that the browser wasn't
         // already at the desired page through a previous test.
-        navigation.GoToUrl(simpleTest);
-        Assert.That(Driver.Title, Is.EqualTo("Hello WebDriver"));
+        await navigation.GoToUrlAsync(simpleTest);
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Hello WebDriver"));
     }
 
     [Test]
-    public void ShouldRefreshPage()
+    public async Task ShouldRefreshPage()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement changedDiv = Driver.FindElement(By.Id("dynamo"));
-        Driver.FindElement(By.Id("updatediv")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement changedDiv = await Driver.FindElementAsync(By.Id("dynamo"));
+        await (await Driver.FindElementAsync(By.Id("updatediv"))).ClickAsync();
 
-        Assert.That(changedDiv.Text, Is.EqualTo("Fish and chips!"));
-        Driver.Navigate().Refresh();
+        Assert.That(await changedDiv.GetTextAsync(), Is.EqualTo("Fish and chips!"));
+        await Driver.Navigate().RefreshAsync();
 
-        changedDiv = Driver.FindElement(By.Id("dynamo"));
-        Assert.That(changedDiv.Text, Is.EqualTo("What's for dinner?"));
+        changedDiv = await Driver.FindElementAsync(By.Id("dynamo"));
+        Assert.That(await changedDiv.GetTextAsync(), Is.EqualTo("What's for dinner?"));
     }
 
     [Test]
@@ -123,10 +123,10 @@ public class NavigationTests : DriverTestFixture
         await navigation.GoToUrlAsync(Urls.SimpleTestPage);
 
         await navigation.BackAsync();
-        Assert.That(Driver.Title, Is.EqualTo("Macbeth: Entire Play"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Macbeth: Entire Play"));
 
         await navigation.ForwardAsync();
-        Assert.That(Driver.Title, Is.EqualTo("Hello WebDriver"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Hello WebDriver"));
     }
 
     [Test]
@@ -142,34 +142,34 @@ public class NavigationTests : DriverTestFixture
         var navigation = Driver.Navigate();
 
         await navigation.GoToUrlAsync(Urls.MacbethPage);
-        Assert.That(Driver.Title, Is.EqualTo("Macbeth: Entire Play"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Macbeth: Entire Play"));
 
         await navigation.GoToUrlAsync(Urls.SimpleTestPage);
-        Assert.That(Driver.Title, Is.EqualTo("Hello WebDriver"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Hello WebDriver"));
     }
 
     [Test]
-    public void ShouldGoToUrlUsingUriAsync()
+    public async Task ShouldGoToUrlUsingUriAsync()
     {
         var navigation = Driver.Navigate();
 
-        navigation.GoToUrlAsync(new Uri(Urls.MacbethPage));
-        Assert.That(Driver.Title, Is.EqualTo("Macbeth: Entire Play"));
-        navigation.GoToUrl(new Uri(Urls.SimpleTestPage));
-        Assert.That(Driver.Title, Is.EqualTo("Hello WebDriver"));
+        await navigation.GoToUrlAsync(new Uri(Urls.MacbethPage));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Macbeth: Entire Play"));
+        await navigation.GoToUrlAsync(new Uri(Urls.SimpleTestPage));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Hello WebDriver"));
     }
 
     [Test]
     public async Task ShouldRefreshPageAsync()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
-        IWebElement changedDiv = Driver.FindElement(By.Id("dynamo"));
-        Driver.FindElement(By.Id("updatediv")).Click();
+        IWebElement changedDiv = await Driver.FindElementAsync(By.Id("dynamo"));
+        await (await Driver.FindElementAsync(By.Id("updatediv"))).ClickAsync();
 
-        Assert.That(changedDiv.Text, Is.EqualTo("Fish and chips!"));
+        Assert.That(await changedDiv.GetTextAsync(), Is.EqualTo("Fish and chips!"));
         await Driver.Navigate().RefreshAsync();
 
-        changedDiv = Driver.FindElement(By.Id("dynamo"));
-        Assert.That(changedDiv.Text, Is.EqualTo("What's for dinner?"));
+        changedDiv = await Driver.FindElementAsync(By.Id("dynamo"));
+        Assert.That(await changedDiv.GetTextAsync(), Is.EqualTo("What's for dinner?"));
     }
 }

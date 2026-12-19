@@ -25,123 +25,123 @@ namespace OpenQA.Selenium.Support.Tests.UI;
 public class SelectBrowserTests : DriverTestFixture
 {
     [SetUp]
-    public void Setup()
+    public async Task Setup()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
     }
 
     [Test]
-    public void ShouldThrowAnExceptionIfTheElementIsNotASelectElement()
+    public async Task ShouldThrowAnExceptionIfTheElementIsNotASelectElement()
     {
-        IWebElement element = Driver.FindElement(By.Name("checky"));
+        IWebElement element = await Driver.FindElementAsync(By.Name("checky"));
         Assert.That(
-            () => new SelectElement(element),
+            async () => await SelectElement.CreateAsync(element),
             Throws.TypeOf<UnexpectedTagNameException>());
     }
 
     [Test]
-    public void ShouldIndicateThatASelectCanSupportMultipleOptions()
+    public async Task ShouldIndicateThatASelectCanSupportMultipleOptions()
     {
-        IWebElement element = Driver.FindElement(By.Name("multi"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("multi"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(elementWrapper.IsMultiple, Is.True);
     }
 
     [Test]
-    public void ShouldIndicateThatASelectCanSupportMultipleOptionsWithEmptyMultipleAttribute()
+    public async Task ShouldIndicateThatASelectCanSupportMultipleOptionsWithEmptyMultipleAttribute()
     {
-        IWebElement element = Driver.FindElement(By.Name("select_empty_multiple"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(elementWrapper.IsMultiple, Is.True);
     }
 
     [Test]
-    public void ShouldIndicateThatASelectCanSupportMultipleOptionsWithTrueMultipleAttribute()
+    public async Task ShouldIndicateThatASelectCanSupportMultipleOptionsWithTrueMultipleAttribute()
     {
-        IWebElement element = Driver.FindElement(By.Name("multi_true"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("multi_true"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(elementWrapper.IsMultiple, Is.True);
     }
 
     [Test]
-    public void ShouldNotIndicateThatANormalSelectSupportsMulitpleOptions()
+    public async Task ShouldNotIndicateThatANormalSelectSupportsMulitpleOptions()
     {
-        IWebElement element = Driver.FindElement(By.Name("selectomatic"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("selectomatic"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(elementWrapper.IsMultiple, Is.False);
     }
 
     [Test]
-    public void ShouldIndicateThatASelectCanSupportMultipleOptionsWithFalseMultipleAttribute()
+    public async Task ShouldIndicateThatASelectCanSupportMultipleOptionsWithFalseMultipleAttribute()
     {
-        IWebElement element = Driver.FindElement(By.Name("multi_false"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("multi_false"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(elementWrapper.IsMultiple, Is.True);
     }
 
     [Test]
-    public void ShouldReturnAllOptionsWhenAsked()
+    public async Task ShouldReturnAllOptionsWhenAsked()
     {
-        IWebElement element = Driver.FindElement(By.Name("selectomatic"));
-        SelectElement elementWrapper = new SelectElement(element);
-        IList<IWebElement> returnedOptions = elementWrapper.Options;
+        IWebElement element = await Driver.FindElementAsync(By.Name("selectomatic"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        IList<IWebElement> returnedOptions = await elementWrapper.GetOptionsAsync();
 
         Assert.That(returnedOptions, Has.Exactly(4).Items);
 
-        string one = returnedOptions[0].Text;
+        string one = await returnedOptions[0].GetTextAsync();
         Assert.That(one, Is.EqualTo("One"));
 
-        string two = returnedOptions[1].Text;
+        string two = await returnedOptions[1].GetTextAsync();
         Assert.That(two, Is.EqualTo("Two"));
 
-        string three = returnedOptions[2].Text;
+        string three = await returnedOptions[2].GetTextAsync();
         Assert.That(three, Is.EqualTo("Four"));
 
-        string four = returnedOptions[3].Text;
+        string four = await returnedOptions[3].GetTextAsync();
         Assert.That(four, Is.EqualTo("Still learning how to count, apparently"));
 
     }
 
     [Test]
-    public void ShouldReturnOptionWhichIsSelected()
+    public async Task ShouldReturnOptionWhichIsSelected()
     {
-        IWebElement element = Driver.FindElement(By.Name("selectomatic"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("selectomatic"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
 
-        IList<IWebElement> returnedOptions = elementWrapper.AllSelectedOptions;
+        IList<IWebElement> returnedOptions = await elementWrapper.GetAllSelectedOptionsAsync();
 
         Assert.That(returnedOptions, Has.One.Items);
 
-        string one = returnedOptions[0].Text;
+        string one = await returnedOptions[0].GetTextAsync();
         Assert.That(one, Is.EqualTo("One"));
     }
 
     [Test]
-    public void ShouldReturnOptionsWhichAreSelected()
+    public async Task ShouldReturnOptionsWhichAreSelected()
     {
-        IWebElement element = Driver.FindElement(By.Name("multi"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("multi"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
 
-        IList<IWebElement> returnedOptions = elementWrapper.AllSelectedOptions;
+        IList<IWebElement> returnedOptions = await elementWrapper.GetAllSelectedOptionsAsync();
 
         Assert.That(returnedOptions, Has.Exactly(2).Items);
 
-        string one = returnedOptions[0].Text;
+        string one = await returnedOptions[0].GetTextAsync();
         Assert.That(one, Is.EqualTo("Eggs"));
 
-        string two = returnedOptions[1].Text;
+        string two = await returnedOptions[1].GetTextAsync();
         Assert.That(two, Is.EqualTo("Sausages"));
     }
 
     [Test]
-    public void ShouldReturnFirstSelectedOption()
+    public async Task ShouldReturnFirstSelectedOption()
     {
-        IWebElement element = Driver.FindElement(By.Name("multi"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("multi"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
 
-        IWebElement firstSelected = elementWrapper.AllSelectedOptions[0];
+        IWebElement firstSelected = (await elementWrapper.GetAllSelectedOptionsAsync())[0];
 
-        Assert.That(firstSelected.Text, Is.EqualTo("Eggs"));
+        Assert.That(await firstSelected.GetTextAsync(), Is.EqualTo("Eggs"));
     }
 
     //[Test]
@@ -149,257 +149,257 @@ public class SelectBrowserTests : DriverTestFixture
     // The .NET bindings do not have a "FirstSelectedOption" property,
     // and no one has asked for it to this point. Given that, this test
     // is not a valid test.
-    public void ShouldThrowANoSuchElementExceptionIfNothingIsSelected()
+    public async Task ShouldThrowANoSuchElementExceptionIfNothingIsSelected()
     {
-        IWebElement element = Driver.FindElement(By.Name("select_empty_multiple"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
 
-        Assert.That(elementWrapper.AllSelectedOptions.Count, Is.Zero);
+        Assert.That((await elementWrapper.GetAllSelectedOptionsAsync()).Count, Is.Zero);
     }
 
     [Test]
-    public void ShouldAllowOptionsToBeSelectedByVisibleText()
+    public async Task ShouldAllowOptionsToBeSelectedByVisibleText()
     {
-        IWebElement element = Driver.FindElement(By.Name("select_empty_multiple"));
-        SelectElement elementWrapper = new SelectElement(element);
-        elementWrapper.SelectByText("select_2");
-        IWebElement firstSelected = elementWrapper.AllSelectedOptions[0];
-        Assert.That(firstSelected.Text, Is.EqualTo("select_2"));
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        await elementWrapper.SelectByTextAsync("select_2");
+        IWebElement firstSelected = (await elementWrapper.GetAllSelectedOptionsAsync())[0];
+        Assert.That(await firstSelected.GetTextAsync(), Is.EqualTo("select_2"));
     }
 
     [Test]
-    public void ShouldAllowOptionsToBeSelectedByPartialText()
+    public async Task ShouldAllowOptionsToBeSelectedByPartialText()
     {
-        IWebElement element = Driver.FindElement(By.Name("select_empty_multiple"));
-        SelectElement elementWrapper = new SelectElement(element);
-        elementWrapper.SelectByText("4", true);
-        IWebElement firstSelected = elementWrapper.AllSelectedOptions[0];
-        Assert.That(firstSelected.Text, Is.EqualTo("select_4"));
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        await elementWrapper.SelectByTextAsync("4", true);
+        IWebElement firstSelected = (await elementWrapper.GetAllSelectedOptionsAsync())[0];
+        Assert.That(await firstSelected.GetTextAsync(), Is.EqualTo("select_4"));
     }
 
     [Test]
-    public void ShouldThrowExceptionOnSelectByTextExactMatchIfOptionDoesNotExist()
+    public async Task ShouldThrowExceptionOnSelectByTextExactMatchIfOptionDoesNotExist()
     {
-        IWebElement element = Driver.FindElement(By.Name("select_empty_multiple"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.SelectByText("4"),
+            async () => await elementWrapper.SelectByTextAsync("4"),
             Throws.TypeOf<NoSuchElementException>());
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Not working in all bindings.")]
-    public void ShouldNotAllowInvisibleOptionsToBeSelectedByVisibleText()
+    public async Task ShouldNotAllowInvisibleOptionsToBeSelectedByVisibleText()
     {
-        IWebElement element = Driver.FindElement(By.Name("invisi_select"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("invisi_select"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.SelectByText("Apples"),
+            async () => await elementWrapper.SelectByTextAsync("Apples"),
             Throws.TypeOf<NoSuchElementException>());
     }
 
     [Test]
-    public void ShouldThrowExceptionOnSelectByVisibleTextIfOptionDoesNotExist()
+    public async Task ShouldThrowExceptionOnSelectByVisibleTextIfOptionDoesNotExist()
     {
-        IWebElement element = Driver.FindElement(By.Name("select_empty_multiple"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.SelectByText("not there"),
+            async () => await elementWrapper.SelectByTextAsync("not there"),
             Throws.TypeOf<NoSuchElementException>());
     }
 
     [Test]
-    public void ShouldThrowExceptionOnSelectByVisibleTextIfOptionDisabled()
+    public async Task ShouldThrowExceptionOnSelectByVisibleTextIfOptionDisabled()
     {
-        IWebElement element = Driver.FindElement(By.Name("single_disabled"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("single_disabled"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.SelectByText("Disabled"),
+            async () => await elementWrapper.SelectByTextAsync("Disabled"),
             Throws.TypeOf<InvalidOperationException>());
     }
 
     [Test]
-    public void ShouldAllowOptionsToBeSelectedByIndex()
+    public async Task ShouldAllowOptionsToBeSelectedByIndex()
     {
-        IWebElement element = Driver.FindElement(By.Name("select_empty_multiple"));
-        SelectElement elementWrapper = new SelectElement(element);
-        elementWrapper.SelectByIndex(1);
-        IWebElement firstSelected = elementWrapper.AllSelectedOptions[0];
-        Assert.That(firstSelected.Text, Is.EqualTo("select_2"));
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        await elementWrapper.SelectByIndexAsync(1);
+        IWebElement firstSelected = (await elementWrapper.GetAllSelectedOptionsAsync())[0];
+        Assert.That(await firstSelected.GetTextAsync(), Is.EqualTo("select_2"));
     }
 
     [Test]
-    public void ShouldThrowExceptionOnSelectByIndexIfOptionDoesNotExist()
+    public async Task ShouldThrowExceptionOnSelectByIndexIfOptionDoesNotExist()
     {
-        IWebElement element = Driver.FindElement(By.Name("select_empty_multiple"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.SelectByIndex(10),
+            async () => await elementWrapper.SelectByIndexAsync(10),
             Throws.TypeOf<NoSuchElementException>());
     }
 
     [Test]
-    public void ShouldThrowExceptionOnSelectByIndexIfOptionDisabled()
+    public async Task ShouldThrowExceptionOnSelectByIndexIfOptionDisabled()
     {
-        IWebElement element = Driver.FindElement(By.Name("single_disabled"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("single_disabled"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.SelectByIndex(1),
+            async () => await elementWrapper.SelectByIndexAsync(1),
             Throws.InvalidOperationException);
     }
 
     [Test]
-    public void ShouldAllowOptionsToBeSelectedByReturnedValue()
+    public async Task ShouldAllowOptionsToBeSelectedByReturnedValue()
     {
-        IWebElement element = Driver.FindElement(By.Name("select_empty_multiple"));
-        SelectElement elementWrapper = new SelectElement(element);
-        elementWrapper.SelectByValue("select_2");
-        IWebElement firstSelected = elementWrapper.AllSelectedOptions[0];
-        Assert.That(firstSelected.Text, Is.EqualTo("select_2"));
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        await elementWrapper.SelectByValueAsync("select_2");
+        IWebElement firstSelected = (await elementWrapper.GetAllSelectedOptionsAsync())[0];
+        Assert.That(await firstSelected.GetTextAsync(), Is.EqualTo("select_2"));
     }
 
     [Test]
-    public void ShouldThrowExceptionOnSelectByReturnedValueIfOptionDoesNotExist()
+    public async Task ShouldThrowExceptionOnSelectByReturnedValueIfOptionDoesNotExist()
     {
-        IWebElement element = Driver.FindElement(By.Name("select_empty_multiple"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.SelectByValue("not there"),
+            async () => await elementWrapper.SelectByValueAsync("not there"),
             Throws.TypeOf<NoSuchElementException>());
     }
 
     [Test]
-    public void ShouldThrowExceptionOnSelectByReturnedValueIfOptionDisabled()
+    public async Task ShouldThrowExceptionOnSelectByReturnedValueIfOptionDisabled()
     {
-        IWebElement element = Driver.FindElement(By.Name("single_disabled"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("single_disabled"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.SelectByValue("disabled"),
+            async () => await elementWrapper.SelectByValueAsync("disabled"),
             Throws.InvalidOperationException);
     }
 
     [Test]
-    public void ShouldAllowUserToDeselectAllWhenSelectSupportsMultipleSelections()
+    public async Task ShouldAllowUserToDeselectAllWhenSelectSupportsMultipleSelections()
     {
-        IWebElement element = Driver.FindElement(By.Name("multi"));
-        SelectElement elementWrapper = new SelectElement(element);
-        elementWrapper.DeselectAll();
-        IList<IWebElement> returnedOptions = elementWrapper.AllSelectedOptions;
+        IWebElement element = await Driver.FindElementAsync(By.Name("multi"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        await elementWrapper.DeselectAllAsync();
+        IList<IWebElement> returnedOptions = await elementWrapper.GetAllSelectedOptionsAsync();
 
         Assert.That(returnedOptions, Is.Empty);
     }
 
     [Test]
-    public void ShouldNotAllowUserToDeselectAllWhenSelectDoesNotSupportMultipleSelections()
+    public async Task ShouldNotAllowUserToDeselectAllWhenSelectDoesNotSupportMultipleSelections()
     {
-        IWebElement element = Driver.FindElement(By.Name("selectomatic"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("selectomatic"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.DeselectAll(),
+            async () => await elementWrapper.DeselectAllAsync(),
             Throws.InvalidOperationException);
     }
 
     [Test]
-    public void ShouldAllowUserToDeselectOptionsByVisibleText()
+    public async Task ShouldAllowUserToDeselectOptionsByVisibleText()
     {
-        IWebElement element = Driver.FindElement(By.Name("multi"));
-        SelectElement elementWrapper = new SelectElement(element);
-        elementWrapper.DeselectByText("Eggs");
-        IList<IWebElement> returnedOptions = elementWrapper.AllSelectedOptions;
+        IWebElement element = await Driver.FindElementAsync(By.Name("multi"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        await elementWrapper.DeselectByTextAsync("Eggs");
+        IList<IWebElement> returnedOptions = await elementWrapper.GetAllSelectedOptionsAsync();
 
         Assert.That(returnedOptions.Count, Is.EqualTo(1));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Not working in all bindings.")]
-    public void ShouldNotAllowUserToDeselectOptionsByInvisibleText()
+    public async Task ShouldNotAllowUserToDeselectOptionsByInvisibleText()
     {
-        IWebElement element = Driver.FindElement(By.Name("invisi_select"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("invisi_select"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.DeselectByText("Apples"),
+            async () => await elementWrapper.DeselectByTextAsync("Apples"),
             Throws.TypeOf<NoSuchElementException>());
     }
 
     [Test]
-    public void ShouldAllowOptionsToBeDeselectedByIndex()
+    public async Task ShouldAllowOptionsToBeDeselectedByIndex()
     {
-        IWebElement element = Driver.FindElement(By.Name("multi"));
-        SelectElement elementWrapper = new SelectElement(element);
-        elementWrapper.DeselectByIndex(0);
-        IList<IWebElement> returnedOptions = elementWrapper.AllSelectedOptions;
+        IWebElement element = await Driver.FindElementAsync(By.Name("multi"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        await elementWrapper.DeselectByIndexAsync(0);
+        IList<IWebElement> returnedOptions = await elementWrapper.GetAllSelectedOptionsAsync();
 
         Assert.That(returnedOptions.Count, Is.EqualTo(1));
     }
 
     [Test]
-    public void ShouldAllowOptionsToBeDeselectedByReturnedValue()
+    public async Task ShouldAllowOptionsToBeDeselectedByReturnedValue()
     {
-        IWebElement element = Driver.FindElement(By.Name("multi"));
-        SelectElement elementWrapper = new SelectElement(element);
-        elementWrapper.DeselectByValue("eggs");
-        IList<IWebElement> returnedOptions = elementWrapper.AllSelectedOptions;
+        IWebElement element = await Driver.FindElementAsync(By.Name("multi"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        await elementWrapper.DeselectByValueAsync("eggs");
+        IList<IWebElement> returnedOptions = await elementWrapper.GetAllSelectedOptionsAsync();
 
         Assert.That(returnedOptions.Count, Is.EqualTo(1));
     }
 
     [Test]
-    public void ShouldThrowExceptionOnDeselectByReturnedValueIfOptionDoesNotExist()
+    public async Task ShouldThrowExceptionOnDeselectByReturnedValueIfOptionDoesNotExist()
     {
-        IWebElement element = Driver.FindElement(By.Name("select_empty_multiple"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.DeselectByValue("not there"),
+            async () => await elementWrapper.DeselectByValueAsync("not there"),
             Throws.TypeOf<NoSuchElementException>());
     }
 
     [Test]
-    public void ShouldThrowExceptionOnDeselectByTextIfOptionDoesNotExist()
+    public async Task ShouldThrowExceptionOnDeselectByTextIfOptionDoesNotExist()
     {
-        IWebElement element = Driver.FindElement(By.Name("select_empty_multiple"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.DeselectByText("not there"),
+            async () => await elementWrapper.DeselectByTextAsync("not there"),
             Throws.TypeOf<NoSuchElementException>());
     }
 
     [Test]
-    public void ShouldThrowExceptionOnDeselectByIndexIfOptionDoesNotExist()
+    public async Task ShouldThrowExceptionOnDeselectByIndexIfOptionDoesNotExist()
     {
-        IWebElement element = Driver.FindElement(By.Name("select_empty_multiple"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.DeselectByIndex(10),
+            async () => await elementWrapper.DeselectByIndexAsync(10),
             Throws.TypeOf<NoSuchElementException>());
     }
 
     [Test]
-    public void ShouldNotAllowUserToDeselectByTextWhenSelectDoesNotSupportMultipleSelections()
+    public async Task ShouldNotAllowUserToDeselectByTextWhenSelectDoesNotSupportMultipleSelections()
     {
-        IWebElement element = Driver.FindElement(By.Name("selectomatic"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("selectomatic"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.DeselectByText("Four"),
+            async () => await elementWrapper.DeselectByTextAsync("Four"),
             Throws.InvalidOperationException);
     }
 
     [Test]
-    public void ShouldNotAllowUserToDeselectByValueWhenSelectDoesNotSupportMultipleSelections()
+    public async Task ShouldNotAllowUserToDeselectByValueWhenSelectDoesNotSupportMultipleSelections()
     {
-        IWebElement element = Driver.FindElement(By.Name("selectomatic"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("selectomatic"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.DeselectByValue("two"),
+            async () => await elementWrapper.DeselectByValueAsync("two"),
             Throws.InvalidOperationException);
     }
 
     [Test]
-    public void ShouldNotAllowUserToDeselectByIndexWhenSelectDoesNotSupportMultipleSelections()
+    public async Task ShouldNotAllowUserToDeselectByIndexWhenSelectDoesNotSupportMultipleSelections()
     {
-        IWebElement element = Driver.FindElement(By.Name("selectomatic"));
-        SelectElement elementWrapper = new SelectElement(element);
+        IWebElement element = await Driver.FindElementAsync(By.Name("selectomatic"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
-            () => elementWrapper.DeselectByIndex(0),
+            async () => await elementWrapper.DeselectByIndexAsync(0),
             Throws.InvalidOperationException);
     }
 }

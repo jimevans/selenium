@@ -26,56 +26,56 @@ public class SvgElementTests : DriverTestFixture
 {
     [Test]
     [IgnoreBrowser(Browser.Firefox, "wontfix: https://bugzilla.mozilla.org/show_bug.cgi?id=1428780")]
-    public void ShouldClickOnGraphVisualElements()
+    public async Task ShouldClickOnGraphVisualElements()
     {
-        if (TestUtilities.IsOldIE(Driver))
+        if (await TestUtilities.IsOldIE(Driver))
         {
             Assert.Ignore("SVG support only exists in IE9+");
         }
 
-        Driver.Url = Urls.SvgPage;
-        IWebElement svg = Driver.FindElement(By.CssSelector("svg"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SvgPage);
+        IWebElement svg = await Driver.FindElementAsync(By.CssSelector("svg"));
 
-        ReadOnlyCollection<IWebElement> groupElements = svg.FindElements(By.CssSelector("g"));
+        ReadOnlyCollection<IWebElement> groupElements = await svg.FindElementsAsync(By.CssSelector("g"));
         Assert.That(groupElements, Has.Count.EqualTo(5));
 
-        groupElements[1].Click();
-        IWebElement resultElement = Driver.FindElement(By.Id("result"));
-        WaitFor(() => { return resultElement.Text == "slice_red"; }, "Element text was not 'slice_red'");
-        Assert.That(resultElement.Text, Is.EqualTo("slice_red"));
+        await groupElements[1].ClickAsync();
+        IWebElement resultElement = await Driver.FindElementAsync(By.Id("result"));
+        await WaitForAsync(async () => { return await resultElement.GetTextAsync() == "slice_red"; }, "Element text was not 'slice_red'");
+        Assert.That(await resultElement.GetTextAsync(), Is.EqualTo("slice_red"));
 
-        groupElements[2].Click();
-        resultElement = Driver.FindElement(By.Id("result"));
-        WaitFor(() => { return resultElement.Text == "slice_green"; }, "Element text was not 'slice_green'");
-        Assert.That(resultElement.Text, Is.EqualTo("slice_green"));
+        await groupElements[2].ClickAsync();
+        resultElement = await Driver.FindElementAsync(By.Id("result"));
+        await WaitForAsync(async () => { return await resultElement.GetTextAsync() == "slice_green"; }, "Element text was not 'slice_green'");
+        Assert.That(await resultElement.GetTextAsync(), Is.EqualTo("slice_green"));
     }
 
     [Test]
-    public void ShouldClickOnGraphTextElements()
+    public async Task ShouldClickOnGraphTextElements()
     {
-        if (TestUtilities.IsOldIE(Driver))
+        if (await TestUtilities.IsOldIE(Driver))
         {
             Assert.Ignore("SVG support only exists in IE9+");
         }
 
-        Driver.Url = Urls.SvgPage;
-        IWebElement svg = Driver.FindElement(By.CssSelector("svg"));
-        ReadOnlyCollection<IWebElement> textElements = svg.FindElements(By.CssSelector("text"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SvgPage);
+        IWebElement svg = await Driver.FindElementAsync(By.CssSelector("svg"));
+        ReadOnlyCollection<IWebElement> textElements = await svg.FindElementsAsync(By.CssSelector("text"));
 
-        IWebElement appleElement = FindAppleElement(textElements);
+        IWebElement appleElement = await FindAppleElement(textElements);
         Assert.That(appleElement, Is.Not.Null);
 
-        appleElement.Click();
-        IWebElement resultElement = Driver.FindElement(By.Id("result"));
-        WaitFor(() => { return resultElement.Text == "text_apple"; }, "Element text was not 'text_apple'");
-        Assert.That(resultElement.Text, Is.EqualTo("text_apple"));
+        await appleElement.ClickAsync();
+        IWebElement resultElement = await Driver.FindElementAsync(By.Id("result"));
+        await WaitForAsync(async () => { return await resultElement.GetTextAsync() == "text_apple"; }, "Element text was not 'text_apple'");
+        Assert.That(await resultElement.GetTextAsync(), Is.EqualTo("text_apple"));
     }
 
-    private IWebElement FindAppleElement(IEnumerable<IWebElement> textElements)
+    private async Task<IWebElement> FindAppleElement(IEnumerable<IWebElement> textElements)
     {
         foreach (IWebElement currentElement in textElements)
         {
-            if (currentElement.Text.Contains("Apple"))
+            if ((await currentElement.GetTextAsync()).Contains("Apple"))
             {
                 return currentElement;
             }

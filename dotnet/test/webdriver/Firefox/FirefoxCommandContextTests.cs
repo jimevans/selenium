@@ -30,7 +30,7 @@ namespace OpenQA.Selenium.Tests.Firefox;
 public class FirefoxCommandContextTests
 {
     [Test]
-    public void ShouldGetAndSetContext()
+    public async Task ShouldGetAndSetContext()
     {
         FirefoxDriverService service = FirefoxDriverService.CreateDefaultService();
         service.AllowSystemAccess = true;
@@ -38,20 +38,20 @@ public class FirefoxCommandContextTests
         FirefoxOptions options = new FirefoxOptions();
         options.BinaryLocation = EnvironmentManager.Instance.BrowserLocation;
 
-        FirefoxDriver driver = new FirefoxDriver(service, options);
+        FirefoxDriver driver = await FirefoxDriver.CreateAsync(options, service);
         try
         {
-            Assert.That(driver.GetContext(), Is.EqualTo(FirefoxCommandContext.Content));
+            Assert.That(await driver.GetContextAsync(), Is.EqualTo(FirefoxCommandContext.Content));
 
-            driver.SetContext(FirefoxCommandContext.Chrome);
-            Assert.That(driver.GetContext(), Is.EqualTo(FirefoxCommandContext.Chrome));
+            await driver.SetContextAsync(FirefoxCommandContext.Chrome);
+            Assert.That(await driver.GetContextAsync(), Is.EqualTo(FirefoxCommandContext.Chrome));
 
-            driver.SetContext(FirefoxCommandContext.Content);
-            Assert.That(driver.GetContext(), Is.EqualTo(FirefoxCommandContext.Content));
+            await driver.SetContextAsync(FirefoxCommandContext.Content);
+            Assert.That(await driver.GetContextAsync(), Is.EqualTo(FirefoxCommandContext.Content));
         }
         finally
         {
-            driver.Quit();
+            await driver.QuitAsync();
         }
     }
 }

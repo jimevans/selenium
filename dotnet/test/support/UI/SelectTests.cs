@@ -38,43 +38,43 @@ public class SelectTests
     [Test]
     public void ThrowUnexpectedTagNameExceptionWhenNotSelectTag()
     {
-        webElement.SetupGet<string>(_ => _.TagName).Returns("form");
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("form");
         Assert.That(
-            () => new SelectElement(webElement.Object),
+            async () => await SelectElement.CreateAsync(webElement.Object),
             Throws.TypeOf<UnexpectedTagNameException>());
     }
 
     [Test]
-    public void CanCreateNewInstanceOfSelectWithNormalSelectElement()
+    public async Task CanCreateNewInstanceOfSelectWithNormalSelectElement()
     {
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns((string)null);
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync((string)null);
 
-        Assert.That(new SelectElement(webElement.Object).IsMultiple, Is.False);
+        Assert.That((await SelectElement.CreateAsync(webElement.Object)).IsMultiple, Is.False);
     }
 
     [Test]
-    public void CanCreateNewInstanceOfSelectWithMultipleSelectElement()
+    public async Task CanCreateNewInstanceOfSelectWithMultipleSelectElement()
     {
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
 
-        Assert.That(new SelectElement(webElement.Object).IsMultiple, Is.True);
+        Assert.That((await SelectElement.CreateAsync(webElement.Object)).IsMultiple, Is.True);
     }
 
     [Test]
-    public void CanGetListOfOptions()
+    public async Task CanGetListOfOptions()
     {
         IList<IWebElement> options = new List<IWebElement>();
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options));
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options));
 
-        Assert.That(new SelectElement(webElement.Object).Options, Is.EqualTo(options));
+        Assert.That(await (await SelectElement.CreateAsync(webElement.Object)).GetOptionsAsync(), Is.EqualTo(options));
     }
 
     [Test]
-    public void CanGetSingleSelectedOption()
+    public async Task CanGetSingleSelectedOption()
     {
         Mock<IWebElement> selected = new Mock<IWebElement>();
         Mock<IWebElement> notSelected = new Mock<IWebElement>();
@@ -82,21 +82,21 @@ public class SelectTests
         options.Add(notSelected.Object);
         options.Add(selected.Object);
 
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        notSelected.SetupGet<bool>(_ => _.Selected).Returns(false);
-        selected.SetupGet<bool>(_ => _.Selected).Returns(true);
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        notSelected.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        selected.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
 
-        IWebElement option = new SelectElement(webElement.Object).SelectedOption;
+        IWebElement option = await (await SelectElement.CreateAsync(webElement.Object)).GetSelectedOptionAsync();
         Assert.That(option, Is.EqualTo(selected.Object));
-        notSelected.Verify(_ => _.Selected, Times.Once);
-        selected.Verify(_ => _.Selected, Times.Once);
+        notSelected.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        selected.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
         webElement.Verify();
     }
 
     [Test]
-    public void CanGetAllSelectedOptions()
+    public async Task CanGetAllSelectedOptions()
     {
         Mock<IWebElement> selected = new Mock<IWebElement>();
         Mock<IWebElement> notSelected = new Mock<IWebElement>();
@@ -104,111 +104,84 @@ public class SelectTests
         options.Add(selected.Object);
         options.Add(notSelected.Object);
 
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        notSelected.SetupGet<bool>(_ => _.Selected).Returns(false);
-        selected.SetupGet<bool>(_ => _.Selected).Returns(true);
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        notSelected.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        selected.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
 
-        IList<IWebElement> returnedOption = new SelectElement(webElement.Object).AllSelectedOptions;
+        IList<IWebElement> returnedOption = await (await SelectElement.CreateAsync(webElement.Object)).GetAllSelectedOptionsAsync();
         Assert.That(returnedOption, Has.Count.EqualTo(1));
         Assert.That(returnedOption[0], Is.EqualTo(selected.Object));
-        notSelected.Verify(_ => _.Selected, Times.Once);
-        selected.Verify(_ => _.Selected, Times.Once);
+        notSelected.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        selected.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
         webElement.Verify();
     }
 
     [Test]
-    public void CanSetSingleOptionSelectedByText()
+    public async Task CanSetSingleOptionSelectedByText()
     {
         Mock<IWebElement> option1 = new Mock<IWebElement>();
         IList<IWebElement> options = new List<IWebElement>();
         options.Add(option1.Object);
 
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        option1.SetupGet<bool>(_ => _.Selected).Returns(false);
-        option1.SetupGet<bool>(_ => _.Enabled).Returns(true);
-        option1.Setup(_ => _.Click());
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        option1.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        option1.Setup(_ => _.IsEnabledAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option1.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
 
-        new SelectElement(webElement.Object).SelectByText("Select Me");
-        option1.Verify(_ => _.Selected, Times.Once);
-        option1.Verify(_ => _.Click(), Times.Once);
+        await (await SelectElement.CreateAsync(webElement.Object)).SelectByTextAsync("Select Me");
+        option1.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option1.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
         webElement.Verify();
     }
 
     [Test]
-    public void CanSetSingleOptionSelectedByValue()
+    public async Task CanSetSingleOptionSelectedByValue()
     {
         Mock<IWebElement> option1 = new Mock<IWebElement>();
         IList<IWebElement> options = new List<IWebElement>();
         options.Add(option1.Object);
 
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns((string)null);
-        option1.SetupGet<bool>(_ => _.Selected).Returns(false);
-        option1.SetupGet<bool>(_ => _.Enabled).Returns(true);
-        option1.Setup(_ => _.Click());
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync((string)null);
+        option1.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        option1.Setup(_ => _.IsEnabledAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option1.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
 
-        new SelectElement(webElement.Object).SelectByValue("Select Me");
-        option1.Verify(_ => _.Selected, Times.Once);
-        option1.Verify(_ => _.Click(), Times.Once);
+        await (await SelectElement.CreateAsync(webElement.Object)).SelectByValueAsync("Select Me");
+        option1.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option1.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
         webElement.Verify();
     }
 
     [Test]
-    public void CanSetSingleOptionSelectedByIndex()
+    public async Task CanSetSingleOptionSelectedByIndex()
     {
         Mock<IWebElement> option1 = new Mock<IWebElement>();
         IList<IWebElement> options = new List<IWebElement>();
         options.Add(option1.Object);
 
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns((string)null);
-        option1.Setup<string>(_ => _.GetAttribute(It.IsAny<string>())).Returns("2");
-        option1.SetupGet<bool>(_ => _.Selected).Returns(false);
-        option1.SetupGet<bool>(_ => _.Enabled).Returns(true);
-        option1.Setup(_ => _.Click());
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync((string)null);
+        option1.Setup(_ => _.GetAttributeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync("2");
+        option1.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        option1.Setup(_ => _.IsEnabledAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option1.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
 
-        new SelectElement(webElement.Object).SelectByIndex(2);
-        option1.Verify(_ => _.Selected, Times.Once);
-        option1.Verify(_ => _.Click(), Times.Once);
-        option1.Verify(_ => _.GetAttribute(It.IsAny<string>()), Times.Once);
-        webElement.Verify(_ => _.FindElements(It.IsAny<By>()), Times.Once);
+        await (await SelectElement.CreateAsync(webElement.Object)).SelectByIndexAsync(2);
+        option1.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option1.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option1.Verify(_ => _.GetAttributeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+        webElement.Verify(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
-    public void CanSetMultipleOptionSelectedByText()
-    {
-        Mock<IWebElement> option1 = new Mock<IWebElement>();
-        Mock<IWebElement> option2 = new Mock<IWebElement>();
-        IList<IWebElement> options = new List<IWebElement>();
-        options.Add(option1.Object);
-        options.Add(option2.Object);
-
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        option1.SetupGet<bool>(_ => _.Selected).Returns(false);
-        option1.SetupGet<bool>(_ => _.Enabled).Returns(true);
-        option1.Setup(_ => _.Click());
-        option2.SetupGet<bool>(_ => _.Selected).Returns(false);
-        option2.SetupGet<bool>(_ => _.Enabled).Returns(true);
-        option2.Setup(_ => _.Click());
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
-
-        new SelectElement(webElement.Object).SelectByText("Select Me");
-        option1.Verify(_ => _.Selected, Times.Once);
-        option1.Verify(_ => _.Click(), Times.Once);
-        option2.Verify(_ => _.Selected, Times.Once);
-        option2.Verify(_ => _.Click(), Times.Once);
-        webElement.Verify(_ => _.FindElements(It.IsAny<By>()), Times.Once);
-    }
-
-    [Test]
-    public void CanSetMultipleOptionSelectedByValue()
+    public async Task CanSetMultipleOptionSelectedByText()
     {
         Mock<IWebElement> option1 = new Mock<IWebElement>();
         Mock<IWebElement> option2 = new Mock<IWebElement>();
@@ -216,26 +189,26 @@ public class SelectTests
         options.Add(option1.Object);
         options.Add(option2.Object);
 
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        option1.SetupGet<bool>(_ => _.Selected).Returns(false);
-        option1.SetupGet<bool>(_ => _.Enabled).Returns(true);
-        option1.Setup(_ => _.Click());
-        option2.SetupGet<bool>(_ => _.Selected).Returns(false);
-        option2.SetupGet<bool>(_ => _.Enabled).Returns(true);
-        option2.Setup(_ => _.Click());
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        option1.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        option1.Setup(_ => _.IsEnabledAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option1.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        option2.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        option2.Setup(_ => _.IsEnabledAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option2.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
 
-        new SelectElement(webElement.Object).SelectByValue("Select Me");
-        option1.Verify(_ => _.Selected, Times.Once);
-        option1.Verify(_ => _.Click(), Times.Once);
-        option2.Verify(_ => _.Selected, Times.Once);
-        option2.Verify(_ => _.Click(), Times.Once);
-        webElement.Verify(_ => _.FindElements(It.IsAny<By>()), Times.Once);
+        await (await SelectElement.CreateAsync(webElement.Object)).SelectByTextAsync("Select Me");
+        option1.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option1.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option2.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option2.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
+        webElement.Verify(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
-    public void CanSetMultipleOptionSelectedByIndex()
+    public async Task CanSetMultipleOptionSelectedByValue()
     {
         Mock<IWebElement> option1 = new Mock<IWebElement>();
         Mock<IWebElement> option2 = new Mock<IWebElement>();
@@ -243,89 +216,26 @@ public class SelectTests
         options.Add(option1.Object);
         options.Add(option2.Object);
 
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        option1.Setup<string>(_ => _.GetAttribute(It.IsAny<string>())).Returns("1");
-        option1.SetupGet<bool>(_ => _.Selected).Returns(false);
-        option1.SetupGet<bool>(_ => _.Enabled).Returns(true);
-        option1.Setup(_ => _.Click());
-        option2.Setup<string>(_ => _.GetAttribute(It.IsAny<string>())).Returns("2");
-        option2.SetupGet<bool>(_ => _.Selected).Returns(false);
-        option2.SetupGet<bool>(_ => _.Enabled).Returns(true);
-        option2.Setup(_ => _.Click());
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        option1.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        option1.Setup(_ => _.IsEnabledAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option1.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        option2.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        option2.Setup(_ => _.IsEnabledAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option2.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
 
-        new SelectElement(webElement.Object).SelectByIndex(2);
-        option1.Verify(_ => _.Selected, Times.Never);
-        option1.Verify(_ => _.Click(), Times.Never);
-        option1.Verify(_ => _.GetAttribute(It.IsAny<string>()), Times.Once);
-        option2.Verify(_ => _.Selected, Times.Once);
-        option2.Verify(_ => _.Click(), Times.Once);
-        option2.Verify(_ => _.GetAttribute(It.IsAny<string>()), Times.Once);
-        webElement.Verify(_ => _.FindElements(It.IsAny<By>()), Times.Once);
+        await (await SelectElement.CreateAsync(webElement.Object)).SelectByValueAsync("Select Me");
+        option1.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option1.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option2.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option2.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
+        webElement.Verify(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
-    public void CanDeselectSingleOptionSelectedByText()
-    {
-        Mock<IWebElement> option1 = new Mock<IWebElement>();
-        IList<IWebElement> options = new List<IWebElement>();
-        options.Add(option1.Object);
-
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        option1.SetupGet<bool>(_ => _.Selected).Returns(true);
-        option1.Setup(_ => _.Click());
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
-
-        new SelectElement(webElement.Object).DeselectByText("Deselect Me");
-        option1.Verify(_ => _.Selected, Times.Once);
-        option1.Verify(_ => _.Click(), Times.Once);
-        webElement.Verify(_ => _.FindElements(It.IsAny<By>()), Times.Once);
-    }
-
-    [Test]
-    public void CanDeselectSingleOptionSelectedByValue()
-    {
-        Mock<IWebElement> option1 = new Mock<IWebElement>();
-        IList<IWebElement> options = new List<IWebElement>();
-        options.Add(option1.Object);
-
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        option1.SetupGet<bool>(_ => _.Selected).Returns(true);
-        option1.Setup(_ => _.Click());
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
-
-        new SelectElement(webElement.Object).DeselectByValue("Deselect Me");
-        option1.Verify(_ => _.Selected, Times.Once);
-        option1.Verify(_ => _.Click(), Times.Once);
-        webElement.Verify(_ => _.FindElements(It.IsAny<By>()), Times.Once);
-    }
-
-    [Test]
-    public void CanDeselectSingleOptionSelectedByIndex()
-    {
-        Mock<IWebElement> option1 = new Mock<IWebElement>();
-        IList<IWebElement> options = new List<IWebElement>();
-        options.Add(option1.Object);
-
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        option1.Setup<string>(_ => _.GetAttribute(It.IsAny<string>())).Returns("2");
-        option1.SetupGet<bool>(_ => _.Selected).Returns(true);
-        option1.Setup(_ => _.Click());
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
-
-        new SelectElement(webElement.Object).DeselectByIndex(2);
-        option1.Verify(_ => _.GetAttribute(It.IsAny<string>()), Times.Once);
-        option1.Verify(_ => _.Selected, Times.Once);
-        option1.Verify(_ => _.Click(), Times.Once);
-        webElement.Verify(_ => _.FindElements(It.IsAny<By>()), Times.Once);
-    }
-
-    [Test]
-    public void CanDeselectMultipleOptionSelectedByText()
+    public async Task CanSetMultipleOptionSelectedByIndex()
     {
         Mock<IWebElement> option1 = new Mock<IWebElement>();
         Mock<IWebElement> option2 = new Mock<IWebElement>();
@@ -333,19 +243,89 @@ public class SelectTests
         options.Add(option1.Object);
         options.Add(option2.Object);
 
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        option1.SetupGet<bool>(_ => _.Selected).Returns(true);
-        option1.Setup(_ => _.Click());
-        option2.SetupGet<bool>(_ => _.Selected).Returns(true);
-        option2.Setup(_ => _.Click());
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        option1.Setup(_ => _.GetAttributeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync("1");
+        option1.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        option1.Setup(_ => _.IsEnabledAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option1.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        option2.Setup(_ => _.GetAttributeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync("2");
+        option2.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        option2.Setup(_ => _.IsEnabledAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option2.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
 
-        new SelectElement(webElement.Object).DeselectByText("Deselect Me");
+        await (await SelectElement.CreateAsync(webElement.Object)).SelectByIndexAsync(2);
+        option1.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Never);
+        option1.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Never);
+        option1.Verify(_ => _.GetAttributeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+        option2.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option2.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option2.Verify(_ => _.GetAttributeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+        webElement.Verify(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
-    public void CanDeselectMultipleOptionSelectedByValue()
+    public async Task CanDeselectSingleOptionSelectedByText()
+    {
+        Mock<IWebElement> option1 = new Mock<IWebElement>();
+        IList<IWebElement> options = new List<IWebElement>();
+        options.Add(option1.Object);
+
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        option1.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option1.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+
+        await (await SelectElement.CreateAsync(webElement.Object)).DeselectByTextAsync("Deselect Me");
+        option1.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option1.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
+        webElement.Verify(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task CanDeselectSingleOptionSelectedByValue()
+    {
+        Mock<IWebElement> option1 = new Mock<IWebElement>();
+        IList<IWebElement> options = new List<IWebElement>();
+        options.Add(option1.Object);
+
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        option1.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option1.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+
+        await (await SelectElement.CreateAsync(webElement.Object)).DeselectByValueAsync("Deselect Me");
+        option1.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option1.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
+        webElement.Verify(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task CanDeselectSingleOptionSelectedByIndex()
+    {
+        Mock<IWebElement> option1 = new Mock<IWebElement>();
+        IList<IWebElement> options = new List<IWebElement>();
+        options.Add(option1.Object);
+
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        option1.Setup(_ => _.GetAttributeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync("2");
+        option1.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option1.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+
+        await (await SelectElement.CreateAsync(webElement.Object)).DeselectByIndexAsync(2);
+        option1.Verify(_ => _.GetAttributeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+        option1.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option1.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
+        webElement.Verify(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task CanDeselectMultipleOptionSelectedByText()
     {
         Mock<IWebElement> option1 = new Mock<IWebElement>();
         Mock<IWebElement> option2 = new Mock<IWebElement>();
@@ -353,24 +333,19 @@ public class SelectTests
         options.Add(option1.Object);
         options.Add(option2.Object);
 
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        option1.SetupGet<bool>(_ => _.Selected).Returns(true);
-        option1.Setup(_ => _.Click());
-        option2.SetupGet<bool>(_ => _.Selected).Returns(true);
-        option2.Setup(_ => _.Click());
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        option1.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option1.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        option2.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option2.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
 
-        new SelectElement(webElement.Object).DeselectByValue("Deselect Me");
-        option1.Verify(_ => _.Selected, Times.Once);
-        option1.Verify(_ => _.Click(), Times.Once);
-        option2.Verify(_ => _.Selected, Times.Once);
-        option2.Verify(_ => _.Click(), Times.Once);
-        webElement.Verify(_ => _.FindElements(It.IsAny<By>()), Times.Once);
+        await (await SelectElement.CreateAsync(webElement.Object)).DeselectByTextAsync("Deselect Me");
     }
 
     [Test]
-    public void CanDeselectMultipleOptionSelectedByIndex()
+    public async Task CanDeselectMultipleOptionSelectedByValue()
     {
         Mock<IWebElement> option1 = new Mock<IWebElement>();
         Mock<IWebElement> option2 = new Mock<IWebElement>();
@@ -378,46 +353,71 @@ public class SelectTests
         options.Add(option1.Object);
         options.Add(option2.Object);
 
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        option1.Setup<string>(_ => _.GetAttribute(It.IsAny<string>())).Returns("1");
-        option1.SetupGet<bool>(_ => _.Selected).Returns(true);
-        option1.Setup(_ => _.Click());
-        option2.Setup<string>(_ => _.GetAttribute(It.IsAny<string>())).Returns("2");
-        option2.SetupGet<bool>(_ => _.Selected).Returns(true);
-        option2.Setup(_ => _.Click());
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        option1.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option1.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        option2.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option2.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
 
-        new SelectElement(webElement.Object).DeselectByIndex(2);
-        option1.Verify(_ => _.GetAttribute(It.IsAny<string>()), Times.Once);
-        option1.Verify(_ => _.Selected, Times.Never);
-        option1.Verify(_ => _.Click(), Times.Never);
-        option2.Verify(_ => _.GetAttribute(It.IsAny<string>()), Times.Once);
-        option2.Verify(_ => _.Selected, Times.Once);
-        option2.Verify(_ => _.Click(), Times.Once);
-        webElement.Verify(_ => _.FindElements(It.IsAny<By>()), Times.Once);
+        await (await SelectElement.CreateAsync(webElement.Object)).DeselectByValueAsync("Deselect Me");
+        option1.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option1.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option2.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option2.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
+        webElement.Verify(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
-    public void SelectedOptionPropertyShouldThrowExceptionWhenNoOptionSelected()
+    public async Task CanDeselectMultipleOptionSelectedByIndex()
+    {
+        Mock<IWebElement> option1 = new Mock<IWebElement>();
+        Mock<IWebElement> option2 = new Mock<IWebElement>();
+        IList<IWebElement> options = new List<IWebElement>();
+        options.Add(option1.Object);
+        options.Add(option2.Object);
+
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        option1.Setup(_ => _.GetAttributeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync("1");
+        option1.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option1.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        option2.Setup(_ => _.GetAttributeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync("2");
+        option2.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        option2.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+
+        await (await SelectElement.CreateAsync(webElement.Object)).DeselectByIndexAsync(2);
+        option1.Verify(_ => _.GetAttributeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+        option1.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Never);
+        option1.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Never);
+        option2.Verify(_ => _.GetAttributeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+        option2.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        option2.Verify(_ => _.ClickAsync(It.IsAny<CancellationToken>()), Times.Once);
+        webElement.Verify(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task SelectedOptionPropertyShouldThrowExceptionWhenNoOptionSelected()
     {
         Mock<IWebElement> selected = new Mock<IWebElement>();
         Mock<IWebElement> notSelected = new Mock<IWebElement>();
         IList<IWebElement> options = new List<IWebElement>();
         options.Add(notSelected.Object);
 
-        webElement.SetupGet<string>(_ => _.TagName).Returns("select");
-        webElement.Setup(_ => _.GetAttribute(It.Is<string>(x => x == "multiple"))).Returns("true");
-        notSelected.SetupGet<bool>(_ => _.Selected).Returns(false);
-        webElement.Setup(_ => _.FindElements(It.IsAny<By>())).Returns(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
+        webElement.Setup(_ => _.GetTagNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync("select");
+        webElement.Setup(_ => _.GetAttributeAsync(It.Is<string>(x => x == "multiple"), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+        notSelected.Setup(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        webElement.Setup(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(options)).Verifiable();
 
-        SelectElement element = new SelectElement(webElement.Object);
+        SelectElement element = await SelectElement.CreateAsync(webElement.Object);
         Assert.That(
-            () => element.SelectedOption,
+            async () => await element.GetSelectedOptionAsync(),
             Throws.TypeOf<NoSuchElementException>());
 
-        notSelected.Verify(_ => _.Selected, Times.Once);
-        webElement.Verify(_ => _.FindElements(It.IsAny<By>()), Times.Once);
+        notSelected.Verify(_ => _.IsSelectedAsync(It.IsAny<CancellationToken>()), Times.Once);
+        webElement.Verify(_ => _.FindElementsAsync(It.IsAny<By>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]

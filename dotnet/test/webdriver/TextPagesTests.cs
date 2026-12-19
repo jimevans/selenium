@@ -25,10 +25,10 @@ public class TextPagesTests : DriverTestFixture
     private readonly string textPage = Urls.WhereIs("plain.txt");
 
     [Test]
-    public void ShouldBeAbleToLoadASimplePageOfText()
+    public async Task ShouldBeAbleToLoadASimplePageOfText()
     {
-        Driver.Url = textPage;
-        string source = Driver.PageSource;
+        await Driver.Navigate().GoToUrlAsync(textPage);
+        string source = await Driver.GetPageSourceAsync();
         Assert.That(source, Does.Contain("Test"));
     }
 
@@ -38,21 +38,21 @@ public class TextPagesTests : DriverTestFixture
     [IgnoreBrowser(Browser.Edge, "Edge allows addition of cookie on text pages")]
     [IgnoreBrowser(Browser.Firefox, "Firefox allows addition of cookie on text pages")]
     [IgnoreBrowser(Browser.Safari, "Safari allows addition of cookie on text pages")]
-    public void ShouldThrowExceptionWhenAddingCookieToAPageThatIsNotHtml()
+    public async Task ShouldThrowExceptionWhenAddingCookieToAPageThatIsNotHtml()
     {
-        Driver.Url = textPage;
+        await Driver.Navigate().GoToUrlAsync(textPage);
 
         Cookie cookie = new Cookie("hello", "goodbye");
-        Assert.That(() => Driver.Manage().Cookies.AddCookie(cookie), Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await Driver.Manage().Cookies.AddCookieAsync(cookie), Throws.InstanceOf<WebDriverException>());
     }
 
     //------------------------------------------------------------------
     // Tests below here are not included in the Java test suite
     //------------------------------------------------------------------
     [Test]
-    public void FindingAnElementOnAPlainTextPageWillNeverWork()
+    public async Task FindingAnElementOnAPlainTextPageWillNeverWork()
     {
-        Driver.Url = textPage;
-        Assert.That(() => Driver.FindElement(By.Id("foo")), Throws.InstanceOf<NoSuchElementException>());
+        await Driver.Navigate().GoToUrlAsync(textPage);
+        Assert.That(async () => await Driver.FindElementAsync(By.Id("foo")), Throws.InstanceOf<NoSuchElementException>());
     }
 }

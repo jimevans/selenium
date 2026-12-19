@@ -124,7 +124,7 @@ public class DevToolsNetworkTests : DevToolsTestFixture
         };
         domains.Network.DataReceived += dataReceivedHandler;
 
-        Driver.Url = Urls.LinkedImage;
+        await Driver.Navigate().GoToUrlAsync(Urls.LinkedImage);
         Assert.That(loadingFailedSync.Wait(TimeSpan.FromSeconds(5)), Is.True);
         Assert.That(requestSentSync.Wait(TimeSpan.FromSeconds(5)), Is.True);
         Assert.That(dataSync.Wait(TimeSpan.FromSeconds(5)), Is.True);
@@ -162,7 +162,7 @@ public class DevToolsNetworkTests : DevToolsTestFixture
 
         try
         {
-            Driver.Url = Urls.SimpleTestPage;
+            await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         }
         catch (WebDriverException e)
         {
@@ -205,8 +205,8 @@ public class DevToolsNetworkTests : DevToolsTestFixture
         };
         domains.Network.LoadingFinished += loadingFinishedHandler;
 
-        Driver.Url = Urls.SimpleTestPage;
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         Assert.That(loadingFinishedSync.Wait(TimeSpan.FromSeconds(5)), Is.True);
         Assert.That(servedFromCacheSync.Wait(TimeSpan.FromSeconds(5)), Is.True);
 
@@ -245,7 +245,7 @@ public class DevToolsNetworkTests : DevToolsTestFixture
         };
         domains.Network.ResponseReceived += responseReceivedHandler;
 
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         Assert.That(responseSync.Wait(TimeSpan.FromSeconds(5)), Is.True);
 
         var searchResponse = await domains.Network.SearchInResponseBody(new CurrentCdpVersion.Network.SearchInResponseBodyCommandSettings()
@@ -279,7 +279,7 @@ public class DevToolsNetworkTests : DevToolsTestFixture
         };
         domains.Network.ResponseReceived += responseReceivedHandler;
 
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         Assert.That(responseSync.Wait(TimeSpan.FromSeconds(5)), Is.True);
 
         await domains.Network.SetCacheDisabled(new CurrentCdpVersion.Network.SetCacheDisabledCommandSettings()
@@ -287,7 +287,7 @@ public class DevToolsNetworkTests : DevToolsTestFixture
             CacheDisabled = true
         });
 
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         await domains.Network.ClearBrowserCache();
     }
 
@@ -316,7 +316,7 @@ public class DevToolsNetworkTests : DevToolsTestFixture
         domains.Network.RequestWillBeSent += requestWillBeSentHandler;
 
         string origin = Urls.WhereIsSecure("simpleTest.html");
-        Driver.Url = origin;
+        await Driver.Navigate().GoToUrlAsync(origin);
         Assert.That(requestSync.Wait(TimeSpan.FromSeconds(5)), Is.True);
 
         var result = await domains.Network.GetCertificate(new CurrentCdpVersion.Network.GetCertificateCommandSettings()
@@ -344,7 +344,7 @@ public class DevToolsNetworkTests : DevToolsTestFixture
         };
         domains.Network.ResponseReceived += responseReceivedHandler;
 
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         Assert.That(responseSync.Wait(TimeSpan.FromSeconds(5)), Is.True);
         await domains.Network.Disable();
     }
@@ -389,7 +389,7 @@ public class DevToolsNetworkTests : DevToolsTestFixture
         };
         domains.Network.WebSocketClosed += webSocketClosedHandler;
 
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
     }
 
     [Test]
@@ -417,8 +417,8 @@ public class DevToolsNetworkTests : DevToolsTestFixture
 
         domains.Network.RequestWillBeSent += requestWillBeSentHandler;
 
-        Driver.Url = Urls.WhereIs("postForm.html");
-        Driver.FindElement(By.XPath("//form/input")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("postForm.html"));
+        await (await Driver.FindElementAsync(By.XPath("//form/input"))).ClickAsync();
         bool requestEventFired = requestSync.Wait(TimeSpan.FromSeconds(5));
         Assert.That(requestEventFired, Is.True);
 
@@ -463,7 +463,7 @@ public class DevToolsNetworkTests : DevToolsTestFixture
         };
         domains.Network.SignedExchangeReceived += signedExchangeReceivedHandler;
 
-        Driver.Url = Urls.WhereIsSecure("simpleTest.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIsSecure("simpleTest.html"));
         Assert.That(requestSync.Wait(TimeSpan.FromSeconds(5)), Is.True);
     }
 
@@ -498,7 +498,7 @@ public class DevToolsNetworkTests : DevToolsTestFixture
             Patterns = new CurrentCdpVersion.Fetch.RequestPattern[] { pattern }
         });
 
-        Driver.Url = Urls.WhereIs("js/skins/lightgray/content.min.css");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("js/skins/lightgray/content.min.css"));
         Assert.That(requestSync.Wait(TimeSpan.FromSeconds(5)), Is.True);
     }
 }

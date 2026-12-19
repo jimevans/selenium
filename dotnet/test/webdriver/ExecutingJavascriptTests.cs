@@ -26,56 +26,56 @@ namespace OpenQA.Selenium.Tests;
 public class ExecutingJavascriptTests : DriverTestFixture
 {
     [Test]
-    public void ShouldBeAbleToExecuteSimpleJavascriptAndReturnAString()
+    public async Task ShouldBeAbleToExecuteSimpleJavascriptAndReturnAString()
     {
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        object result = ExecuteScript("return document.title;");
+        object result = await ExecuteScript("return document.title;");
 
         Assert.That(result, Is.InstanceOf<string>());
         Assert.That(result, Is.EqualTo("XHTML Test Page"));
     }
 
     [Test]
-    public void ShouldBeAbleToExecuteSimpleJavascriptAndReturnALong()
+    public async Task ShouldBeAbleToExecuteSimpleJavascriptAndReturnALong()
     {
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        object result = ExecuteScript("return document.title.length;");
+        object result = await ExecuteScript("return document.title.length;");
 
         Assert.That(result, Is.InstanceOf<long>());
         Assert.That((long)result, Is.EqualTo((long)"XHTML Test Page".Length));
     }
 
     [Test]
-    public void ShouldBeAbleToExecuteSimpleJavascriptAndReturnAWebElement()
+    public async Task ShouldBeAbleToExecuteSimpleJavascriptAndReturnAWebElement()
     {
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        object result = ExecuteScript("return document.getElementById('id1');");
+        object result = await ExecuteScript("return document.getElementById('id1');");
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<IWebElement>());
     }
 
     [Test]
-    public void ShouldBeAbleToExecuteSimpleJavascriptAndReturnABoolean()
+    public async Task ShouldBeAbleToExecuteSimpleJavascriptAndReturnABoolean()
     {
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        object result = ExecuteScript("return true;");
+        object result = await ExecuteScript("return true;");
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<bool>());
@@ -83,55 +83,55 @@ public class ExecutingJavascriptTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldBeAbleToExecuteSimpleJavascriptAndReturnAStringArray()
+    public async Task ShouldBeAbleToExecuteSimpleJavascriptAndReturnAStringArray()
     {
         if (!(Driver is IJavaScriptExecutor))
         {
             return;
         }
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
         List<object> expectedResult = new List<object>();
         expectedResult.Add("zero");
         expectedResult.Add("one");
         expectedResult.Add("two");
-        object result = ExecuteScript("return ['zero', 'one', 'two'];");
+        object result = await ExecuteScript("return ['zero', 'one', 'two'];");
         Assert.That(result, Is.InstanceOf<ReadOnlyCollection<object>>());
         ReadOnlyCollection<object> list = (ReadOnlyCollection<object>)result;
         Assert.That(list, Is.EqualTo(expectedResult.AsReadOnly()));
     }
 
     [Test]
-    public void ShouldBeAbleToExecuteSimpleJavascriptAndReturnAnArray()
+    public async Task ShouldBeAbleToExecuteSimpleJavascriptAndReturnAnArray()
     {
         if (!(Driver is IJavaScriptExecutor))
         {
             return;
         }
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
         List<object> expectedResult = new List<object>();
         expectedResult.Add("zero");
         List<object> subList = new List<object>();
         subList.Add(true);
         subList.Add(false);
         expectedResult.Add(subList.AsReadOnly());
-        object result = ExecuteScript("return ['zero', [true, false]];");
+        object result = await ExecuteScript("return ['zero', [true, false]];");
         Assert.That(result, Is.InstanceOf<ReadOnlyCollection<object>>());
         Assert.That(result, Is.EqualTo(expectedResult.AsReadOnly()));
     }
 
     [Test]
-    public void ShouldBeAbleToExecuteJavascriptAndReturnABasicObjectLiteral()
+    public async Task ShouldBeAbleToExecuteJavascriptAndReturnABasicObjectLiteral()
     {
         if (!(Driver is IJavaScriptExecutor))
         {
             return;
         }
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        object result = ExecuteScript("return {abc: '123', tired: false};");
+        object result = await ExecuteScript("return {abc: '123', tired: false};");
         Assert.That(result, Is.InstanceOf<Dictionary<string, object>>());
         Dictionary<string, object> map = (Dictionary<string, object>)result;
 
@@ -148,14 +148,14 @@ public class ExecutingJavascriptTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldBeAbleToExecuteSimpleJavascriptAndReturnAnObjectLiteral()
+    public async Task ShouldBeAbleToExecuteSimpleJavascriptAndReturnAnObjectLiteral()
     {
         if (!(Driver is IJavaScriptExecutor))
         {
             return;
         }
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
         Dictionary<string, object> expectedPerson = new Dictionary<string, object>();
         expectedPerson.Add("first", "John");
@@ -166,7 +166,7 @@ public class ExecutingJavascriptTests : DriverTestFixture
         expectedResult.Add("baz", subList.AsReadOnly());
         expectedResult.Add("person", expectedPerson);
 
-        object result = ExecuteScript(
+        object result = await ExecuteScript(
             "return {foo:'bar', baz: ['a', 'b', 'c'], " +
                 "person: {first: 'John',last: 'Doe'}};");
         Assert.That(result, Is.InstanceOf<Dictionary<string, object>>());
@@ -188,11 +188,11 @@ public class ExecutingJavascriptTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldBeAbleToExecuteSimpleJavascriptAndReturnAComplexObject()
+    public async Task ShouldBeAbleToExecuteSimpleJavascriptAndReturnAComplexObject()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        object result = ExecuteScript("return window.location;");
+        object result = await ExecuteScript("return window.location;");
 
         Assert.That(result, Is.InstanceOf<Dictionary<string, object>>());
         Dictionary<string, object> map = (Dictionary<string, object>)result;
@@ -201,43 +201,43 @@ public class ExecutingJavascriptTests : DriverTestFixture
     }
 
     [Test]
-    public void PassingAndReturningALongShouldReturnAWholeNumber()
+    public async Task PassingAndReturningALongShouldReturnAWholeNumber()
     {
         if (!(Driver is IJavaScriptExecutor))
         {
             return;
         }
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
         long expectedResult = 1L;
-        object result = ExecuteScript("return arguments[0];", expectedResult);
+        object result = await ExecuteScript("return arguments[0];", expectedResult);
         Assert.That(result, Is.InstanceOf<int>().Or.InstanceOf<long>());
         Assert.That(result, Is.EqualTo((long)expectedResult));
     }
 
     [Test]
-    public void PassingAndReturningADoubleShouldReturnADecimal()
+    public async Task PassingAndReturningADoubleShouldReturnADecimal()
     {
         if (!(Driver is IJavaScriptExecutor))
         {
             return;
         }
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
         double expectedResult = 1.2;
-        object result = ExecuteScript("return arguments[0];", expectedResult);
+        object result = await ExecuteScript("return arguments[0];", expectedResult);
         Assert.That(result, Is.InstanceOf<float>().Or.InstanceOf<double>());
         Assert.That(result, Is.EqualTo((double)expectedResult));
     }
 
     [Test]
-    public void ShouldThrowAnExceptionWhenTheJavascriptIsBad()
+    public async Task ShouldThrowAnExceptionWhenTheJavascriptIsBad()
     {
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.XhtmlTestPage;
-        Assert.That(() => ExecuteScript("return squiggle();"), Throws.InstanceOf<WebDriverException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        Assert.That(async () => await ExecuteScript("return squiggle();"), Throws.InstanceOf<WebDriverException>());
     }
 
     [Test]
@@ -246,47 +246,47 @@ public class ExecutingJavascriptTests : DriverTestFixture
     [IgnoreBrowser(Browser.Firefox, ".NET language bindings do not properly parse JavaScript stack trace")]
     [IgnoreBrowser(Browser.IE, ".NET language bindings do not properly parse JavaScript stack trace")]
     [IgnoreBrowser(Browser.Safari, ".NET language bindings do not properly parse JavaScript stack trace")]
-    public void ShouldThrowAnExceptionWithMessageAndStacktraceWhenTheJavascriptIsBad()
+    public async Task ShouldThrowAnExceptionWithMessageAndStacktraceWhenTheJavascriptIsBad()
     {
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
         string js = "function functionB() { throw Error('errormessage'); };"
                     + "function functionA() { functionB(); };"
                     + "functionA();";
 
         Assert.That(
-           () => ExecuteScript(js),
+           async () => await ExecuteScript(js),
            Throws.InstanceOf<WebDriverException>()
            .With.Message.Contains("errormessage")
            .And.Property(nameof(WebDriverException.StackTrace)).Contains("functionB"));
     }
 
     [Test]
-    public void ShouldBeAbleToCallFunctionsDefinedOnThePage()
+    public async Task ShouldBeAbleToCallFunctionsDefinedOnThePage()
     {
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
-        ExecuteScript("displayMessage('I like cheese');");
-        string text = Driver.FindElement(By.Id("result")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        await ExecuteScript("displayMessage('I like cheese');");
+        string text = await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync();
 
         Assert.That(text.Trim(), Is.EqualTo("I like cheese"));
     }
 
     [Test]
-    public void ShouldBeAbleToPassAStringAsAnArgument()
+    public async Task ShouldBeAbleToPassAStringAsAnArgument()
     {
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        string text = (string)ExecuteScript("return arguments[0] == 'Hello!' ? 'Hello!' : 'Goodbye!';", "Hello!");
+        string text = (string)await ExecuteScript("return arguments[0] == 'Hello!' ? 'Hello!' : 'Goodbye!';", "Hello!");
         Assert.That(text, Is.EqualTo("Hello!"));
     }
 
     [Test]
-    public void ShouldBeAbleToPassABooleanAsAnArgument()
+    public async Task ShouldBeAbleToPassABooleanAsAnArgument()
     {
 
         string function = "return arguments[0] == true ? true : false;";
@@ -294,137 +294,137 @@ public class ExecutingJavascriptTests : DriverTestFixture
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        bool result = (bool)ExecuteScript(function, true);
+        bool result = (bool)await ExecuteScript(function, true);
         Assert.That(result, Is.True);
 
-        result = (bool)ExecuteScript(function, false);
+        result = (bool)await ExecuteScript(function, false);
         Assert.That(result, Is.False);
     }
 
     [Test]
-    public void ShouldBeAbleToPassANumberAsAnArgument()
+    public async Task ShouldBeAbleToPassANumberAsAnArgument()
     {
         string functionTemplate = "return arguments[0] == {0} ? {0} : 0;";
 
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
         string function = string.Format(functionTemplate, 3);
-        long result = (long)ExecuteScript(function, 3);
+        long result = (long)await ExecuteScript(function, 3);
         Assert.That(result, Is.EqualTo(3));
 
         function = string.Format(functionTemplate, -3);
-        result = (long)ExecuteScript(function, -3);
+        result = (long)await ExecuteScript(function, -3);
         Assert.That(result, Is.EqualTo(-3));
 
         function = string.Format(functionTemplate, 2147483647);
-        result = (long)ExecuteScript(function, 2147483647);
+        result = (long)await ExecuteScript(function, 2147483647);
         Assert.That(result, Is.EqualTo(2147483647));
 
         function = string.Format(functionTemplate, -2147483647);
-        result = (long)ExecuteScript(function, -2147483647);
+        result = (long)await ExecuteScript(function, -2147483647);
         Assert.That(result, Is.EqualTo(-2147483647));
     }
 
     [Test]
 
-    public void ShouldBeAbleToPassAWebElementAsArgument()
+    public async Task ShouldBeAbleToPassAWebElementAsArgument()
     {
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement button = Driver.FindElement(By.Id("plainButton"));
-        string value = (string)ExecuteScript("arguments[0]['flibble'] = arguments[0].getAttribute('id'); return arguments[0]['flibble'];", button);
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement button = await Driver.FindElementAsync(By.Id("plainButton"));
+        string value = (string)await ExecuteScript("arguments[0]['flibble'] = arguments[0].getAttribute('id'); return arguments[0]['flibble'];", button);
 
         Assert.That(value, Is.EqualTo("plainButton"));
     }
 
     [Test]
-    public void PassingArrayAsOnlyArgumentShouldFlattenArray()
+    public async Task PassingArrayAsOnlyArgumentShouldFlattenArray()
     {
         if (!(Driver is IJavaScriptExecutor))
         {
             return;
         }
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
         object[] array = new object[] { "zero", 1, true, 3.14159 };
-        long length = (long)ExecuteScript("return arguments[0].length", array);
+        long length = (long)await ExecuteScript("return arguments[0].length", array);
         Assert.That(length, Is.EqualTo(array.Length));
     }
 
     [Test]
-    public void ShouldBeAbleToPassAnArrayAsAdditionalArgument()
+    public async Task ShouldBeAbleToPassAnArrayAsAdditionalArgument()
     {
         if (!(Driver is IJavaScriptExecutor))
         {
             return;
         }
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
         object[] array = new object[] { "zero", 1, true, 3.14159, false };
-        long length = (long)ExecuteScript("return arguments[1].length", "string", array);
+        long length = (long)await ExecuteScript("return arguments[1].length", "string", array);
         Assert.That(length, Is.EqualTo(array.Length));
     }
 
     [Test]
-    public void ShouldBeAbleToPassACollectionAsArgument()
+    public async Task ShouldBeAbleToPassACollectionAsArgument()
     {
         if (!(Driver is IJavaScriptExecutor))
         {
             return;
         }
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
         List<object> collection = new List<object>();
         collection.Add("Cheddar");
         collection.Add("Brie");
         collection.Add(7);
-        long length = (long)ExecuteScript("return arguments[0].length", collection);
+        long length = (long)await ExecuteScript("return arguments[0].length", collection);
         Assert.That(length, Is.EqualTo(collection.Count));
     }
 
     [Test]
-    public void ShouldThrowAnExceptionIfAnArgumentIsNotValid()
+    public async Task ShouldThrowAnExceptionIfAnArgumentIsNotValid()
     {
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
         Assert.That(
-            () => ExecuteScript("return arguments[0];", Driver),
+            async () => await ExecuteScript("return arguments[0];", Driver),
             Throws.ArgumentException.With.Message.StartsWith("Argument is of an illegal type: "));
     }
 
     [Test]
-    public void ShouldBeAbleToPassInMoreThanOneArgument()
+    public async Task ShouldBeAbleToPassInMoreThanOneArgument()
     {
         if (!(Driver is IJavaScriptExecutor))
         {
             return;
         }
 
-        Driver.Url = Urls.JavascriptPage;
-        string result = (string)ExecuteScript("return arguments[0] + arguments[1];", "one", "two");
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        string result = (string)await ExecuteScript("return arguments[0] + arguments[1];", "one", "two");
 
         Assert.That(result, Is.EqualTo("onetwo"));
     }
 
     [Test]
-    public void ShouldBeAbleToGrabTheBodyOfFrameOnceSwitchedTo()
+    public async Task ShouldBeAbleToGrabTheBodyOfFrameOnceSwitchedTo()
     {
-        Driver.Url = Urls.RichTextPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.RichTextPage);
 
-        Driver.SwitchTo().Frame("editFrame");
-        IWebElement body = (IWebElement)((IJavaScriptExecutor)Driver).ExecuteScript("return document.body");
+        await Driver.SwitchTo().FrameAsync("editFrame");
+        IWebElement body = (IWebElement)await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return document.body");
 
-        Assert.That(body.Text, Is.Empty);
+        Assert.That(await body.GetTextAsync(), Is.Empty);
     }
 
     // This is a duplicate test of ShouldBeAbleToExecuteScriptAndReturnElementsList.
@@ -442,31 +442,31 @@ public class ExecutingJavascriptTests : DriverTestFixture
     //}
 
     [Test]
-    public void JavascriptStringHandlingShouldWorkAsExpected()
+    public async Task JavascriptStringHandlingShouldWorkAsExpected()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        string value = (string)ExecuteScript("return '';");
+        string value = (string)await ExecuteScript("return '';");
         Assert.That(value, Is.Empty);
 
-        value = (string)ExecuteScript("return undefined;");
+        value = (string)await ExecuteScript("return undefined;");
         Assert.That(value, Is.Null);
 
-        value = (string)ExecuteScript("return ' '");
+        value = (string)await ExecuteScript("return ' '");
         Assert.That(value, Is.EqualTo(" "));
     }
 
     [Test]
-    public void ShouldBeAbleToExecuteABigChunkOfJavascriptCode()
+    public async Task ShouldBeAbleToExecuteABigChunkOfJavascriptCode()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
         string path = System.IO.Path.Combine(EnvironmentManager.Instance.CurrentDirectory, ".." + System.IO.Path.DirectorySeparatorChar + "..");
         string[] fileList = System.IO.Directory.GetFiles(path, "jquery-1.2.6.min.js", System.IO.SearchOption.AllDirectories);
         if (fileList.Length > 0)
         {
             string jquery = System.IO.File.ReadAllText(fileList[0]);
             Assert.That(jquery, Has.Length.GreaterThan(50000));
-            ExecuteScript(jquery, null);
+            await ExecuteScript(jquery, null);
         }
     }
 
@@ -478,12 +478,12 @@ public class ExecutingJavascriptTests : DriverTestFixture
     {
         using IJavaScriptEngine jsEngine = new JavaScriptEngine(Driver);
 
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
         PinnedScript script = await jsEngine.PinScript("return document.title;");
         for (int i = 0; i < 5; i++)
         {
-            object result = ((IJavaScriptExecutor)Driver).ExecuteScript(script);
+            object result = await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(script);
 
             Assert.That(result, Is.InstanceOf<string>());
             Assert.That(result, Is.EqualTo("XHTML Test Page"));
@@ -492,7 +492,7 @@ public class ExecutingJavascriptTests : DriverTestFixture
         await jsEngine.UnpinScript(script);
 
         Assert.That(
-            () => ((IJavaScriptExecutor)Driver).ExecuteScript(script),
+            async () => await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(script),
             Throws.TypeOf<JavaScriptException>());
     }
 
@@ -517,36 +517,36 @@ public class ExecutingJavascriptTests : DriverTestFixture
 
         await jsEngine.StartEventMonitoring();
 
-        Driver.Navigate().Refresh();
-        Driver.SwitchTo().Alert().Accept();
+        await Driver.Navigate().RefreshAsync();
+        await (await Driver.SwitchTo().AlertAsync()).AcceptAsync();
 
         Assert.That(jsEngine.InitializationScripts, Does.Contain(initScript));
         await jsEngine.RemoveInitializationScript(ScriptName);
 
-        Driver.Navigate().Refresh();
-        Assert.That(() => Driver.SwitchTo().Alert().Accept(), Throws.TypeOf<NoAlertPresentException>());
+        await Driver.Navigate().RefreshAsync();
+        Assert.That(async () => await (await Driver.SwitchTo().AlertAsync()).AcceptAsync(), Throws.TypeOf<NoAlertPresentException>());
 
         Assert.That(jsEngine.InitializationScripts, Does.Not.Contain(initScript));
 
         await jsEngine.AddInitializationScript(ScriptName, ScriptValue);
 
-        Driver.Navigate().Refresh();
-        Driver.SwitchTo().Alert().Accept();
+        await Driver.Navigate().RefreshAsync();
+        await (await Driver.SwitchTo().AlertAsync()).AcceptAsync();
         Assert.That(jsEngine.InitializationScripts, Does.Contain(initScript));
 
         await jsEngine.ClearInitializationScripts();
 
-        Driver.Navigate().Refresh();
-        Assert.That(() => Driver.SwitchTo().Alert().Accept(), Throws.TypeOf<NoAlertPresentException>());
+        await Driver.Navigate().RefreshAsync();
+        Assert.That(async () => await (await Driver.SwitchTo().AlertAsync()).AcceptAsync(), Throws.TypeOf<NoAlertPresentException>());
         Assert.That(jsEngine.InitializationScripts, Is.Empty);
 
         await jsEngine.AddInitializationScript(ScriptName, ScriptValue);
-        Driver.Navigate().Refresh();
-        Driver.SwitchTo().Alert().Accept();
+        await Driver.Navigate().RefreshAsync();
+        await (await Driver.SwitchTo().AlertAsync()).AcceptAsync();
 
         await jsEngine.ClearAll();
-        Driver.Navigate().Refresh();
-        Assert.That(() => Driver.SwitchTo().Alert().Accept(), Throws.TypeOf<NoAlertPresentException>());
+        await Driver.Navigate().RefreshAsync();
+        Assert.That(async () => await (await Driver.SwitchTo().AlertAsync()).AcceptAsync(), Throws.TypeOf<NoAlertPresentException>());
         Assert.That(jsEngine.InitializationScripts, Is.Empty);
     }
 
@@ -567,17 +567,17 @@ public class ExecutingJavascriptTests : DriverTestFixture
         await jsEngine.AddInitializationScript(ScriptName, ScriptValue);
         await jsEngine.StartEventMonitoring();
 
-        Driver.Navigate().Refresh();
-        Driver.SwitchTo().Alert().Accept();
+        await Driver.Navigate().RefreshAsync();
+        await (await Driver.SwitchTo().AlertAsync()).AcceptAsync();
 
         await jsEngine.AddScriptCallbackBinding(ScriptName);
 
-        Driver.Navigate().Refresh();
-        Assert.That(() => Driver.SwitchTo().Alert().Accept(), Throws.TypeOf<NoAlertPresentException>());
+        await Driver.Navigate().RefreshAsync();
+        Assert.That(async () => await (await Driver.SwitchTo().AlertAsync()).AcceptAsync(), Throws.TypeOf<NoAlertPresentException>());
 
         Assert.That(executedBindings, Does.Contain(ScriptName));
         int oldCount = executedBindings.Count;
-        Driver.Navigate().Refresh();
+        await Driver.Navigate().RefreshAsync();
 
         Assert.That(executedBindings, Has.Count.GreaterThan(oldCount));
         Assert.That(jsEngine.ScriptCallbackBindings, Does.Contain(ScriptName));
@@ -591,19 +591,19 @@ public class ExecutingJavascriptTests : DriverTestFixture
         Assert.That(jsEngine.ScriptCallbackBindings, Is.Empty);
 
         jsEngine.JavaScriptCallbackExecuted -= AddToList;
-        Driver.Navigate().Refresh();
+        await Driver.Navigate().RefreshAsync();
         Assert.That(executedBindings, Has.Count.EqualTo(oldCount));
 
         void AddToList(object sender, JavaScriptCallbackExecutedEventArgs e) => executedBindings.Add(e.BindingName);
     }
 
     [Test]
-    public void ShouldBeAbleToExecuteScriptAndReturnElementsList()
+    public async Task ShouldBeAbleToExecuteScriptAndReturnElementsList()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
         String scriptToExec = "return document.getElementsByName('snack');";
 
-        object resultObject = ((IJavaScriptExecutor)Driver).ExecuteScript(scriptToExec);
+        object resultObject = await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(scriptToExec);
 
         ReadOnlyCollection<IWebElement> resultsList = (ReadOnlyCollection<IWebElement>)resultObject;
 
@@ -611,74 +611,74 @@ public class ExecutingJavascriptTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldBeAbleToCreateAPersistentValue()
+    public async Task ShouldBeAbleToCreateAPersistentValue()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        ExecuteScript("document.alerts = []");
-        ExecuteScript("document.alerts.push('hello world');");
-        string text = (string)ExecuteScript("return document.alerts.shift()");
+        await ExecuteScript("document.alerts = []");
+        await ExecuteScript("document.alerts.push('hello world');");
+        string text = (string)await ExecuteScript("return document.alerts.shift()");
 
         Assert.That(text, Is.EqualTo("hello world"));
     }
 
     [Test]
-    public void ShouldBeAbleToHandleAnArrayOfElementsAsAnObjectArray()
+    public async Task ShouldBeAbleToHandleAnArrayOfElementsAsAnObjectArray()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        ReadOnlyCollection<IWebElement> forms = Driver.FindElements(By.TagName("form"));
+        ReadOnlyCollection<IWebElement> forms = await Driver.FindElementsAsync(By.TagName("form"));
         object[] args = new object[] { forms };
 
-        string name = (string)((IJavaScriptExecutor)Driver).ExecuteScript("return arguments[0][0].tagName", args);
+        string name = (string)await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return arguments[0][0].tagName", args);
 
         Assert.That(name, Is.EqualTo("form").IgnoreCase);
     }
 
     [Test]
-    public void ShouldBeAbleToPassADictionaryAsAParameter()
+    public async Task ShouldBeAbleToPassADictionaryAsAParameter()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
         List<int> nums = new List<int>() { 1, 2 };
         Dictionary<string, object> args = new Dictionary<string, object>();
         args["bar"] = "test";
         args["foo"] = nums;
 
-        object res = ((IJavaScriptExecutor)Driver).ExecuteScript("return arguments[0]['foo'][1]", args);
+        object res = await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return arguments[0]['foo'][1]", args);
 
         Assert.That((long)res, Is.EqualTo(2));
     }
 
     [Test]
-    public void ShouldThrowAnExceptionWhenArgumentsWithStaleElementPassed()
+    public async Task ShouldThrowAnExceptionWhenArgumentsWithStaleElementPassed()
     {
         if (Driver is not IJavaScriptExecutor executor)
         {
             return;
         }
 
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        IWebElement el = Driver.FindElement(By.Id("oneline"));
+        IWebElement el = await Driver.FindElementAsync(By.Id("oneline"));
 
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
         Dictionary<string, object> args = new Dictionary<string, object>();
         args["key"] = new object[] { "a", new object[] { "zero", 1, true, 3.14159, false, el }, "c" };
         Assert.That(
-            () => executor.ExecuteScript("return undefined;", args),
+            async () => await executor.ExecuteScriptAsync("return undefined;", args),
             Throws.TypeOf<StaleElementReferenceException>());
     }
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Browser does not return Date object.")]
     [IgnoreBrowser(Browser.Edge, "Browser does not return Date object.")]
-    public void ShouldBeAbleToReturnADateObject()
+    public async Task ShouldBeAbleToReturnADateObject()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        string date = (string)ExecuteScript("return new Date();");
+        string date = (string)await ExecuteScript("return new Date();");
         DateTime.Parse(date);
     }
 
@@ -688,33 +688,33 @@ public class ExecutingJavascriptTests : DriverTestFixture
     [IgnoreBrowser(Browser.Firefox, "Driver does not return the documentElement object.")]
     [IgnoreBrowser(Browser.IE, "Driver does not return the documentElement object.")]
     [IgnoreBrowser(Browser.Safari, "Driver does not return the documentElement object.")]
-    public void ShouldReturnDocumentElementIfDocumentIsReturned()
+    public async Task ShouldReturnDocumentElementIfDocumentIsReturned()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        object value = ExecuteScript("return document");
+        object value = await ExecuteScript("return document");
 
         Assert.That(value, Is.InstanceOf<IWebElement>());
-        Assert.That(((IWebElement)value).Text, Does.Contain("A single line of text"));
+        Assert.That(await ((IWebElement)value).GetTextAsync(), Does.Contain("A single line of text"));
     }
 
     [Test]
-    public void ShouldHandleObjectThatThatHaveToJSONMethod()
+    public async Task ShouldHandleObjectThatThatHaveToJSONMethod()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        object value = ExecuteScript("return window.performance.timing");
+        object value = await ExecuteScript("return window.performance.timing");
 
         Assert.That(value, Is.InstanceOf<Dictionary<string, object>>());
     }
 
     [Test]
-    public void ShouldHandleRecursiveStructures()
+    public async Task ShouldHandleRecursiveStructures()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
         Assert.That(
-            () => ExecuteScript(
+            async () => await ExecuteScript(
                 """
                 var obj1 = {};
                 var obj2 = {};
@@ -735,12 +735,12 @@ public class ExecutingJavascriptTests : DriverTestFixture
     public void ShouldThrowExceptionIfExecutingOnNoPage()
     {
         Assert.That(
-            () => ((IJavaScriptExecutor)Driver).ExecuteScript("return 1;"),
+            async () => await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return 1;"),
             Throws.InstanceOf<WebDriverException>());
     }
 
     [Test]
-    public void ExecutingLargeJavaScript()
+    public async Task ExecutingLargeJavaScript()
     {
         string script = """
             // stolen from injectableSelenium.js in WebDriver
@@ -796,26 +796,26 @@ public class ExecutingJavascriptTests : DriverTestFixture
             return browserbot.getOuterHTML.apply(browserbot, arguments);
             """;
 
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement element = Driver.FindElement(By.TagName("body"));
-        object x = ExecuteScript(script, element);
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement element = await Driver.FindElementAsync(By.TagName("body"));
+        object x = await ExecuteScript(script, element);
     }
 
     [Test]
 
-    public void ShouldBeAbleToPassMoreThanOneStringAsArguments()
+    public async Task ShouldBeAbleToPassMoreThanOneStringAsArguments()
     {
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
-        string text = (string)ExecuteScript("return arguments[0] + arguments[1] + arguments[2] + arguments[3];", "Hello,", " ", "world", "!");
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        string text = (string)await ExecuteScript("return arguments[0] + arguments[1] + arguments[2] + arguments[3];", "Hello,", " ", "world", "!");
 
         Assert.That(text, Is.EqualTo("Hello, world!"));
     }
 
     [Test]
-    public void ShouldBeAbleToPassMoreThanOneBooleanAsArguments()
+    public async Task ShouldBeAbleToPassMoreThanOneBooleanAsArguments()
     {
 
         string function = "return (arguments[0] ? 'True' : 'False') + (arguments[1] ? 'True' : 'False');";
@@ -823,122 +823,122 @@ public class ExecutingJavascriptTests : DriverTestFixture
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        string text = (string)ExecuteScript(function, true, true);
+        string text = (string)await ExecuteScript(function, true, true);
         Assert.That(text, Is.EqualTo("TrueTrue"));
 
-        text = (string)ExecuteScript(function, false, true);
+        text = (string)await ExecuteScript(function, false, true);
         Assert.That(text, Is.EqualTo("FalseTrue"));
 
-        text = (string)ExecuteScript(function, true, false);
+        text = (string)await ExecuteScript(function, true, false);
         Assert.That(text, Is.EqualTo("TrueFalse"));
 
-        text = (string)ExecuteScript(function, false, false);
+        text = (string)await ExecuteScript(function, false, false);
         Assert.That(text, Is.EqualTo("FalseFalse"));
     }
 
     [Test]
-    public void ShouldBeAbleToPassMoreThanOneNumberAsArguments()
+    public async Task ShouldBeAbleToPassMoreThanOneNumberAsArguments()
     {
         string function = "return arguments[0]+arguments[1];";
 
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        long result = (long)ExecuteScript(function, 30, 12);
+        long result = (long)await ExecuteScript(function, 30, 12);
         Assert.That(result, Is.EqualTo(42));
 
-        result = (long)ExecuteScript(function, -30, -12);
+        result = (long)await ExecuteScript(function, -30, -12);
         Assert.That(result, Is.EqualTo(-42));
 
-        result = (long)ExecuteScript(function, 2147483646, 1);
+        result = (long)await ExecuteScript(function, 2147483646, 1);
         Assert.That(result, Is.EqualTo(2147483647));
 
-        result = (long)ExecuteScript(function, -2147483646, -1);
+        result = (long)await ExecuteScript(function, -2147483646, -1);
         Assert.That(result, Is.EqualTo(-2147483647));
 
     }
 
     [Test]
-    public void ShouldBeAbleToPassADoubleAsAnArgument()
+    public async Task ShouldBeAbleToPassADoubleAsAnArgument()
     {
         string function = "return arguments[0];";
 
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        double result = (double)ExecuteScript(function, (double)4.2);
+        double result = (double)await ExecuteScript(function, (double)4.2);
         Assert.That(result, Is.EqualTo(4.2));
 
-        result = (double)ExecuteScript(function, (double)-4.2);
+        result = (double)await ExecuteScript(function, (double)-4.2);
         Assert.That(result, Is.EqualTo(-4.2));
 
-        result = (double)ExecuteScript(function, (float)4.2);
+        result = (double)await ExecuteScript(function, (float)4.2);
         Assert.That(result, Is.EqualTo(4.2));
 
-        result = (double)ExecuteScript(function, (float)-4.2);
+        result = (double)await ExecuteScript(function, (float)-4.2);
         Assert.That(result, Is.EqualTo(-4.2));
 
-        result = (long)ExecuteScript(function, (double)4.0);
+        result = (long)await ExecuteScript(function, (double)4.0);
         Assert.That(result, Is.EqualTo(4));
 
-        result = (long)ExecuteScript(function, (double)-4.0);
+        result = (long)await ExecuteScript(function, (double)-4.0);
         Assert.That(result, Is.EqualTo(-4));
     }
 
     [Test]
-    public void ShouldBeAbleToPassMoreThanOneDoubleAsArguments()
+    public async Task ShouldBeAbleToPassMoreThanOneDoubleAsArguments()
     {
         String function = "return arguments[0]+arguments[1];";
 
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        double result = (double)ExecuteScript(function, 30.1, 12.1);
+        double result = (double)await ExecuteScript(function, 30.1, 12.1);
         Assert.That(result, Is.EqualTo(42.2));
 
-        result = (double)ExecuteScript(function, -30.1, -12.1);
+        result = (double)await ExecuteScript(function, -30.1, -12.1);
         Assert.That(result, Is.EqualTo(-42.2));
 
-        result = (double)ExecuteScript(function, 2147483646.1, 1.0);
+        result = (double)await ExecuteScript(function, 2147483646.1, 1.0);
         Assert.That(result, Is.EqualTo(2147483647.1));
 
-        result = (double)ExecuteScript(function, -2147483646.1, -1.0);
+        result = (double)await ExecuteScript(function, -2147483646.1, -1.0);
         Assert.That(result, Is.EqualTo(-2147483647.1));
 
     }
 
     [Test]
-    public void ShouldBeAbleToPassMoreThanOneWebElementAsArguments()
+    public async Task ShouldBeAbleToPassMoreThanOneWebElementAsArguments()
     {
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement button = Driver.FindElement(By.Id("plainButton"));
-        IWebElement dynamo = Driver.FindElement(By.Id("dynamo"));
-        string value = (string)ExecuteScript("arguments[0]['flibble'] = arguments[0].getAttribute('id'); return arguments[0]['flibble'] + arguments[1].innerHTML;", button, dynamo);
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement button = await Driver.FindElementAsync(By.Id("plainButton"));
+        IWebElement dynamo = await Driver.FindElementAsync(By.Id("dynamo"));
+        string value = (string)await ExecuteScript("arguments[0]['flibble'] = arguments[0].getAttribute('id'); return arguments[0]['flibble'] + arguments[1].innerHTML;", button, dynamo);
 
         Assert.That(value, Is.EqualTo("plainButtonWhat's for dinner?"));
     }
 
     [Test]
-    public void ShouldBeAbleToPassInMixedArguments()
+    public async Task ShouldBeAbleToPassInMixedArguments()
     {
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement dynamo = Driver.FindElement(By.Id("dynamo"));
-        string result = (string)ExecuteScript("return arguments[0].innerHTML + arguments[1].toString() + arguments[2].toString() + arguments[3] + arguments[4]",
+        IWebElement dynamo = await Driver.FindElementAsync(By.Id("dynamo"));
+        string result = (string)await ExecuteScript("return arguments[0].innerHTML + arguments[1].toString() + arguments[2].toString() + arguments[3] + arguments[4]",
             dynamo,
             42,
             4.2,
@@ -950,24 +950,24 @@ public class ExecutingJavascriptTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldBeAbleToPassInAndRetrieveDates()
+    public async Task ShouldBeAbleToPassInAndRetrieveDates()
     {
         string function = "displayMessage(arguments[0]);";
 
         if (!(Driver is IJavaScriptExecutor))
             return;
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        ExecuteScript(function, "2014-05-20T20:00:00+08:00");
-        IWebElement element = Driver.FindElement(By.Id("result"));
-        string text = element.Text;
+        await ExecuteScript(function, "2014-05-20T20:00:00+08:00");
+        IWebElement element = await Driver.FindElementAsync(By.Id("result"));
+        string text = await element.GetTextAsync();
         Assert.That(text, Is.EqualTo("2014-05-20T20:00:00+08:00"));
     }
 
-    private object ExecuteScript(String script, params Object[] args)
+    private async Task<object> ExecuteScript(String script, params Object[] args)
     {
-        object toReturn = ((IJavaScriptExecutor)Driver).ExecuteScript(script, args);
+        object toReturn = await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(script, args);
         return toReturn;
     }
 }

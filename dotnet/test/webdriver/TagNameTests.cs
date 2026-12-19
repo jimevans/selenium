@@ -23,10 +23,10 @@ namespace OpenQA.Selenium.Tests;
 public class TagNameTests : DriverTestFixture
 {
     [Test]
-    public void ShouldReturnInput()
+    public async Task ShouldReturnInput()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement selectBox = Driver.FindElement(By.Id("cheese"));
-        Assert.That(selectBox.TagName, Is.EqualTo("input").IgnoreCase);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement selectBox = await Driver.FindElementAsync(By.Id("cheese"));
+        Assert.That(await selectBox.GetTagNameAsync(), Is.EqualTo("input").IgnoreCase);
     }
 }

@@ -32,33 +32,33 @@ public class DownloadsTests : DriverTestFixture
     }
 
     [SetUp]
-    public void ResetDriver()
+    public async Task ResetDriver()
     {
-        CreateFreshDriver();
+        await CreateFreshDriverAsync();
     }
 
     [Test]
     [Ignore("Needs to run with Remote WebDriver")]
-    public void CanListDownloadableFiles()
+    public async Task CanListDownloadableFiles()
     {
-        DownloadWithBrowser();
+        await DownloadWithBrowser();
 
-        IReadOnlyList<string> names = ((RemoteWebDriver)Driver).GetDownloadableFiles();
+        IReadOnlyList<string> names = await ((RemoteWebDriver)Driver).GetDownloadableFilesAsync();
         Assert.That(names, Contains.Item("file_1.txt"));
         Assert.That(names, Contains.Item("file_2.jpg"));
     }
 
     [Test]
     [Ignore("Needs to run with Remote WebDriver")]
-    public void CanDownloadFile()
+    public async Task CanDownloadFile()
     {
-        DownloadWithBrowser();
+        await DownloadWithBrowser();
 
-        IReadOnlyList<string> names = ((RemoteWebDriver)Driver).GetDownloadableFiles();
+        IReadOnlyList<string> names = await ((RemoteWebDriver)Driver).GetDownloadableFilesAsync();
         string fileName = names[0];
         string targetDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
 
-        ((RemoteWebDriver)Driver).DownloadFile(fileName, targetDirectory);
+        await ((RemoteWebDriver)Driver).DownloadFileAsync(fileName, targetDirectory);
 
         string fileContent = File.ReadAllText(Path.Combine(targetDirectory, fileName));
         Assert.That(fileContent.Trim(), Is.EqualTo("Hello, World!"));
@@ -68,24 +68,24 @@ public class DownloadsTests : DriverTestFixture
 
     [Test]
     [Ignore("Needs to run with Remote WebDriver")]
-    public void CanDeleteFiles()
+    public async Task CanDeleteFiles()
     {
-        DownloadWithBrowser();
+        await DownloadWithBrowser();
 
-        ((RemoteWebDriver)Driver).DeleteDownloadableFiles();
+        await ((RemoteWebDriver)Driver).DeleteDownloadableFilesAsync();
 
-        IReadOnlyList<string> names = ((RemoteWebDriver)Driver).GetDownloadableFiles();
+        IReadOnlyList<string> names = await ((RemoteWebDriver)Driver).GetDownloadableFilesAsync();
         Assert.That(names, Is.Empty, "The names list should be empty.");
     }
 
-    private void DownloadWithBrowser()
+    private async Task DownloadWithBrowser()
     {
         string downloadPage = Urls.WhereIs("downloads/download.html");
-        Driver.Url = downloadPage;
-        Driver.FindElement(By.Id("file-1")).Click();
-        Driver.FindElement(By.Id("file-2")).Click();
+        await Driver.Navigate().GoToUrlAsync(downloadPage);
+        await (await Driver.FindElementAsync(By.Id("file-1"))).ClickAsync();
+        await (await Driver.FindElementAsync(By.Id("file-2"))).ClickAsync();
 
         WebDriverWait wait = new WebDriverWait(Driver, TimeSpan.FromSeconds(3));
-        wait.Until(d => ((RemoteWebDriver)d).GetDownloadableFiles().Contains("file_2.jpg"));
+        await wait.UntilAsync(async d => (await ((RemoteWebDriver)d).GetDownloadableFilesAsync()).Contains("file_2.jpg"));
     }
 }

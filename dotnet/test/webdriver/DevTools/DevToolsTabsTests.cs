@@ -33,9 +33,9 @@ public class DevToolsTabsTests : DevToolsTestFixture
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
         await domains.Console.Enable();
-        var oldWindowHandle = Driver.CurrentWindowHandle;
-        Driver.SwitchTo().NewWindow(WindowType.Tab);
-        Driver.SwitchTo().Window(oldWindowHandle);
+        var oldWindowHandle = await Driver.GetCurrentWindowHandleAsync();
+        await Driver.SwitchTo().NewWindowAsync(WindowType.Tab);
+        await Driver.SwitchTo().WindowAsync(oldWindowHandle);
 
         var targetDetached = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         void targetDetachedHandler(object _, CurrentCdpVersion.Target.DetachedFromTargetEventArgs e)
@@ -50,7 +50,7 @@ public class DevToolsTabsTests : DevToolsTestFixture
 
         try
         {
-            Driver.Close();
+            await Driver.CloseAsync();
             await targetDetached.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.That(async () => await domains.Console.Enable(), Throws.Nothing);
         }

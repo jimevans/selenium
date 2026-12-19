@@ -26,84 +26,84 @@ namespace OpenQA.Selenium.Tests;
 public class RelativeLocatorTests : DriverTestFixture
 {
     [Test]
-    public void ShouldBeAbleToFindElementsAboveAnotherWithTagName()
+    public async Task ShouldBeAbleToFindElementsAboveAnotherWithTagName()
     {
-        Driver.Url = Urls.WhereIs("relative_locators.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
 
-        IWebElement lowest = Driver.FindElement(By.Id("below"));
+        IWebElement lowest = await Driver.FindElementAsync(By.Id("below"));
 
-        ReadOnlyCollection<IWebElement> elements = Driver.FindElements(RelativeBy.WithLocator(By.TagName("p")).Above(lowest));
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("p")).Above(lowest));
 
-        var values = elements.Select(element => element.GetDomAttribute("id"));
+        var values = await GetIds(elements);
         Assert.That(values, Is.EquivalentTo(new List<string>() { "above", "mid" }));
     }
 
     [Test]
-    public void ShouldBeAbleToFindElementsAboveAnotherWithXpath()
+    public async Task ShouldBeAbleToFindElementsAboveAnotherWithXpath()
     {
-        Driver.Url = Urls.WhereIs("relative_locators.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
 
-        IWebElement lowest = Driver.FindElement(By.Id("bottomLeft"));
+        IWebElement lowest = await Driver.FindElementAsync(By.Id("bottomLeft"));
 
-        var elements = Driver.FindElements(RelativeBy.WithLocator(By.XPath("//td[1]")).Above(lowest));
+        var elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.XPath("//td[1]")).Above(lowest));
 
-        var values = elements.Select(element => element.GetDomAttribute("id"));
+        var values = await GetIds(elements);
         Assert.That(values, Is.EquivalentTo(new List<string> { "left", "topLeft" }));
     }
 
     [Test]
-    public void ShouldBeAbleToFindElementsAboveAnotherWithCssSelector()
+    public async Task ShouldBeAbleToFindElementsAboveAnotherWithCssSelector()
     {
-        Driver.Url = Urls.WhereIs("relative_locators.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
 
-        IWebElement lowest = Driver.FindElement(By.Id("below"));
+        IWebElement lowest = await Driver.FindElementAsync(By.Id("below"));
 
-        var elements = Driver.FindElements(RelativeBy.WithLocator(By.CssSelector("p")).Above(lowest));
+        var elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.CssSelector("p")).Above(lowest));
 
-        var values = elements.Select(element => element.GetDomAttribute("id"));
+        var values = await GetIds(elements);
         Assert.That(values, Is.EquivalentTo(new List<string> { "mid", "above" }));
     }
 
     [Test]
-    public void ShouldBeAbleToCombineFilters()
+    public async Task ShouldBeAbleToCombineFilters()
     {
-        Driver.Url = Urls.WhereIs("relative_locators.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
 
-        ReadOnlyCollection<IWebElement> seen = Driver.FindElements(RelativeBy.WithLocator(By.TagName("td")).Above(By.Id("center")).RightOf(By.Id("top")));
+        ReadOnlyCollection<IWebElement> seen = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("td")).Above(By.Id("center")).RightOf(By.Id("top")));
 
-        var elementIds = seen.Select(element => element.GetDomAttribute("id"));
+        var elementIds = await GetIds(seen);
         Assert.That(elementIds, Is.EquivalentTo(new List<string>() { "topRight" }));
     }
 
     [Test]
-    public void ShouldBeAbleToCombineFiltersWithXpath()
+    public async Task ShouldBeAbleToCombineFiltersWithXpath()
     {
-        Driver.Url = Urls.WhereIs("relative_locators.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
 
-        ReadOnlyCollection<IWebElement> seen = Driver.FindElements(RelativeBy.WithLocator(By.XPath("//td[1]")).Below(By.Id("top")).Above(By.Id("bottomLeft")));
+        ReadOnlyCollection<IWebElement> seen = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.XPath("//td[1]")).Below(By.Id("top")).Above(By.Id("bottomLeft")));
 
-        var values = seen.Select(element => element.GetDomAttribute("id"));
+        var values = await GetIds(seen);
         Assert.That(values, Is.EquivalentTo(new List<string> { "left" }));
     }
 
     [Test]
-    public void ShouldBeAbleToCombineFiltersWithCssSelector()
+    public async Task ShouldBeAbleToCombineFiltersWithCssSelector()
     {
-        Driver.Url = Urls.WhereIs("relative_locators.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
 
-        ReadOnlyCollection<IWebElement> seen = Driver.FindElements(
+        ReadOnlyCollection<IWebElement> seen = await Driver.FindElementsAsync(
             RelativeBy.WithLocator(By.CssSelector("td")).Above(By.Id("center")).RightOf(By.Id("top")));
 
-        var values = seen.Select(element => element.GetDomAttribute("id"));
+        var values = await GetIds(seen);
         Assert.That(values, Is.EquivalentTo(new List<string> { "topRight" }));
     }
 
     [Test]
-    public void ExerciseNearLocatorWithTagName()
+    public async Task ExerciseNearLocatorWithTagName()
     {
-        Driver.Url = Urls.WhereIs("relative_locators.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
 
-        ReadOnlyCollection<IWebElement> seen = Driver.FindElements(RelativeBy.WithLocator(By.TagName("td")).Near(By.Id("center")));
+        ReadOnlyCollection<IWebElement> seen = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("td")).Near(By.Id("center")));
 
         // Elements are sorted by proximity and then DOM insertion order.
         // Proximity is determined using distance from center points, so
@@ -114,16 +114,16 @@ public class RelativeLocatorTests : DriverTestFixture
         // 4. Directly right (slight longer distance horizontally, later in DOM)
         // 5-8. Diagonally close (pythagoras sorting, with top row first
         //    because of DOM insertion order)
-        var values = seen.Select(element => element.GetDomAttribute("id"));
+        var values = await GetIds(seen);
         Assert.That(values, Is.EquivalentTo(new List<string> { "top", "bottom", "left", "right", "topLeft", "topRight", "bottomLeft", "bottomRight" }));
     }
 
     [Test]
-    public void ExerciseNearLocatorWithXpath()
+    public async Task ExerciseNearLocatorWithXpath()
     {
-        Driver.Url = Urls.WhereIs("relative_locators.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
 
-        ReadOnlyCollection<IWebElement> seen = Driver.FindElements(RelativeBy.WithLocator(By.XPath("//td")).Near(By.Id("center")));
+        ReadOnlyCollection<IWebElement> seen = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.XPath("//td")).Near(By.Id("center")));
 
         // Elements are sorted by proximity and then DOM insertion order.
         // Proximity is determined using distance from center points, so
@@ -134,16 +134,16 @@ public class RelativeLocatorTests : DriverTestFixture
         // 4. Directly right (slight longer distance horizontally, later in DOM)
         // 5-8. Diagonally close (pythagoras sorting, with top row first
         //    because of DOM insertion order)
-        var values = seen.Select(element => element.GetDomAttribute("id"));
+        var values = await GetIds(seen);
         Assert.That(values, Is.EquivalentTo(new List<string> { "top", "bottom", "left", "right", "topLeft", "topRight", "bottomLeft", "bottomRight" }));
     }
 
     [Test]
-    public void ExerciseNearLocatorWithCssSelector()
+    public async Task ExerciseNearLocatorWithCssSelector()
     {
-        Driver.Url = Urls.WhereIs("relative_locators.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
 
-        ReadOnlyCollection<IWebElement> seen = Driver.FindElements(RelativeBy.WithLocator(By.CssSelector("td")).Near(By.Id("center")));
+        ReadOnlyCollection<IWebElement> seen = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.CssSelector("td")).Near(By.Id("center")));
 
         // Elements are sorted by proximity and then DOM insertion order.
         // Proximity is determined using distance from center points, so
@@ -154,14 +154,14 @@ public class RelativeLocatorTests : DriverTestFixture
         // 4. Directly right (slight longer distance horizontally, later in DOM)
         // 5-8. Diagonally close (pythagoras sorting, with top row first
         //    because of DOM insertion order)
-        var values = seen.Select(element => element.GetDomAttribute("id"));
+        var values = await GetIds(seen);
         Assert.That(values, Is.EquivalentTo(new List<string> { "top", "bottom", "left", "right", "topLeft", "topRight", "bottomLeft", "bottomRight" }));
     }
 
     [Test]
-    public void EnsureNoRepeatedElements()
+    public async Task EnsureNoRepeatedElements()
     {
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
            .WithTitle("Repeated Elements")
            .WithStyles(
             """
@@ -184,72 +184,72 @@ public class RelativeLocatorTests : DriverTestFixture
                   <div id= "f" class="c" style="left:106;top:113;">El-F</div>
                 </span>
               """
-            ));
+            )));
 
-        IWebElement @base = Driver.FindElement(By.Id("e"));
-        ReadOnlyCollection<IWebElement> cells = Driver.FindElements(RelativeBy.WithLocator(By.TagName("div")).Above(@base));
+        IWebElement @base = await Driver.FindElementAsync(By.Id("e"));
+        ReadOnlyCollection<IWebElement> cells = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("div")).Above(@base));
 
-        IWebElement a = Driver.FindElement(By.Id("a"));
-        IWebElement b = Driver.FindElement(By.Id("b"));
+        IWebElement a = await Driver.FindElementAsync(By.Id("a"));
+        IWebElement b = await Driver.FindElementAsync(By.Id("b"));
 
-        var values = cells.Select(element => element.GetDomAttribute("id"));
-        Assert.That(values, Is.EqualTo(new List<string> { b.GetDomAttribute("id"), a.GetDomAttribute("id") }));
+        var values = await GetIds(cells);
+        Assert.That(values, Is.EqualTo(new List<string> { await b.GetDomAttributeAsync("id"), await a.GetDomAttributeAsync("id") }));
     }
 
     [Test]
-    public void NearLocatorShouldFindNearElements()
+    public async Task NearLocatorShouldFindNearElements()
     {
-        Driver.Url = Urls.WhereIs("relative_locators.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
 
-        var rect1 = Driver.FindElement(By.Id("rect1"));
+        var rect1 = await Driver.FindElementAsync(By.Id("rect1"));
 
-        var rect2 = Driver.FindElement(RelativeBy.WithLocator(By.Id("rect2")).Near(rect1));
+        var rect2 = await Driver.FindElementAsync(RelativeBy.WithLocator(By.Id("rect2")).Near(rect1));
 
-        Assert.That(rect2.GetDomAttribute("id"), Is.EqualTo("rect2"));
+        Assert.That(await rect2.GetDomAttributeAsync("id"), Is.EqualTo("rect2"));
     }
 
     [Test]
-    public void NearLocatorShouldNotFindFarElements()
+    public async Task NearLocatorShouldNotFindFarElements()
     {
-        Driver.Url = Urls.WhereIs("relative_locators.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
 
-        var rect = Driver.FindElement(By.Id("rect1"));
+        var rect = await Driver.FindElementAsync(By.Id("rect1"));
 
-        Assert.That(() =>
+        Assert.That(async () =>
         {
-            var rect2 = Driver.FindElement(RelativeBy.WithLocator(By.Id("rect4")).Near(rect));
+            var rect2 = await Driver.FindElementAsync(RelativeBy.WithLocator(By.Id("rect4")).Near(rect));
 
         }, Throws.TypeOf<NoSuchElementException>().With.Message.EqualTo("Unable to find element; For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception"));
     }
 
     [Test]
-    public void ShouldOnlySearchWithinTheContextElement()
+    public async Task ShouldOnlySearchWithinTheContextElement()
     {
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
             .WithTitle("Scoped Relative Locator")
             .WithBody(
                 "<div id='scope' style='position: absolute; left: 0; top: 0;'>",
                 "  <div id='anchor' style='position: absolute; left: 0; top: 0; width: 50px; height: 20px;'>anchor</div>",
                 "  <p id='inside' style='position: absolute; left: 0; top: 40px;'>inside</p>",
                 "</div>",
-                "<p id='outside' style='position: absolute; left: 0; top: 80px;'>outside</p>"));
+                "<p id='outside' style='position: absolute; left: 0; top: 80px;'>outside</p>")));
 
-        IWebElement scope = Driver.FindElement(By.Id("scope"));
-        IWebElement anchor = Driver.FindElement(By.Id("anchor"));
+        IWebElement scope = await Driver.FindElementAsync(By.Id("scope"));
+        IWebElement anchor = await Driver.FindElementAsync(By.Id("anchor"));
 
         // Both paragraphs are below the anchor, but only "inside" is within the scope element.
-        var scoped = scope.FindElements(RelativeBy.WithLocator(By.TagName("p")).Below(anchor));
-        Assert.That(scoped.Select(element => element.GetDomAttribute("id")), Is.EqualTo(new[] { "inside" }));
+        var scoped = await scope.FindElementsAsync(RelativeBy.WithLocator(By.TagName("p")).Below(anchor));
+        Assert.That(await GetIds(scoped), Is.EqualTo(new[] { "inside" }));
 
         // The same locator from the driver is not scoped, so it sees both.
-        var fromDriver = Driver.FindElements(RelativeBy.WithLocator(By.TagName("p")).Below(anchor));
-        Assert.That(fromDriver.Select(element => element.GetDomAttribute("id")), Is.EqualTo(new[] { "inside", "outside" }));
+        var fromDriver = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("p")).Below(anchor));
+        Assert.That(await GetIds(fromDriver), Is.EqualTo(new[] { "inside", "outside" }));
     }
 
     [Test]
-    public void ShouldOnlySearchWithinTheShadowRoot()
+    public async Task ShouldOnlySearchWithinTheShadowRoot()
     {
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
             .WithTitle("Shadow Root Relative Locator")
             .WithBody(
                 "<div id='host' style='position: absolute; left: 0; top: 0;'></div>",
@@ -258,18 +258,18 @@ public class RelativeLocatorTests : DriverTestFixture
                 "  document.getElementById('host').attachShadow({mode: 'open'}).innerHTML =",
                 "      '<div id=\"shadow-anchor\" style=\"position: absolute; left: 0; top: 0; width: 50px; height: 20px;\">anchor</div>'",
                 "      + '<p id=\"inside\" style=\"position: absolute; left: 0; top: 40px;\">inside</p>';",
-                "</script>"));
+                "</script>")));
 
-        ISearchContext shadowRoot = Driver.FindElement(By.Id("host")).GetShadowRoot();
-        IWebElement anchor = shadowRoot.FindElement(By.CssSelector("#shadow-anchor"));
+        ISearchContext shadowRoot = await (await Driver.FindElementAsync(By.Id("host"))).GetShadowRootAsync();
+        IWebElement anchor = await shadowRoot.FindElementAsync(By.CssSelector("#shadow-anchor"));
 
-        var withElementAnchor = shadowRoot.FindElements(RelativeBy.WithLocator(By.TagName("p")).Below(anchor));
-        Assert.That(withElementAnchor.Select(element => element.GetDomAttribute("id")), Is.EqualTo(new[] { "inside" }));
+        var withElementAnchor = await shadowRoot.FindElementsAsync(RelativeBy.WithLocator(By.TagName("p")).Below(anchor));
+        Assert.That(await GetIds(withElementAnchor), Is.EqualTo(new[] { "inside" }));
 
-        var withLocatorAnchor = shadowRoot.FindElements(RelativeBy.WithLocator(By.TagName("p")).Below(By.Id("shadow-anchor")));
-        Assert.That(withLocatorAnchor.Select(element => element.GetDomAttribute("id")), Is.EqualTo(new[] { "inside" }));
+        var withLocatorAnchor = await shadowRoot.FindElementsAsync(RelativeBy.WithLocator(By.TagName("p")).Below(By.Id("shadow-anchor")));
+        Assert.That(await GetIds(withLocatorAnchor), Is.EqualTo(new[] { "inside" }));
 
-        Assert.That(shadowRoot.FindElement(RelativeBy.WithLocator(By.TagName("p")).Below(anchor)).GetDomAttribute("id"), Is.EqualTo("inside"));
+        Assert.That(await (await shadowRoot.FindElementAsync(RelativeBy.WithLocator(By.TagName("p")).Below(anchor))).GetDomAttributeAsync("id"), Is.EqualTo("inside"));
     }
 
     //------------------------------------------------------------------
@@ -277,12 +277,23 @@ public class RelativeLocatorTests : DriverTestFixture
     //------------------------------------------------------------------
 
     [Test]
-    public void ShouldReturnEmptyListWhenNoElementsFound()
+    public async Task ShouldReturnEmptyListWhenNoElementsFound()
     {
-        Driver.Url = Urls.WhereIs("relative_locators.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
 
-        var elements = Driver.FindElements(RelativeBy.WithLocator(By.TagName("does-not-exist")));
+        var elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("does-not-exist")));
 
         Assert.That(elements, Is.Empty);
+    }
+
+    private static async Task<List<string>> GetIds(IEnumerable<IWebElement> elements)
+    {
+        List<string> ids = [];
+        foreach (IWebElement element in elements)
+        {
+            ids.Add(await element.GetDomAttributeAsync("id"));
+        }
+
+        return ids;
     }
 }

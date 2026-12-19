@@ -25,49 +25,49 @@ namespace OpenQA.Selenium.Tests;
 public class StaleElementReferenceTests : DriverTestFixture
 {
     [Test]
-    public void OldPage()
+    public async Task OldPage()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement elem = Driver.FindElement(By.Id("links"));
-        Driver.Url = Urls.XhtmlTestPage;
-        Assert.That(() => elem.Click(), Throws.InstanceOf<StaleElementReferenceException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement elem = await Driver.FindElementAsync(By.Id("links"));
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        Assert.That(async () => await elem.ClickAsync(), Throws.InstanceOf<StaleElementReferenceException>());
     }
 
     [Test]
-    public void ShouldNotCrashWhenCallingGetSizeOnAnObsoleteElement()
+    public async Task ShouldNotCrashWhenCallingGetSizeOnAnObsoleteElement()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement elem = Driver.FindElement(By.Id("links"));
-        Driver.Url = Urls.XhtmlTestPage;
-        Assert.That(() => { Size elementSize = elem.Size; }, Throws.InstanceOf<StaleElementReferenceException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement elem = await Driver.FindElementAsync(By.Id("links"));
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        Assert.That(async () => { Size elementSize = await elem.GetSizeAsync(); }, Throws.InstanceOf<StaleElementReferenceException>());
     }
 
     [Test]
-    public void ShouldNotCrashWhenQueryingTheAttributeOfAStaleElement()
+    public async Task ShouldNotCrashWhenQueryingTheAttributeOfAStaleElement()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        IWebElement heading = Driver.FindElement(By.XPath("//h1"));
-        Driver.Url = Urls.SimpleTestPage;
-        Assert.That(() => { string className = heading.GetAttribute("class"); }, Throws.InstanceOf<StaleElementReferenceException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        IWebElement heading = await Driver.FindElementAsync(By.XPath("//h1"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        Assert.That(async () => { string className = await heading.GetAttributeAsync("class"); }, Throws.InstanceOf<StaleElementReferenceException>());
     }
 
     [Test]
-    public void RemovingAnElementDynamicallyFromTheDomShouldCauseAStaleRefException()
+    public async Task RemovingAnElementDynamicallyFromTheDomShouldCauseAStaleRefException()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement toBeDeleted = Driver.FindElement(By.Id("deleted"));
-        Assert.That(toBeDeleted.Displayed, Is.True);
+        IWebElement toBeDeleted = await Driver.FindElementAsync(By.Id("deleted"));
+        Assert.That(await toBeDeleted.IsDisplayedAsync(), Is.True);
 
-        Driver.FindElement(By.Id("delete")).Click();
+        await (await Driver.FindElementAsync(By.Id("delete"))).ClickAsync();
 
-        Assert.That(() =>
+        Assert.That(async () =>
         {
-            WaitFor(() =>
+            await WaitForAsync(async () =>
             {
                 try
                 {
-                    string tagName = toBeDeleted.TagName;
+                    string tagName = await toBeDeleted.GetTagNameAsync();
                     return false;
                 }
                 catch (StaleElementReferenceException)

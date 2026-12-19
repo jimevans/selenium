@@ -176,7 +176,7 @@ internal class NetworkTests : BiDiTestFixture
         await context.NavigateAsync(Urls.WhereIs("bidi/logEntryAdded.html"), new() { Wait = ReadinessState.Complete });
 
         Assert.That(times, Is.GreaterThan(0));
-        Assert.That(driver.Title, Is.EqualTo("Hello"));
+        Assert.That(await driver.GetTitleAsync(), Is.EqualTo("Hello"));
     }
 
     [Test]
@@ -204,7 +204,7 @@ internal class NetworkTests : BiDiTestFixture
 
         await context.NavigateAsync(Urls.AuthenticationPage, new() { Wait = ReadinessState.Complete });
 
-        Assert.That(driver.FindElement(By.CssSelector("h1")).Text, Is.EqualTo("authorized"));
+        Assert.That(await (await driver.FindElementAsync(By.CssSelector("h1"))).GetTextAsync(), Is.EqualTo("authorized"));
     }
 
     [Test]

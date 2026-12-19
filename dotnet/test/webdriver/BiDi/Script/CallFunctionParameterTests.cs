@@ -83,7 +83,7 @@ internal class CallFunctionParameterTests : BiDiTestFixture
     [Test]
     public async Task CanCallFunctionToGetIFrameBrowsingContext()
     {
-        driver.Url = Urls.WhereIs("click_too_big_in_frame.html");
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("click_too_big_in_frame.html"));
 
         var res = await context.Script.CallFunctionAsync("""
             () => document.querySelector('iframe[id="iframe1"]').contentWindow
@@ -97,7 +97,7 @@ internal class CallFunctionParameterTests : BiDiTestFixture
     [Test]
     public async Task CanCallFunctionToGetElement()
     {
-        driver.Url = Urls.WhereIs("bidi/logEntryAdded.html");
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("bidi/logEntryAdded.html"));
 
         var res = await context.Script.CallFunctionAsync("""
             () => document.getElementById("consoleLog")
@@ -108,7 +108,7 @@ internal class CallFunctionParameterTests : BiDiTestFixture
 
         var node = (NodeRemoteValue)res.AsSuccessResult();
         Assert.That(node.Value, Is.Not.Null);
-        Assert.That(node.SharedId, Is.EqualTo(GetElementId(By.Id("consoleLog"))));
+        Assert.That(node.SharedId, Is.EqualTo(await GetElementId(By.Id("consoleLog"))));
     }
 
     [Test]
@@ -224,9 +224,9 @@ internal class CallFunctionParameterTests : BiDiTestFixture
         Assert.That(res2, Is.EqualTo(5));
     }
 
-    private string GetElementId(By selector)
+    private async Task<string> GetElementId(By selector)
     {
-        var element = (WebElement)driver.FindElement(selector);
+        var element = (WebElement)await driver.FindElementAsync(selector);
         return ReflectElementId(element);
 
         [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_Id")]

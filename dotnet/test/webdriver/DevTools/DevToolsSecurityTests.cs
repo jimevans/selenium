@@ -48,12 +48,12 @@ public class DevToolsSecurityTests : DevToolsTestFixture
         };
         domains.Security.SecurityStateChanged += securityStateChangedHandler;
 
-        Driver.Url = Urls.WhereIs("devToolsSecurityTest");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("devToolsSecurityTest"));
         sync.Wait(TimeSpan.FromSeconds(5));
 
         await domains.Security.Disable();
 
-        Assert.That(Driver.PageSource, Contains.Substring("Security Test"));
+        Assert.That(await Driver.GetPageSourceAsync(), Contains.Substring("Security Test"));
         Assert.That(summary, Contains.Substring("This page has a non-HTTPS secure origin"));
     }
 
@@ -72,7 +72,7 @@ public class DevToolsSecurityTests : DevToolsTestFixture
             Ignore = true
         });
 
-        Driver.Url = Urls.WhereIs("devToolsSecurityTest");
-        Assert.That(Driver.PageSource, Contains.Substring("Security Test"));
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("devToolsSecurityTest"));
+        Assert.That(await Driver.GetPageSourceAsync(), Contains.Substring("Security Test"));
     }
 }

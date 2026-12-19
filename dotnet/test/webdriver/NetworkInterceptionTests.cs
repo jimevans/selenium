@@ -52,12 +52,12 @@ public class NetworkInterceptionTests : DriverTestFixture
             };
             network.AddResponseHandler(handler);
             await network.StartMonitoring();
-            Driver.Url = Urls.SimpleTestPage;
-            string text = Driver.FindElement(By.CssSelector("p")).Text;
+            await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+            string text = await (await Driver.FindElementAsync(By.CssSelector("p"))).GetTextAsync();
             await network.StopMonitoring();
             Assert.That(text, Is.EqualTo("I intercepted you"));
-            Driver.Navigate().Refresh();
-            text = Driver.FindElement(By.CssSelector("h1")).Text;
+            await Driver.Navigate().RefreshAsync();
+            text = await (await Driver.FindElementAsync(By.CssSelector("h1"))).GetTextAsync();
             Assert.That(text, Is.EqualTo("Heading"));
         }
     }
@@ -76,8 +76,8 @@ public class NetworkInterceptionTests : DriverTestFixture
             };
             network.AddAuthenticationHandler(handler);
             await network.StartMonitoring();
-            Driver.Url = Urls.AuthenticationPage;
-            string text = Driver.FindElement(By.CssSelector("h1")).Text;
+            await Driver.Navigate().GoToUrlAsync(Urls.AuthenticationPage);
+            string text = await (await Driver.FindElementAsync(By.CssSelector("h1"))).GetTextAsync();
             await network.StopMonitoring();
             Assert.That(text, Is.EqualTo("authorized"));
         }
@@ -102,11 +102,11 @@ public class NetworkInterceptionTests : DriverTestFixture
             networkInterceptor.AddResponseHandler(handler);
             await networkInterceptor.StartMonitoring();
 
-            Driver.Navigate().GoToUrl("https://www.selenium.dev");
+            await Driver.Navigate().GoToUrlAsync("https://www.selenium.dev");
             await networkInterceptor.StopMonitoring();
 
-            var body = Driver.FindElement(By.TagName("body"));
-            Assert.AreEqual("Creamy, delicious cheese!", body.Text);
+            var body = await Driver.FindElementAsync(By.TagName("body"));
+            Assert.AreEqual("Creamy, delicious cheese!", await body.GetTextAsync());
         }
     }
 }

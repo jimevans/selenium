@@ -50,13 +50,13 @@ public class EventFiringWebDriverTests
     }
 
     [Test]
-    public void ShouldFireNavigationEvents()
+    public async Task ShouldFireNavigationEvents()
     {
-        mockDriver.SetupSet(_ => _.Url = It.Is<string>(x => x == "http://www.get.com"));
+        mockNavigation.Setup(_ => _.GoToUrlAsync(It.Is<string>(x => x == "http://www.get.com"), It.IsAny<CancellationToken>()));
         mockDriver.Setup(_ => _.Navigate()).Returns(mockNavigation.Object);
-        mockNavigation.Setup(_ => _.GoToUrl(It.Is<string>(x => x == "http://www.navigate-to.com")));
-        mockNavigation.Setup(_ => _.Back());
-        mockNavigation.Setup(_ => _.Forward());
+        mockNavigation.Setup(_ => _.GoToUrlAsync(It.Is<string>(x => x == "http://www.navigate-to.com"), It.IsAny<CancellationToken>()));
+        mockNavigation.Setup(_ => _.BackAsync(It.IsAny<CancellationToken>()));
+        mockNavigation.Setup(_ => _.ForwardAsync(It.IsAny<CancellationToken>()));
 
         EventFiringWebDriver firingDriver = new EventFiringWebDriver(mockDriver.Object);
         firingDriver.Navigating += (sender, e) => log.Append("Navigating ").Append(e.Url).AppendLine();
@@ -66,10 +66,10 @@ public class EventFiringWebDriverTests
         firingDriver.NavigatingForward += (sender, e) => log.AppendLine("Navigating forward");
         firingDriver.NavigatedForward += (sender, e) => log.AppendLine("Navigated forward");
 
-        firingDriver.Url = "http://www.get.com";
-        firingDriver.Navigate().GoToUrl("http://www.navigate-to.com");
-        firingDriver.Navigate().Back();
-        firingDriver.Navigate().Forward();
+        await firingDriver.Navigate().GoToUrlAsync("http://www.get.com");
+        await firingDriver.Navigate().GoToUrlAsync("http://www.navigate-to.com");
+        await firingDriver.Navigate().BackAsync();
+        await firingDriver.Navigate().ForwardAsync();
 
         string expectedLog = @"Navigating http://www.get.com
 Navigated http://www.get.com
@@ -81,8 +81,8 @@ Navigating forward
 Navigated forward
 ";
         string normalizedExpectedLog = expectedLog.Replace("\r\n", "\n").Replace("\r", "\n");
-        mockDriver.VerifySet(x => x.Url = "http://www.get.com", Times.Once);
-        mockDriver.Verify(x => x.Navigate(), Times.Exactly(3));
+        mockNavigation.Verify(x => x.GoToUrlAsync("http://www.get.com", It.IsAny<CancellationToken>()), Times.Once);
+        mockDriver.Verify(x => x.Navigate(), Times.Exactly(4));
         mockNavigation.Verify(x => x.GoToUrlAsync("http://www.navigate-to.com"), Times.Once);
         mockNavigation.Verify(x => x.BackAsync(), Times.Once);
         mockNavigation.Verify(x => x.ForwardAsync(), Times.Once);
@@ -92,16 +92,16 @@ Navigated forward
     }
 
     [Test]
-    public void ShouldFireClickEvent()
+    public async Task ShouldFireClickEvent()
     {
-        mockDriver.Setup(_ => _.FindElement(It.IsAny<By>())).Returns(mockElement.Object);
-        mockElement.Setup(_ => _.Click());
+        mockDriver.Setup(_ => _.FindElementAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(mockElement.Object);
+        mockElement.Setup(_ => _.ClickAsync(It.IsAny<CancellationToken>()));
 
         EventFiringWebDriver firingDriver = new EventFiringWebDriver(mockDriver.Object);
         firingDriver.ElementClicking += (sender, e) => log.AppendLine("Clicking");
         firingDriver.ElementClicked += (sender, e) => log.AppendLine("Clicked");
 
-        firingDriver.FindElement(By.Name("foo")).Click();
+        await (await firingDriver.FindElementAsync(By.Name("foo"))).ClickAsync();
 
         string expectedLog = @"Clicking
 Clicked
@@ -110,19 +110,19 @@ Clicked
     }
 
     [Test]
-    public void ShouldFireValueChangedEvent()
+    public async Task ShouldFireValueChangedEvent()
     {
-        mockDriver.Setup(_ => _.FindElement(It.IsAny<By>())).Returns(mockElement.Object);
-        mockElement.Setup(_ => _.Clear());
-        mockElement.Setup(_ => _.SendKeys(It.IsAny<string>()));
+        mockDriver.Setup(_ => _.FindElementAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(mockElement.Object);
+        mockElement.Setup(_ => _.ClearAsync(It.IsAny<CancellationToken>()));
+        mockElement.Setup(_ => _.SendKeysAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()));
 
         EventFiringWebDriver firingDriver = new EventFiringWebDriver(mockDriver.Object);
         firingDriver.ElementValueChanging += (sender, e) => log.AppendFormat("ValueChanging '{0}'", e.Value).AppendLine();
         firingDriver.ElementValueChanged += (sender, e) => log.AppendFormat("ValueChanged '{0}'", e.Value).AppendLine();
 
-        var element = firingDriver.FindElement(By.Name("foo"));
-        element.Clear();
-        element.SendKeys("Dummy Text");
+        var element = await firingDriver.FindElementAsync(By.Name("foo"));
+        await element.ClearAsync();
+        await element.SendKeysAsync("Dummy Text");
 
         string expectedLog = @"ValueChanging ''
 ValueChanged ''
@@ -133,37 +133,37 @@ ValueChanged 'Dummy Text'
     }
 
     [Test]
-    public void ElementsCanEqual()
+    public async Task ElementsCanEqual()
     {
-        mockDriver.Setup(_ => _.FindElement(It.Is<By>(x => x.Equals(By.Id("foo"))))).Returns(mockElement.Object);
+        mockDriver.Setup(_ => _.FindElementAsync(It.Is<By>(x => x.Equals(By.Id("foo"))), It.IsAny<CancellationToken>())).ReturnsAsync(mockElement.Object);
 
         EventFiringWebDriver firingDriver = new EventFiringWebDriver(mockDriver.Object);
-        var element1 = firingDriver.FindElement(By.Id("foo"));
-        var element2 = firingDriver.FindElement(By.Id("foo"));
+        var element1 = await firingDriver.FindElementAsync(By.Id("foo"));
+        var element2 = await firingDriver.FindElementAsync(By.Id("foo"));
 
         Assert.That(element2, Is.EqualTo(element1));
     }
 
     [Test]
-    public void ShouldFireFindByEvent()
+    public async Task ShouldFireFindByEvent()
     {
         IList<IWebElement> driverElements = new List<IWebElement>();
         IList<IWebElement> subElements = new List<IWebElement>();
         Mock<IWebElement> ignored = new Mock<IWebElement>();
 
-        mockDriver.Setup(_ => _.FindElement(It.Is<By>(x => x.Equals(By.Id("foo"))))).Returns(mockElement.Object);
-        mockElement.Setup(_ => _.FindElement(It.IsAny<By>())).Returns(ignored.Object);
-        mockElement.Setup(_ => _.FindElements(It.Is<By>(x => x.Equals(By.Name("xyz"))))).Returns(new ReadOnlyCollection<IWebElement>(driverElements));
-        mockDriver.Setup(_ => _.FindElements(It.Is<By>(x => x.Equals(By.XPath("//link[@type = 'text/css']"))))).Returns(new ReadOnlyCollection<IWebElement>(subElements));
+        mockDriver.Setup(_ => _.FindElementAsync(It.Is<By>(x => x.Equals(By.Id("foo"))), It.IsAny<CancellationToken>())).ReturnsAsync(mockElement.Object);
+        mockElement.Setup(_ => _.FindElementAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(ignored.Object);
+        mockElement.Setup(_ => _.FindElementsAsync(It.Is<By>(x => x.Equals(By.Name("xyz"))), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(driverElements));
+        mockDriver.Setup(_ => _.FindElementsAsync(It.Is<By>(x => x.Equals(By.XPath("//link[@type = 'text/css']"))), It.IsAny<CancellationToken>())).ReturnsAsync(new ReadOnlyCollection<IWebElement>(subElements));
 
         EventFiringWebDriver firingDriver = new EventFiringWebDriver(mockDriver.Object);
         firingDriver.FindingElement += (sender, e) => log.Append("FindingElement from ").Append(e.Element == null ? "IWebDriver " : "IWebElement ").AppendLine(e.FindMethod.ToString());
         firingDriver.FindElementCompleted += (sender, e) => log.Append("FindElementCompleted from ").Append(e.Element == null ? "IWebDriver " : "IWebElement ").AppendLine(e.FindMethod.ToString());
 
-        IWebElement element = firingDriver.FindElement(By.Id("foo"));
-        element.FindElement(By.LinkText("bar"));
-        element.FindElements(By.Name("xyz"));
-        firingDriver.FindElements(By.XPath("//link[@type = 'text/css']"));
+        IWebElement element = await firingDriver.FindElementAsync(By.Id("foo"));
+        await element.FindElementAsync(By.LinkText("bar"));
+        await element.FindElementsAsync(By.Name("xyz"));
+        await firingDriver.FindElementsAsync(By.XPath("//link[@type = 'text/css']"));
 
         string expectedLog = @"FindingElement from IWebDriver By.Id: foo
 FindElementCompleted from IWebDriver By.Id: foo
@@ -182,31 +182,31 @@ FindElementCompleted from IWebDriver By.XPath: //link[@type = 'text/css']
     public void ShouldCallListenerOnException()
     {
         NoSuchElementException exception = new NoSuchElementException("argh");
-        mockDriver.Setup(_ => _.FindElement(It.Is<By>(x => x.Equals(By.Id("foo"))))).Throws(exception);
+        mockDriver.Setup(_ => _.FindElementAsync(It.Is<By>(x => x.Equals(By.Id("foo"))), It.IsAny<CancellationToken>())).Throws(exception);
 
         EventFiringWebDriver firingDriver = new EventFiringWebDriver(mockDriver.Object);
         firingDriver.ExceptionThrown += (sender, e) => log.AppendLine(e.ThrownException.Message);
 
         Assert.That(
-            () => firingDriver.FindElement(By.Id("foo")),
+            async () => await firingDriver.FindElementAsync(By.Id("foo")),
             Throws.InstanceOf<NoSuchElementException>());
 
         Assert.That(log.ToString(), Does.Contain(exception.Message));
     }
 
     [Test]
-    public void ShouldUnwrapElementArgsWhenCallingScripts()
+    public async Task ShouldUnwrapElementArgsWhenCallingScripts()
     {
         Mock<IExecutingDriver> executingDriver = new Mock<IExecutingDriver>();
-        executingDriver.Setup(_ => _.FindElement(It.Is<By>(x => x.Equals(By.Id("foo"))))).Returns(mockElement.Object);
-        executingDriver.Setup(_ => _.ExecuteScript(It.IsAny<string>(), It.IsAny<object[]>())).Returns("foo");
+        executingDriver.Setup(_ => _.FindElementAsync(It.Is<By>(x => x.Equals(By.Id("foo"))), It.IsAny<CancellationToken>())).ReturnsAsync(mockElement.Object);
+        executingDriver.Setup(_ => _.ExecuteScriptAsync(It.IsAny<string>(), It.IsAny<object[]>(), It.IsAny<CancellationToken>())).ReturnsAsync("foo");
 
         EventFiringWebDriver testedDriver = new EventFiringWebDriver(executingDriver.Object);
 
-        IWebElement element = testedDriver.FindElement(By.Id("foo"));
+        IWebElement element = await testedDriver.FindElementAsync(By.Id("foo"));
         try
         {
-            testedDriver.ExecuteScript("foo", element);
+            await testedDriver.ExecuteScriptAsync("foo", element);
         }
         catch (Exception)
         {
@@ -223,8 +223,9 @@ FindElementCompleted from IWebDriver By.XPath: //link[@type = 'text/css']
     }
 
     [Test]
-    public void ShouldBeAbleToAccessWrappedInstanceFromEventCalls()
+    public async Task ShouldBeAbleToAccessWrappedInstanceFromEventCalls()
     {
+        mockDriver.Setup(_ => _.Navigate()).Returns(mockNavigation.Object);
         EventFiringWebDriver testDriver = new EventFiringWebDriver(mockDriver.Object);
         IWebDriver wrapped = ((IWrapsDriver)testDriver).WrappedDriver;
         Assert.That(wrapped, Is.SameAs(mockDriver.Object));
@@ -233,13 +234,13 @@ FindElementCompleted from IWebDriver By.XPath: //link[@type = 'text/css']
             Assert.That(e.Driver, Is.SameAs(mockDriver.Object));
         });
 
-        testDriver.Url = "http://example.org";
+        await testDriver.Navigate().GoToUrlAsync("http://example.org");
     }
 
     [Test]
-    public void ShouldFireGetShadowRootEvents()
+    public async Task ShouldFireGetShadowRootEvents()
     {
-        mockDriver.Setup(d => d.FindElement(It.IsAny<By>())).Returns(mockElement.Object);
+        mockDriver.Setup(d => d.FindElementAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(mockElement.Object);
         EventFiringWebDriver testDriver = new EventFiringWebDriver(mockDriver.Object);
 
         GetShadowRootEventArgs gettingShadowRootArgs = null;
@@ -247,10 +248,10 @@ FindElementCompleted from IWebDriver By.XPath: //link[@type = 'text/css']
         testDriver.GettingShadowRoot += (d, e) => gettingShadowRootArgs = e;
         testDriver.GetShadowRootCompleted += (d, e) => getShadowRootCompletedArgs = e;
 
-        var abcElement = testDriver.FindElement(By.CssSelector(".abc"));
+        var abcElement = await testDriver.FindElementAsync(By.CssSelector(".abc"));
 
         // act
-        abcElement.GetShadowRoot();
+        await abcElement.GetShadowRootAsync();
 
         Assert.That(gettingShadowRootArgs, Is.Not.Null);
         Assert.That(gettingShadowRootArgs.Driver, Is.EqualTo(mockDriver.Object));
@@ -262,11 +263,11 @@ FindElementCompleted from IWebDriver By.XPath: //link[@type = 'text/css']
     }
 
     [Test]
-    public void ShouldFireFindEventsInShadowRoot()
+    public async Task ShouldFireFindEventsInShadowRoot()
     {
-        mockElement.Setup(e => e.GetShadowRoot()).Returns(mockShadowRoot.Object);
-        mockElement.Setup(e => e.FindElement(It.IsAny<By>())).Returns(mockElement.Object);
-        mockDriver.Setup(d => d.FindElement(It.IsAny<By>())).Returns(mockElement.Object);
+        mockElement.Setup(e => e.GetShadowRootAsync(It.IsAny<CancellationToken>())).ReturnsAsync(mockShadowRoot.Object);
+        mockElement.Setup(e => e.FindElementAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(mockElement.Object);
+        mockDriver.Setup(d => d.FindElementAsync(It.IsAny<By>(), It.IsAny<CancellationToken>())).ReturnsAsync(mockElement.Object);
         EventFiringWebDriver testDriver = new EventFiringWebDriver(mockDriver.Object);
 
         FindElementEventArgs findingElementArgs = null;
@@ -274,11 +275,11 @@ FindElementCompleted from IWebDriver By.XPath: //link[@type = 'text/css']
         testDriver.FindingElement += (d, e) => findingElementArgs = e;
         testDriver.FindElementCompleted += (d, e) => findElementCompletedArgs = e;
 
-        var abcElement = testDriver.FindElement(By.CssSelector(".abc"));
-        var shadowRoot = abcElement.GetShadowRoot();
+        var abcElement = await testDriver.FindElementAsync(By.CssSelector(".abc"));
+        var shadowRoot = await abcElement.GetShadowRootAsync();
 
         // act
-        var element = shadowRoot.FindElement(By.CssSelector(".abc"));
+        var element = await shadowRoot.FindElementAsync(By.CssSelector(".abc"));
 
         Assert.That(findingElementArgs, Is.Not.Null);
         Assert.That(findingElementArgs.Driver, Is.EqualTo(mockDriver.Object));

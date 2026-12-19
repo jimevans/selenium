@@ -25,79 +25,79 @@ namespace OpenQA.Selenium.Tests;
 public class TypingTests : DriverTestFixture
 {
     [Test]
-    public void ShouldFireKeyPressEvents()
+    public async Task ShouldFireKeyPressEvents()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter.SendKeys("a");
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.SendKeysAsync("a");
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        string text = result.Text;
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        string text = await result.GetTextAsync();
         Assert.That(text, Does.Contain("press:"));
     }
 
     [Test]
-    public void ShouldFireKeyDownEvents()
+    public async Task ShouldFireKeyDownEvents()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter.SendKeys("I");
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.SendKeysAsync("I");
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        string text = result.Text;
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        string text = await result.GetTextAsync();
         Assert.That(text, Does.Contain("down:"));
     }
 
     [Test]
-    public void ShouldFireKeyUpEvents()
+    public async Task ShouldFireKeyUpEvents()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter.SendKeys("a");
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.SendKeysAsync("a");
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        string text = result.Text;
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        string text = await result.GetTextAsync();
         Assert.That(text, Does.Contain("up:"));
     }
 
     [Test]
-    public void ShouldTypeLowerCaseLetters()
+    public async Task ShouldTypeLowerCaseLetters()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter.SendKeys("abc def");
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.SendKeysAsync("abc def");
 
-        Assert.That(keyReporter.GetAttribute("value"), Is.EqualTo("abc def"));
+        Assert.That(await keyReporter.GetAttributeAsync("value"), Is.EqualTo("abc def"));
     }
 
     [Test]
-    public void ShouldBeAbleToTypeCapitalLetters()
+    public async Task ShouldBeAbleToTypeCapitalLetters()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter.SendKeys("ABC DEF");
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.SendKeysAsync("ABC DEF");
 
-        Assert.That(keyReporter.GetAttribute("value"), Is.EqualTo("ABC DEF"));
+        Assert.That(await keyReporter.GetAttributeAsync("value"), Is.EqualTo("ABC DEF"));
     }
 
     [Test]
-    public void ShouldBeAbleToTypeQuoteMarks()
+    public async Task ShouldBeAbleToTypeQuoteMarks()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter.SendKeys("\"");
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.SendKeysAsync("\"");
 
-        Assert.That(keyReporter.GetAttribute("value"), Is.EqualTo("\""));
+        Assert.That(await keyReporter.GetAttributeAsync("value"), Is.EqualTo("\""));
     }
 
     [Test]
-    public void ShouldBeAbleToTypeTheAtCharacter()
+    public async Task ShouldBeAbleToTypeTheAtCharacter()
     {
         // simon: I tend to use a US/UK or AUS keyboard layout with English
         // as my primary language. There are consistent reports that we're
@@ -105,546 +105,546 @@ public class TypingTests : DriverTestFixture
         // in a lightweight manner when my keyboard is set to the DE mapping
         // and we're using IE.
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter.SendKeys("@");
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.SendKeysAsync("@");
 
-        Assert.That(keyReporter.GetAttribute("value"), Is.EqualTo("@"));
+        Assert.That(await keyReporter.GetAttributeAsync("value"), Is.EqualTo("@"));
     }
 
     [Test]
-    public void ShouldBeAbleToMixUpperAndLowerCaseLetters()
+    public async Task ShouldBeAbleToMixUpperAndLowerCaseLetters()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter.SendKeys("me@eXample.com");
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.SendKeysAsync("me@eXample.com");
 
-        Assert.That(keyReporter.GetAttribute("value"), Is.EqualTo("me@eXample.com"));
+        Assert.That(await keyReporter.GetAttributeAsync("value"), Is.EqualTo("me@eXample.com"));
     }
 
     [Test]
-    public void ArrowKeysShouldNotBePrintable()
+    public async Task ArrowKeysShouldNotBePrintable()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter.SendKeys(Keys.ArrowLeft);
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.SendKeysAsync(Keys.ArrowLeft);
 
-        Assert.That(keyReporter.GetAttribute("value"), Is.Empty);
+        Assert.That(await keyReporter.GetAttributeAsync("value"), Is.Empty);
     }
 
     [Test]
-    public void ShouldBeAbleToUseArrowKeys()
+    public async Task ShouldBeAbleToUseArrowKeys()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter.SendKeys("Tet" + Keys.ArrowLeft + "s");
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.SendKeysAsync("Tet" + Keys.ArrowLeft + "s");
 
-        Assert.That(keyReporter.GetAttribute("value"), Is.EqualTo("Test"));
+        Assert.That(await keyReporter.GetAttributeAsync("value"), Is.EqualTo("Test"));
     }
 
     [Test]
-    public void WillSimulateAKeyUpWhenEnteringTextIntoInputElements()
+    public async Task WillSimulateAKeyUpWhenEnteringTextIntoInputElements()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyUp"));
-        element.SendKeys("I like cheese");
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyUp"));
+        await element.SendKeysAsync("I like cheese");
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        Assert.That(result.Text, Is.EqualTo("I like cheese"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        Assert.That(await result.GetTextAsync(), Is.EqualTo("I like cheese"));
     }
 
     [Test]
-    public void WillSimulateAKeyDownWhenEnteringTextIntoInputElements()
+    public async Task WillSimulateAKeyDownWhenEnteringTextIntoInputElements()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyDown"));
-        element.SendKeys("I like cheese");
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyDown"));
+        await element.SendKeysAsync("I like cheese");
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
         // Because the key down gets the result before the input element is
         // filled, we're a letter short here
-        Assert.That(result.Text, Is.EqualTo("I like chees"));
+        Assert.That(await result.GetTextAsync(), Is.EqualTo("I like chees"));
     }
 
     [Test]
-    public void WillSimulateAKeyPressWhenEnteringTextIntoInputElements()
+    public async Task WillSimulateAKeyPressWhenEnteringTextIntoInputElements()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyPress"));
-        element.SendKeys("I like cheese");
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyPress"));
+        await element.SendKeysAsync("I like cheese");
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
         // Because the key down gets the result before the input element is
         // filled, we're a letter short here
-        Assert.That(result.Text, Is.EqualTo("I like chees"));
+        Assert.That(await result.GetTextAsync(), Is.EqualTo("I like chees"));
     }
 
     [Test]
-    public void WillSimulateAKeyUpWhenEnteringTextIntoTextAreas()
+    public async Task WillSimulateAKeyUpWhenEnteringTextIntoTextAreas()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyUpArea"));
-        element.SendKeys("I like cheese");
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyUpArea"));
+        await element.SendKeysAsync("I like cheese");
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        Assert.That(result.Text, Is.EqualTo("I like cheese"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        Assert.That(await result.GetTextAsync(), Is.EqualTo("I like cheese"));
     }
 
     [Test]
-    public void WillSimulateAKeyDownWhenEnteringTextIntoTextAreas()
+    public async Task WillSimulateAKeyDownWhenEnteringTextIntoTextAreas()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyDownArea"));
-        element.SendKeys("I like cheese");
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyDownArea"));
+        await element.SendKeysAsync("I like cheese");
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
         // Because the key down gets the result before the input element is
         // filled, we're a letter short here
-        Assert.That(result.Text, Is.EqualTo("I like chees"));
+        Assert.That(await result.GetTextAsync(), Is.EqualTo("I like chees"));
     }
 
     [Test]
-    public void WillSimulateAKeyPressWhenEnteringTextIntoTextAreas()
+    public async Task WillSimulateAKeyPressWhenEnteringTextIntoTextAreas()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyPressArea"));
-        element.SendKeys("I like cheese");
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyPressArea"));
+        await element.SendKeysAsync("I like cheese");
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
         // Because the key down gets the result before the input element is
         // filled, we're a letter short here
-        Assert.That(result.Text, Is.EqualTo("I like chees"));
+        Assert.That(await result.GetTextAsync(), Is.EqualTo("I like chees"));
     }
 
     [Test]
-    public void ShouldFireFocusKeyEventsInTheRightOrder()
+    public async Task ShouldFireFocusKeyEventsInTheRightOrder()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        IWebElement element = Driver.FindElement(By.Id("theworks"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("theworks"));
 
-        element.SendKeys("a");
-        Assert.That(result.Text.Trim(), Is.EqualTo("focus keydown keypress keyup"));
+        await element.SendKeysAsync("a");
+        Assert.That((await result.GetTextAsync()).Trim(), Is.EqualTo("focus keydown keypress keyup"));
     }
 
     [Test]
-    public void ShouldReportKeyCodeOfArrowKeys()
+    public async Task ShouldReportKeyCodeOfArrowKeys()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
-        element.SendKeys(Keys.ArrowDown);
-        CheckRecordedKeySequence(result, 40);
+        await element.SendKeysAsync(Keys.ArrowDown);
+        await CheckRecordedKeySequence(result, 40);
 
-        element.SendKeys(Keys.ArrowUp);
-        CheckRecordedKeySequence(result, 38);
+        await element.SendKeysAsync(Keys.ArrowUp);
+        await CheckRecordedKeySequence(result, 38);
 
-        element.SendKeys(Keys.ArrowLeft);
-        CheckRecordedKeySequence(result, 37);
+        await element.SendKeysAsync(Keys.ArrowLeft);
+        await CheckRecordedKeySequence(result, 37);
 
-        element.SendKeys(Keys.ArrowRight);
-        CheckRecordedKeySequence(result, 39);
+        await element.SendKeysAsync(Keys.ArrowRight);
+        await CheckRecordedKeySequence(result, 39);
 
         // And leave no rubbish/printable keys in the "keyReporter"
-        Assert.That(element.GetAttribute("value"), Is.Empty);
+        Assert.That(await element.GetAttributeAsync("value"), Is.Empty);
     }
 
     [Test]
-    public void ShouldReportKeyCodeOfArrowKeysUpDownEvents()
+    public async Task ShouldReportKeyCodeOfArrowKeysUpDownEvents()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
-        element.SendKeys(Keys.ArrowDown);
-        string text = result.Text.Trim();
+        await element.SendKeysAsync(Keys.ArrowDown);
+        string text = (await result.GetTextAsync()).Trim();
         Assert.That(text, Does.Contain("down: 40"));
         Assert.That(text, Does.Contain("up: 40"));
 
-        element.SendKeys(Keys.ArrowUp);
-        text = result.Text.Trim();
+        await element.SendKeysAsync(Keys.ArrowUp);
+        text = (await result.GetTextAsync()).Trim();
         Assert.That(text, Does.Contain("down: 38"));
         Assert.That(text, Does.Contain("up: 38"));
 
-        element.SendKeys(Keys.ArrowLeft);
-        text = result.Text.Trim();
+        await element.SendKeysAsync(Keys.ArrowLeft);
+        text = (await result.GetTextAsync()).Trim();
         Assert.That(text, Does.Contain("down: 37"));
         Assert.That(text, Does.Contain("up: 37"));
 
-        element.SendKeys(Keys.ArrowRight);
-        text = result.Text.Trim();
+        await element.SendKeysAsync(Keys.ArrowRight);
+        text = (await result.GetTextAsync()).Trim();
         Assert.That(text, Does.Contain("down: 39"));
         Assert.That(text, Does.Contain("up: 39"));
 
         // And leave no rubbish/printable keys in the "keyReporter"
-        Assert.That(element.GetAttribute("value"), Is.Empty);
+        Assert.That(await element.GetAttributeAsync("value"), Is.Empty);
     }
 
     [Test]
-    public void NumericNonShiftKeys()
+    public async Task NumericNonShiftKeys()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
         string numericLineCharsNonShifted = "`1234567890-=[]\\;,.'/42";
-        element.SendKeys(numericLineCharsNonShifted);
+        await element.SendKeysAsync(numericLineCharsNonShifted);
 
-        Assert.That(element.GetAttribute("value"), Is.EqualTo(numericLineCharsNonShifted));
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo(numericLineCharsNonShifted));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/646")]
-    public void NumericShiftKeys()
+    public async Task NumericShiftKeys()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
         string numericShiftsEtc = "~!@#$%^&*()_+{}:\"<>?|END~";
-        element.SendKeys(numericShiftsEtc);
+        await element.SendKeysAsync(numericShiftsEtc);
 
-        Assert.That(element.GetAttribute("value"), Is.EqualTo(numericShiftsEtc));
-        string text = result.Text.Trim();
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo(numericShiftsEtc));
+        string text = (await result.GetTextAsync()).Trim();
         Assert.That(text, Does.Contain(" up: 16"));
     }
 
     [Test]
-    public void LowerCaseAlphaKeys()
+    public async Task LowerCaseAlphaKeys()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
         String lowerAlphas = "abcdefghijklmnopqrstuvwxyz";
-        element.SendKeys(lowerAlphas);
+        await element.SendKeysAsync(lowerAlphas);
 
-        Assert.That(element.GetAttribute("value"), Is.EqualTo(lowerAlphas));
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo(lowerAlphas));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/646")]
-    public void UppercaseAlphaKeys()
+    public async Task UppercaseAlphaKeys()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
         String upperAlphas = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        element.SendKeys(upperAlphas);
+        await element.SendKeysAsync(upperAlphas);
 
-        Assert.That(element.GetAttribute("value"), Is.EqualTo(upperAlphas));
-        string text = result.Text.Trim();
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo(upperAlphas));
+        string text = (await result.GetTextAsync()).Trim();
         Assert.That(text, Does.Contain(" up: 16"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/646")]
-    public void AllPrintableKeys()
+    public async Task AllPrintableKeys()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
         String allPrintable =
             "!\"#$%&'()*+,-./0123456789:;<=>?@ ABCDEFGHIJKLMNO" +
             "PQRSTUVWXYZ [\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
-        element.SendKeys(allPrintable);
+        await element.SendKeysAsync(allPrintable);
 
-        Assert.That(element.GetAttribute("value"), Is.EqualTo(allPrintable));
-        string text = result.Text.Trim();
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo(allPrintable));
+        string text = (await result.GetTextAsync()).Trim();
         Assert.That(text, Does.Contain(" up: 16"));
     }
 
     [Test]
-    public void ArrowKeysAndPageUpAndDown()
+    public async Task ArrowKeysAndPageUpAndDown()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
-        element.SendKeys("a" + Keys.Left + "b" + Keys.Right +
+        await element.SendKeysAsync("a" + Keys.Left + "b" + Keys.Right +
                          Keys.Up + Keys.Down + Keys.PageUp + Keys.PageDown + "1");
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("ba1"));
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("ba1"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2015")]
-    public void HomeAndEndAndPageUpAndPageDownKeys()
+    public async Task HomeAndEndAndPageUpAndPageDownKeys()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
-        element.SendKeys("abc" + HomeKey() + "0" + Keys.Left + Keys.Right +
+        await element.SendKeysAsync("abc" + HomeKey() + "0" + Keys.Left + Keys.Right +
                          Keys.PageUp + Keys.PageDown + EndKey() + "1" + HomeKey() +
                          "0" + Keys.PageUp + EndKey() + "111" + HomeKey() + "00");
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("0000abc1111"));
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("0000abc1111"));
     }
 
     [Test]
-    public void DeleteAndBackspaceKeys()
+    public async Task DeleteAndBackspaceKeys()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
-        element.SendKeys("abcdefghi");
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("abcdefghi"));
+        await element.SendKeysAsync("abcdefghi");
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("abcdefghi"));
 
-        element.SendKeys(Keys.Left + Keys.Left + Keys.Delete);
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("abcdefgi"));
+        await element.SendKeysAsync(Keys.Left + Keys.Left + Keys.Delete);
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("abcdefgi"));
 
-        element.SendKeys(Keys.Left + Keys.Left + Keys.Backspace);
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("abcdfgi"));
+        await element.SendKeysAsync(Keys.Left + Keys.Left + Keys.Backspace);
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("abcdfgi"));
     }
 
     [Test]
-    public void SpecialSpaceKeys()
+    public async Task SpecialSpaceKeys()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
-        element.SendKeys("abcd" + Keys.Space + "fgh" + Keys.Space + "ij");
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("abcd fgh ij"));
+        await element.SendKeysAsync("abcd" + Keys.Space + "fgh" + Keys.Space + "ij");
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("abcd fgh ij"));
     }
 
     [Test]
-    public void NumberpadKeys()
+    public async Task NumberpadKeys()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
-        element.SendKeys("abcd" + Keys.Multiply + Keys.Subtract + Keys.Add +
+        await element.SendKeysAsync("abcd" + Keys.Multiply + Keys.Subtract + Keys.Add +
                          Keys.Decimal + Keys.Separator + Keys.NumberPad0 + Keys.NumberPad9 +
                          Keys.Add + Keys.Semicolon + Keys.Equal + Keys.Divide +
                          Keys.NumberPad3 + "abcd");
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("abcd*-+.,09+;=/3abcd"));
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("abcd*-+.,09+;=/3abcd"));
     }
 
     [Test]
-    public void FunctionKeys()
+    public async Task FunctionKeys()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
-        element.SendKeys("FUNCTION" + Keys.F8 + "-KEYS" + Keys.F8);
-        element.SendKeys("" + Keys.F8 + "-TOO" + Keys.F8);
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("FUNCTION-KEYS-TOO"));
+        await element.SendKeysAsync("FUNCTION" + Keys.F8 + "-KEYS" + Keys.F8);
+        await element.SendKeysAsync("" + Keys.F8 + "-TOO" + Keys.F8);
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("FUNCTION-KEYS-TOO"));
     }
 
     [Test]
-    public void ShiftSelectionDeletes()
+    public async Task ShiftSelectionDeletes()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
-        element.SendKeys("abcd efgh");
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("abcd efgh"));
+        await element.SendKeysAsync("abcd efgh");
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("abcd efgh"));
 
         //Could be chord problem
-        element.SendKeys(Keys.Shift + Keys.Left + Keys.Left + Keys.Left);
-        element.SendKeys(Keys.Delete);
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("abcd e"));
+        await element.SendKeysAsync(Keys.Shift + Keys.Left + Keys.Left + Keys.Left);
+        await element.SendKeysAsync(Keys.Delete);
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("abcd e"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/646")]
-    public void ChordControlHomeShiftEndDelete()
+    public async Task ChordControlHomeShiftEndDelete()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
-        element.SendKeys("!\"#$%&'()*+,-./0123456789:;<=>?@ ABCDEFG");
+        await element.SendKeysAsync("!\"#$%&'()*+,-./0123456789:;<=>?@ ABCDEFG");
 
-        element.SendKeys(HomeKey());
-        element.SendKeys("" + Keys.Shift + EndKey() + Keys.Delete);
+        await element.SendKeysAsync(HomeKey());
+        await element.SendKeysAsync("" + Keys.Shift + EndKey() + Keys.Delete);
 
-        Assert.That(element.GetAttribute("value"), Is.Empty);
-        string text = result.Text.Trim();
+        Assert.That(await element.GetAttributeAsync("value"), Is.Empty);
+        string text = (await result.GetTextAsync()).Trim();
         Assert.That(text, Does.Contain(" up: 16"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2015")]
-    public void ChordReverseShiftHomeSelectionDeletes()
+    public async Task ChordReverseShiftHomeSelectionDeletes()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
-        element.SendKeys("done" + HomeKey());
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("done"));
+        await element.SendKeysAsync("done" + HomeKey());
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("done"));
 
         //Sending chords
-        element.SendKeys("" + Keys.Shift + "ALL " + HomeKey());
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("ALL done"));
+        await element.SendKeysAsync("" + Keys.Shift + "ALL " + HomeKey());
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("ALL done"));
 
-        element.SendKeys(Keys.Delete);
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("done"), "done");
+        await element.SendKeysAsync(Keys.Delete);
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("done"), "done");
 
-        element.SendKeys("" + EndKey() + Keys.Shift + HomeKey());
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("done"));
+        await element.SendKeysAsync("" + EndKey() + Keys.Shift + HomeKey());
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("done"));
         // Note: trailing SHIFT up here
-        string text = result.Text.Trim();
+        string text = (await result.GetTextAsync()).Trim();
 
-        element.SendKeys("" + Keys.Delete);
-        Assert.That(element.GetAttribute("value"), Is.Empty);
+        await element.SendKeysAsync("" + Keys.Delete);
+        Assert.That(await element.GetAttributeAsync("value"), Is.Empty);
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2015")]
-    public void ChordControlCutAndPaste()
+    public async Task ChordControlCutAndPaste()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
         String paste = "!\"#$%&'()*+,-./0123456789:;<=>?@ ABCDEFG";
-        element.SendKeys(paste);
-        Assert.That(element.GetAttribute("value"), Is.EqualTo(paste));
+        await element.SendKeysAsync(paste);
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo(paste));
 
         //Chords
-        element.SendKeys("" + HomeKey() + Keys.Shift + EndKey());
+        await element.SendKeysAsync("" + HomeKey() + Keys.Shift + EndKey());
 
-        element.SendKeys(PrimaryModifier() + "x");
-        Assert.That(element.GetAttribute("value"), Is.Empty);
+        await element.SendKeysAsync(PrimaryModifier() + "x");
+        Assert.That(await element.GetAttributeAsync("value"), Is.Empty);
 
-        element.SendKeys(PrimaryModifier() + "v");
-        Assert.That(element.GetAttribute("value"), Is.EqualTo(paste));
+        await element.SendKeysAsync(PrimaryModifier() + "v");
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo(paste));
 
-        element.SendKeys("" + Keys.Left + Keys.Left + Keys.Left +
+        await element.SendKeysAsync("" + Keys.Left + Keys.Left + Keys.Left +
                          Keys.Shift + EndKey());
-        element.SendKeys(PrimaryModifier() + "x" + "v");
-        Assert.That(element.GetAttribute("value"), Is.EqualTo(paste));
+        await element.SendKeysAsync(PrimaryModifier() + "x" + "v");
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo(paste));
 
-        element.SendKeys(HomeKey());
-        element.SendKeys(PrimaryModifier() + "v");
-        element.SendKeys(PrimaryModifier() + "v" + "v");
-        element.SendKeys(PrimaryModifier() + "v" + "v" + "v");
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("EFGEFGEFGEFGEFGEFG" + paste));
+        await element.SendKeysAsync(HomeKey());
+        await element.SendKeysAsync(PrimaryModifier() + "v");
+        await element.SendKeysAsync(PrimaryModifier() + "v" + "v");
+        await element.SendKeysAsync(PrimaryModifier() + "v" + "v" + "v");
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("EFGEFGEFGEFGEFGEFG" + paste));
 
-        element.SendKeys("" + EndKey() + Keys.Shift + HomeKey() +
+        await element.SendKeysAsync("" + EndKey() + Keys.Shift + HomeKey() +
                          Keys.Null + Keys.Delete);
-        Assert.That(element.GetAttribute("value"), Is.Empty);
+        Assert.That(await element.GetAttributeAsync("value"), Is.Empty);
     }
 
     [Test]
-    public void ShouldTypeIntoInputElementsThatHaveNoTypeAttribute()
+    public async Task ShouldTypeIntoInputElementsThatHaveNoTypeAttribute()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        IWebElement element = Driver.FindElement(By.Id("no-type"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("no-type"));
 
-        element.SendKeys("Should Say Cheese");
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("Should Say Cheese"));
+        await element.SendKeysAsync("Should Say Cheese");
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("Should Say Cheese"));
     }
 
     [Test]
-    public void ShouldNotTypeIntoElementsThatPreventKeyDownEvents()
+    public async Task ShouldNotTypeIntoElementsThatPreventKeyDownEvents()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement silent = Driver.FindElement(By.Name("suppress"));
+        IWebElement silent = await Driver.FindElementAsync(By.Name("suppress"));
 
-        silent.SendKeys("s");
-        Assert.That(silent.GetAttribute("value"), Is.Empty);
+        await silent.SendKeysAsync("s");
+        Assert.That(await silent.GetAttributeAsync("value"), Is.Empty);
     }
 
     [Test]
-    public void GenerateKeyPressEventEvenWhenElementPreventsDefault()
+    public async Task GenerateKeyPressEventEvenWhenElementPreventsDefault()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement silent = Driver.FindElement(By.Name("suppress"));
-        IWebElement result = Driver.FindElement(By.Id("result"));
+        IWebElement silent = await Driver.FindElementAsync(By.Name("suppress"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
 
-        silent.SendKeys("s");
-        string text = result.Text;
+        await silent.SendKeysAsync("s");
+        string text = await result.GetTextAsync();
     }
 
     [Test]
-    public void ShouldBeAbleToTypeOnAnEmailInputField()
+    public async Task ShouldBeAbleToTypeOnAnEmailInputField()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement email = Driver.FindElement(By.Id("email"));
-        email.SendKeys("foobar");
-        Assert.That(email.GetAttribute("value"), Is.EqualTo("foobar"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement email = await Driver.FindElementAsync(By.Id("email"));
+        await email.SendKeysAsync("foobar");
+        Assert.That(await email.GetAttributeAsync("value"), Is.EqualTo("foobar"));
     }
 
     [Test]
-    public void ShouldBeAbleToTypeOnANumberInputField()
+    public async Task ShouldBeAbleToTypeOnANumberInputField()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement numberElement = Driver.FindElement(By.Id("age"));
-        numberElement.SendKeys("33");
-        Assert.That(numberElement.GetAttribute("value"), Is.EqualTo("33"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement numberElement = await Driver.FindElementAsync(By.Id("age"));
+        await numberElement.SendKeysAsync("33");
+        Assert.That(await numberElement.GetAttributeAsync("value"), Is.EqualTo("33"));
     }
 
     [Test]
-    public void ShouldThrowIllegalArgumentException()
+    public async Task ShouldThrowIllegalArgumentException()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement email = Driver.FindElement(By.Id("age"));
-        Assert.That(() => email.SendKeys(null), Throws.InstanceOf<ArgumentNullException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement email = await Driver.FindElementAsync(By.Id("age"));
+        Assert.That(async () => await email.SendKeysAsync(null), Throws.InstanceOf<ArgumentNullException>());
     }
 
     [Test]
-    public void CanSafelyTypeOnElementThatIsRemovedFromTheDomOnKeyPress()
+    public async Task CanSafelyTypeOnElementThatIsRemovedFromTheDomOnKeyPress()
     {
-        Driver.Url = Urls.WhereIs("key_tests/remove_on_keypress.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("key_tests/remove_on_keypress.html"));
 
-        IWebElement input = Driver.FindElement(By.Id("target"));
-        IWebElement log = Driver.FindElement(By.Id("log"));
+        IWebElement input = await Driver.FindElementAsync(By.Id("target"));
+        IWebElement log = await Driver.FindElementAsync(By.Id("log"));
 
-        Assert.That(log.GetAttribute("value"), Is.EqualTo(""));
+        Assert.That(await log.GetAttributeAsync("value"), Is.EqualTo(""));
 
-        input.SendKeys("b");
+        await input.SendKeysAsync("b");
         string expected = "keydown (target)\nkeyup (target)\nkeyup (body)";
-        Assert.That(GetValueText(log), Is.EqualTo(expected));
+        Assert.That(await GetValueText(log), Is.EqualTo(expected));
 
-        input.SendKeys("a");
+        await input.SendKeysAsync("a");
 
         // Some drivers (IE, Firefox) do not always generate the final keyup event since the element
         // is removed from the DOM in response to the keypress (note, this is a product of how events
         // are generated and does not match actual user behavior).
         expected += "\nkeydown (target)\na pressed; removing";
-        Assert.That(GetValueText(log), Is.EqualTo(expected).Or.EqualTo(expected + "\nkeyup (body)"));
+        Assert.That(await GetValueText(log), Is.EqualTo(expected).Or.EqualTo(expected + "\nkeyup (body)"));
     }
 
     [Test]
-    public void CanClearNumberInputAfterTypingInvalidInput()
+    public async Task CanClearNumberInputAfterTypingInvalidInput()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement input = Driver.FindElement(By.Id("age"));
-        input.SendKeys("e");
-        input.Clear();
-        input.SendKeys("3");
-        Assert.That(input.GetAttribute("value"), Is.EqualTo("3"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement input = await Driver.FindElementAsync(By.Id("age"));
+        await input.SendKeysAsync("e");
+        await input.ClearAsync();
+        await input.SendKeysAsync("3");
+        Assert.That(await input.GetAttributeAsync("value"), Is.EqualTo("3"));
     }
 
     //------------------------------------------------------------------
@@ -652,93 +652,93 @@ public class TypingTests : DriverTestFixture
     //------------------------------------------------------------------
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Browser does not automatically focus body element in frame")]
-    public void TypingIntoAnIFrameWithContentEditableOrDesignModeSet()
+    public async Task TypingIntoAnIFrameWithContentEditableOrDesignModeSet()
     {
-        Driver.Url = Urls.RichTextPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.RichTextPage);
 
-        Driver.SwitchTo().Frame("editFrame");
-        IWebElement element = Driver.SwitchTo().ActiveElement();
-        element.SendKeys("Fishy");
+        await Driver.SwitchTo().FrameAsync("editFrame");
+        IWebElement element = await Driver.SwitchTo().ActiveElementAsync();
+        await element.SendKeysAsync("Fishy");
 
-        Driver.SwitchTo().DefaultContent();
-        IWebElement trusted = Driver.FindElement(By.Id("istrusted"));
-        IWebElement id = Driver.FindElement(By.Id("tagId"));
+        await Driver.SwitchTo().DefaultContentAsync();
+        IWebElement trusted = await Driver.FindElementAsync(By.Id("istrusted"));
+        IWebElement id = await Driver.FindElementAsync(By.Id("tagId"));
 
-        Assert.That(trusted.Text, Is.EqualTo("[true]").Or.EqualTo("[n/a]").Or.EqualTo("[]"));
-        Assert.That(id.Text, Is.EqualTo("[frameHtml]").Or.EqualTo("[theBody]"));
+        Assert.That(await trusted.GetTextAsync(), Is.EqualTo("[true]").Or.EqualTo("[n/a]").Or.EqualTo("[]"));
+        Assert.That(await id.GetTextAsync(), Is.EqualTo("[frameHtml]").Or.EqualTo("[theBody]"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Browser does not automatically focus body element in frame")]
-    public void NonPrintableCharactersShouldWorkWithContentEditableOrDesignModeSet()
+    public async Task NonPrintableCharactersShouldWorkWithContentEditableOrDesignModeSet()
     {
-        Driver.Url = Urls.RichTextPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.RichTextPage);
 
-        Driver.SwitchTo().Frame("editFrame");
-        IWebElement element = Driver.SwitchTo().ActiveElement();
+        await Driver.SwitchTo().FrameAsync("editFrame");
+        IWebElement element = await Driver.SwitchTo().ActiveElementAsync();
 
         //Chords
-        element.SendKeys("Dishy" + Keys.Backspace + Keys.Left + Keys.Left);
-        element.SendKeys(Keys.Left + Keys.Left + "F" + Keys.Delete + EndKey() + "ee!");
+        await element.SendKeysAsync("Dishy" + Keys.Backspace + Keys.Left + Keys.Left);
+        await element.SendKeysAsync(Keys.Left + Keys.Left + "F" + Keys.Delete + EndKey() + "ee!");
 
-        Assert.That(element.Text, Is.EqualTo("Fishee!"));
+        Assert.That(await element.GetTextAsync(), Is.EqualTo("Fishee!"));
     }
 
     [Test]
-    public void ShouldBeAbleToTypeIntoEmptyContentEditableElement()
+    public async Task ShouldBeAbleToTypeIntoEmptyContentEditableElement()
     {
-        Driver.Url = Urls.ReadOnlyPage;
-        IWebElement editable = Driver.FindElement(By.Id("content-editable"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ReadOnlyPage);
+        IWebElement editable = await Driver.FindElementAsync(By.Id("content-editable"));
 
-        editable.Clear();
-        editable.SendKeys("cheese"); // requires focus on OS X
+        await editable.ClearAsync();
+        await editable.SendKeysAsync("cheese"); // requires focus on OS X
 
-        Assert.That(editable.Text, Is.EqualTo("cheese"));
+        Assert.That(await editable.GetTextAsync(), Is.EqualTo("cheese"));
     }
 
     [Test]
     // [IgnoreBrowser(Browser.Chrome, "Driver prepends text in contentEditable")]
     // [IgnoreBrowser(Browser.Edge, "Driver prepends text in contentEditable")]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2015")]
-    public void ShouldBeAbleToTypeIntoContentEditableElementWithExistingValue()
+    public async Task ShouldBeAbleToTypeIntoContentEditableElementWithExistingValue()
     {
-        Driver.Url = Urls.ReadOnlyPage;
-        IWebElement editable = Driver.FindElement(By.Id("content-editable"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ReadOnlyPage);
+        IWebElement editable = await Driver.FindElementAsync(By.Id("content-editable"));
 
-        string initialText = editable.Text;
-        editable.SendKeys(", edited");
+        string initialText = await editable.GetTextAsync();
+        await editable.SendKeysAsync(", edited");
 
-        Assert.That(editable.Text, Is.EqualTo(initialText + ", edited"));
+        Assert.That(await editable.GetTextAsync(), Is.EqualTo(initialText + ", edited"));
     }
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.Chrome, "Typing into rich text editors broken since 149")]
     [IgnoreBrowser(Browser.Edge, "Typing into rich text editors broken since 149")]
-    public void ShouldBeAbleToTypeIntoTinyMCE()
+    public async Task ShouldBeAbleToTypeIntoTinyMCE()
     {
-        Driver.Url = Urls.WhereIs("tinymce.html");
-        Driver.SwitchTo().Frame("mce_0_ifr");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("tinymce.html"));
+        await Driver.SwitchTo().FrameAsync("mce_0_ifr");
 
-        IWebElement editable = Driver.FindElement(By.Id("tinymce"));
+        IWebElement editable = await Driver.FindElementAsync(By.Id("tinymce"));
 
-        editable.Clear();
-        editable.SendKeys("cheese"); // requires focus on OS X
+        await editable.ClearAsync();
+        await editable.SendKeysAsync("cheese"); // requires focus on OS X
 
-        Assert.That(editable.Text, Is.EqualTo("cheese"));
+        Assert.That(await editable.GetTextAsync(), Is.EqualTo("cheese"));
     }
 
-    private string GetValueText(IWebElement el)
+    private async Task<string> GetValueText(IWebElement el)
     {
         // Standardize on \n and strip any trailing whitespace.
-        return el.GetAttribute("value").Replace("\r\n", "\n").Trim();
+        return (await el.GetAttributeAsync("value")).Replace("\r\n", "\n").Trim();
     }
 
-    private void CheckRecordedKeySequence(IWebElement element, int expectedKeyCode)
+    private async Task CheckRecordedKeySequence(IWebElement element, int expectedKeyCode)
     {
         string withKeyPress = string.Format("down: {0} press: {0} up: {0}", expectedKeyCode);
         string withoutKeyPress = string.Format("down: {0} up: {0}", expectedKeyCode);
-        Assert.That(element.Text.Trim(), Is.AnyOf(withKeyPress, withoutKeyPress));
+        Assert.That((await element.GetTextAsync()).Trim(), Is.AnyOf(withKeyPress, withoutKeyPress));
     }
 
     private string PrimaryModifier()

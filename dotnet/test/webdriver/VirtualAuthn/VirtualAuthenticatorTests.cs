@@ -32,7 +32,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     private string base64EncodedPK;
 
     [SetUp]
-    public void Setup()
+    public async Task Setup()
     {
         //A pkcs#8 encoded encrypted RSA private key as a base64 string.
         string base64EncodedRSAPK =
@@ -62,39 +62,39 @@ public class VirtualAuthenticatorTests : DriverTestFixture
         webDriver = (WebDriver)Driver;
 
         // Maximize window to ensure focus
-        webDriver.Manage().Window.Maximize();
-        webDriver.Url = Urls.WhereIs("virtual-authenticator.html");
+        await webDriver.Manage().Window.MaximizeAsync();
+        await webDriver.Navigate().GoToUrlAsync(Urls.WhereIs("virtual-authenticator.html"));
     }
 
     [TearDown]
-    public void Teardown()
+    public async Task Teardown()
     {
         if (webDriver.AuthenticatorId is not null &&
             webDriver.SessionId is not null)
         {
-            webDriver.RemoveVirtualAuthenticator(webDriver.AuthenticatorId);
+            await webDriver.RemoveVirtualAuthenticatorAsync(webDriver.AuthenticatorId);
         }
     }
 
-    private void CreateRKEnabledU2FAuthenticator()
+    private async Task CreateRKEnabledU2FAuthenticator()
     {
         VirtualAuthenticatorOptions options = new VirtualAuthenticatorOptions()
           .SetProtocol(Protocol.U2F)
           .SetHasResidentKey(true);
 
-        webDriver.AddVirtualAuthenticator(options);
+        await webDriver.AddVirtualAuthenticatorAsync(options);
     }
 
-    private void CreateRKDisabledU2FAuthenticator()
+    private async Task CreateRKDisabledU2FAuthenticator()
     {
         VirtualAuthenticatorOptions options = new VirtualAuthenticatorOptions()
           .SetProtocol(Protocol.U2F)
           .SetHasResidentKey(false);
 
-        webDriver.AddVirtualAuthenticator(options);
+        await webDriver.AddVirtualAuthenticatorAsync(options);
     }
 
-    private void CreateRKEnabledCTAP2Authenticator()
+    private async Task CreateRKEnabledCTAP2Authenticator()
     {
         VirtualAuthenticatorOptions options = new VirtualAuthenticatorOptions()
           .SetProtocol(Protocol.CTAP2)
@@ -102,10 +102,10 @@ public class VirtualAuthenticatorTests : DriverTestFixture
           .SetHasUserVerification(true)
           .SetIsUserVerified(true);
 
-        webDriver.AddVirtualAuthenticator(options);
+        await webDriver.AddVirtualAuthenticatorAsync(options);
     }
 
-    private void CreateRKDisabledCTAP2Authenticator()
+    private async Task CreateRKDisabledCTAP2Authenticator()
     {
         VirtualAuthenticatorOptions options = new VirtualAuthenticatorOptions()
           .SetProtocol(Protocol.CTAP2)
@@ -113,7 +113,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
           .SetHasUserVerification(true)
           .SetIsUserVerified(true);
 
-        webDriver.AddVirtualAuthenticator(options);
+        await webDriver.AddVirtualAuthenticatorAsync(options);
     }
 
     private List<long> ExtractRawIdFrom(object response)
@@ -136,9 +136,9 @@ public class VirtualAuthenticatorTests : DriverTestFixture
         return (string)credentialJson["id"];
     }
 
-    private object GetAssertionFor(object credentialId)
+    private async Task<object> GetAssertionFor(object credentialId)
     {
-        return jsDriver.ExecuteAsyncScript(
+        return await jsDriver.ExecuteAsyncScriptAsync(
           "getCredential([{"
           + "  \"type\": \"public-key\","
           + "  \"id\": Int8Array.from(arguments[0]),"
@@ -161,16 +161,16 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
-    public void ShouldCreateAuthenticator()
+    public async Task ShouldCreateAuthenticator()
     {
         // Register a credential on the Virtual Authenticator.
-        CreateRKDisabledU2FAuthenticator();
-        object response = jsDriver.ExecuteAsyncScript(
+        await CreateRKDisabledU2FAuthenticator();
+        object response = await jsDriver.ExecuteAsyncScriptAsync(
           "registerCredential().then(arguments[arguments.length - 1]);");
 
         Assert.That((Dictionary<string, object>)response, Does.ContainKey("status").WithValue("OK"));
 
-        object assertionResponse = GetAssertionFor(ExtractRawIdFrom(response));
+        object assertionResponse = await GetAssertionFor(ExtractRawIdFrom(response));
 
         // Attempt to use the credential to get an assertion.
         Assert.That((Dictionary<string, object>)assertionResponse, Does.ContainKey("status").WithValue("OK"));
@@ -181,13 +181,13 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
-    public void ShouldRemoveAuthenticator()
+    public async Task ShouldRemoveAuthenticator()
     {
         VirtualAuthenticatorOptions options = new VirtualAuthenticatorOptions();
-        string authenticatorId = webDriver.AddVirtualAuthenticator(options);
+        string authenticatorId = await webDriver.AddVirtualAuthenticatorAsync(options);
         Assert.That(webDriver.AuthenticatorId, Is.EqualTo(authenticatorId));
 
-        webDriver.RemoveVirtualAuthenticator(authenticatorId);
+        await webDriver.RemoveVirtualAuthenticatorAsync(authenticatorId);
 
         Assert.That(webDriver.AuthenticatorId, Is.Null);
     }
@@ -197,17 +197,17 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
-    public void ShouldSupportMultipleVirtualAuthenticatorsAtOnce()
+    public async Task ShouldSupportMultipleVirtualAuthenticatorsAtOnce()
     {
         VirtualAuthenticatorOptions options = new VirtualAuthenticatorOptions();
 
-        string authenticatorId1 = webDriver.AddVirtualAuthenticator(options);
+        string authenticatorId1 = await webDriver.AddVirtualAuthenticatorAsync(options);
         Assert.That(webDriver.AuthenticatorId, Is.EqualTo(authenticatorId1));
 
-        string authenticatorId2 = webDriver.AddVirtualAuthenticator(options);
+        string authenticatorId2 = await webDriver.AddVirtualAuthenticatorAsync(options);
 
-        webDriver.RemoveVirtualAuthenticator(authenticatorId1);
-        webDriver.RemoveVirtualAuthenticator(authenticatorId2);
+        await webDriver.RemoveVirtualAuthenticatorAsync(authenticatorId1);
+        await webDriver.RemoveVirtualAuthenticatorAsync(authenticatorId2);
 
         Assert.That(webDriver.AuthenticatorId, Is.Null);
     }
@@ -217,14 +217,14 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
-    public void ShouldAddNonResidentCredential()
+    public async Task ShouldAddNonResidentCredential()
     {
-        CreateRKDisabledCTAP2Authenticator();
+        await CreateRKDisabledCTAP2Authenticator();
         byte[] credentialId = { 1, 2, 3, 4 };
         Credential credential = Credential.CreateNonResidentCredential(
           credentialId, "localhost", base64EncodedPK, /*signCount=*/0);
 
-        webDriver.AddCredential(credential);
+        await webDriver.AddCredentialAsync(credential);
 
         List<int> id = new List<int>();
         id.Add(1);
@@ -233,7 +233,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
         id.Add(4);
 
         // Attempt to use the credential to generate an assertion.
-        object response = GetAssertionFor(id);
+        object response = await GetAssertionFor(id);
         Assert.That((Dictionary<string, object>)response, Does.ContainKey("status").WithValue("OK"));
     }
 
@@ -242,9 +242,9 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
-    public void ShouldAddNonResidentCredentialWhenAuthenticatorUsesU2FProtocol()
+    public async Task ShouldAddNonResidentCredentialWhenAuthenticatorUsesU2FProtocol()
     {
-        CreateRKDisabledU2FAuthenticator();
+        await CreateRKDisabledU2FAuthenticator();
 
         // A pkcs#8 encoded unencrypted EC256 private key as a base64url string.
         string base64EncodedEC256PK =
@@ -255,7 +255,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
         byte[] credentialId = { 1, 2, 3, 4 };
         Credential credential = Credential.CreateNonResidentCredential(
           credentialId, "localhost", base64EncodedEC256PK, /*signCount=*/0);
-        webDriver.AddCredential(credential);
+        await webDriver.AddCredentialAsync(credential);
 
         List<int> id = new List<int>();
         id.Add(1);
@@ -264,7 +264,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
         id.Add(4);
 
         // Attempt to use the credential to generate an assertion.
-        object response = GetAssertionFor(id);
+        object response = await GetAssertionFor(id);
         Assert.That((Dictionary<string, object>)response, Does.ContainKey("status").WithValue("OK"));
     }
 
@@ -273,21 +273,21 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
-    public void ShouldAddResidentCredential()
+    public async Task ShouldAddResidentCredential()
     {
         // Add a resident credential using the testing API.
-        CreateRKEnabledCTAP2Authenticator();
+        await CreateRKEnabledCTAP2Authenticator();
         byte[] credentialId = { 1, 2, 3, 4 };
         byte[] userHandle = { 1 };
 
         Credential credential = Credential.CreateResidentCredential(
           credentialId, "localhost", base64EncodedPK, userHandle, /*signCount=*/0);
 
-        webDriver.AddCredential(credential);
+        await webDriver.AddCredentialAsync(credential);
 
         // Attempt to use the credential to generate an assertion. Notice we use an
         // empty allowCredentials array.
-        object response = jsDriver.ExecuteAsyncScript(
+        object response = await jsDriver.ExecuteAsyncScriptAsync(
           "getCredential([]).then(arguments[arguments.length - 1]);");
         Assert.That(((Dictionary<string, object>)response)["status"], Is.EqualTo("OK"));
 
@@ -304,10 +304,10 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
-    public void AddResidentCredentialNotSupportedWhenAuthenticatorUsesU2FProtocol()
+    public async Task AddResidentCredentialNotSupportedWhenAuthenticatorUsesU2FProtocol()
     {
         // Add a resident credential using the testing API.
-        CreateRKEnabledU2FAuthenticator();
+        await CreateRKEnabledU2FAuthenticator();
 
         // A pkcs#8 encoded unencrypted EC256 private key as a base64url string.
         string base64EncodedEC256PK =
@@ -320,7 +320,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
         Credential credential = Credential.CreateResidentCredential(
           credentialId, "localhost", base64EncodedEC256PK, userHandle, /*signCount=*/0);
         Assert.That(
-            () => webDriver.AddCredential(credential),
+            async () => await webDriver.AddCredentialAsync(credential),
             Throws.TypeOf<WebDriverArgumentException>().With.Message.Contains("The Authenticator does not support Resident Credentials."));
     }
 
@@ -329,19 +329,19 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
-    public void ShouldGetCredential()
+    public async Task ShouldGetCredential()
     {
-        CreateRKEnabledCTAP2Authenticator();
+        await CreateRKEnabledCTAP2Authenticator();
         // Create an authenticator and add two credentials.
 
         // Register a resident credential.
-        object response1 = jsDriver.ExecuteAsyncScript(
+        object response1 = await jsDriver.ExecuteAsyncScriptAsync(
           "registerCredential({authenticatorSelection: {requireResidentKey: true}})"
           + " .then(arguments[arguments.length - 1]);");
         Assert.That((Dictionary<string, object>)response1, Does.ContainKey("status").WithValue("OK"));
 
         // Register a non resident credential.
-        object response2 = jsDriver.ExecuteAsyncScript(
+        object response2 = await jsDriver.ExecuteAsyncScriptAsync(
           "registerCredential().then(arguments[arguments.length - 1]);");
         Assert.That((Dictionary<string, object>)response2, Does.ContainKey("status").WithValue("OK"));
 
@@ -351,7 +351,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
         Assert.That(credential2Id, Is.Not.EqualTo(credential1Id));
 
         // Retrieve the two credentials.
-        List<Credential> credentials = webDriver.GetCredentials();
+        List<Credential> credentials = await webDriver.GetCredentialsAsync();
         Assert.That(credentials, Has.Exactly(2).Items);
 
         Credential credential1 = null;
@@ -384,12 +384,12 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
-    public void ShouldRemoveCredentialByRawId()
+    public async Task ShouldRemoveCredentialByRawId()
     {
-        CreateRKDisabledU2FAuthenticator();
+        await CreateRKDisabledU2FAuthenticator();
 
         // Register credential.
-        object response = jsDriver.ExecuteAsyncScript(
+        object response = await jsDriver.ExecuteAsyncScriptAsync(
           "registerCredential().then(arguments[arguments.length - 1]);");
 
         Assert.That((Dictionary<string, object>)response, Does.ContainKey("status").WithValue("OK"));
@@ -397,10 +397,10 @@ public class VirtualAuthenticatorTests : DriverTestFixture
         // Remove a credential by its ID as an array of bytes.
         List<long> rawId = ExtractRawIdFrom(response);
         byte[] rawCredentialId = ConvertListIntoArrayOfBytes(rawId);
-        webDriver.RemoveCredential(rawCredentialId);
+        await webDriver.RemoveCredentialAsync(rawCredentialId);
 
         // Trying to get an assertion should fail.
-        object assertionResponse = GetAssertionFor(rawId);
+        object assertionResponse = await GetAssertionFor(rawId);
         string error = (string)((Dictionary<string, object>)assertionResponse)["status"];
 
         Assert.That(error, Does.StartWith("NotAllowedError"));
@@ -411,22 +411,22 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
-    public void ShouldRemoveCredentialByBase64UrlId()
+    public async Task ShouldRemoveCredentialByBase64UrlId()
     {
-        CreateRKDisabledU2FAuthenticator();
+        await CreateRKDisabledU2FAuthenticator();
 
         // Register credential.
-        object response = jsDriver.ExecuteAsyncScript(
+        object response = await jsDriver.ExecuteAsyncScriptAsync(
           "registerCredential().then(arguments[arguments.length - 1]);");
 
         Assert.That((Dictionary<string, object>)response, Does.ContainKey("status").WithValue("OK"));
 
         // Remove a credential by its base64url ID.
         String credentialId = ExtractIdFrom(response);
-        webDriver.RemoveCredential(credentialId);
+        await webDriver.RemoveCredentialAsync(credentialId);
 
         // Trying to get an assertion should fail.
-        object assertionResponse = GetAssertionFor(credentialId);
+        object assertionResponse = await GetAssertionFor(credentialId);
         string error = (string)((Dictionary<string, object>)assertionResponse)["status"];
 
         Assert.That(error, Does.StartWith("NotAllowedError"));
@@ -437,26 +437,26 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
-    public void ShouldRemoveAllCredentials()
+    public async Task ShouldRemoveAllCredentials()
     {
-        CreateRKDisabledU2FAuthenticator();
+        await CreateRKDisabledU2FAuthenticator();
 
         // Register two credentials.
-        object response1 = jsDriver.ExecuteAsyncScript(
+        object response1 = await jsDriver.ExecuteAsyncScriptAsync(
           "registerCredential().then(arguments[arguments.length - 1]);");
         Assert.That((Dictionary<string, object>)response1, Does.ContainKey("status").WithValue("OK"));
         List<long> rawId1 = ExtractRawIdFrom(response1);
 
-        object response2 = jsDriver.ExecuteAsyncScript(
+        object response2 = await jsDriver.ExecuteAsyncScriptAsync(
           "registerCredential().then(arguments[arguments.length - 1]);");
         Assert.That((Dictionary<string, object>)response2, Does.ContainKey("status").WithValue("OK"));
         List<long> rawId2 = ExtractRawIdFrom(response1);
 
         // Remove all credentials.
-        webDriver.RemoveAllCredentials();
+        await webDriver.RemoveAllCredentialsAsync();
 
         // Trying to get an assertion allowing for any of both should fail.
-        object response = jsDriver.ExecuteAsyncScript(
+        object response = await jsDriver.ExecuteAsyncScriptAsync(
           "getCredential([{"
           + "  \"type\": \"public-key\","
           + "  \"id\": Int8Array.from(arguments[0]),"
@@ -476,19 +476,19 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
-    public void TestSetUserVerified()
+    public async Task TestSetUserVerified()
     {
-        CreateRKEnabledCTAP2Authenticator();
+        await CreateRKEnabledCTAP2Authenticator();
 
         // Register a credential requiring UV.
-        Object response = jsDriver.ExecuteAsyncScript(
+        Object response = await jsDriver.ExecuteAsyncScriptAsync(
           "registerCredential({authenticatorSelection: {userVerification: 'required'}})"
           + "  .then(arguments[arguments.length - 1]);");
         Assert.That((Dictionary<string, object>)response, Does.ContainKey("status").WithValue("OK"));
         List<long> rawId = ExtractRawIdFrom(response);
 
         // Getting an assertion requiring user verification should succeed.
-        response = jsDriver.ExecuteAsyncScript(
+        response = await jsDriver.ExecuteAsyncScriptAsync(
           "getCredential([{"
           + "  \"type\": \"public-key\","
           + "  \"id\": Int8Array.from(arguments[0]),"
@@ -497,10 +497,10 @@ public class VirtualAuthenticatorTests : DriverTestFixture
         Assert.That((Dictionary<string, object>)response, Does.ContainKey("status").WithValue("OK"));
 
         // Disable user verification.
-        webDriver.SetUserVerified(false);
+        await webDriver.SetUserVerifiedAsync(false);
 
         // Getting an assertion requiring user verification should fail.
-        response = jsDriver.ExecuteAsyncScript(
+        response = await jsDriver.ExecuteAsyncScriptAsync(
           "getCredential([{"
           + "  \"type\": \"public-key\","
           + "  \"id\": Int8Array.from(arguments[0]),"
@@ -520,27 +520,27 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     public void ShouldThrowOnInvalidArguments()
     {
         Assert.That(
-            () => webDriver.AddVirtualAuthenticator(null),
+            async () => await webDriver.AddVirtualAuthenticatorAsync(null),
             Throws.ArgumentNullException);
 
         Assert.That(
-            () => webDriver.RemoveVirtualAuthenticator(null),
+            async () => await webDriver.RemoveVirtualAuthenticatorAsync(null),
             Throws.ArgumentNullException);
 
         Assert.That(
-            () => webDriver.AddCredential(null),
+            async () => await webDriver.AddCredentialAsync(null),
             Throws.ArgumentNullException);
 
         Assert.That(
-           () => webDriver.RemoveCredential((byte[])null),
+           async () => await webDriver.RemoveCredentialAsync((byte[])null),
            Throws.ArgumentNullException);
 
         Assert.That(
-            () => webDriver.RemoveCredential((string)null),
+            async () => await webDriver.RemoveCredentialAsync((string)null),
             Throws.ArgumentNullException);
 
         Assert.That(
-           () => webDriver.RemoveVirtualAuthenticator("non-existent"),
+           async () => await webDriver.RemoveVirtualAuthenticatorAsync("non-existent"),
            Throws.TypeOf<WebDriverArgumentException>());
     }
 }

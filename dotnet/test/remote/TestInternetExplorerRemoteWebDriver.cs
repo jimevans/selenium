@@ -17,18 +17,20 @@
 // under the License.
 // </copyright>
 
+using System.Threading.Tasks;
 using OpenQA.Selenium.IE;
 using OpenQA.Selenium.Testing.NUnit.Environment;
 
 namespace OpenQA.Selenium.Remote;
 
 // This is a simple wrapper class to create a RemoteWebDriver that
-// has no parameters in the constructor.
-public class TestInternetExplorerRemoteWebDriver : RemoteWebDriver
+// needs no parameters.
+public static class TestInternetExplorerRemoteWebDriver
 {
-    public TestInternetExplorerRemoteWebDriver()
-        : base(RemoteSeleniumServer.ServerUri, new InternetExplorerOptions())
+    public static async Task<RemoteWebDriver> CreateAsync()
     {
-        this.FileDetector = new LocalFileDetector();
+        RemoteWebDriver driver = await RemoteWebDriver.CreateAsync(RemoteSeleniumServer.ServerUri, new InternetExplorerOptions());
+        driver.FileDetector = new LocalFileDetector();
+        return driver;
     }
 }

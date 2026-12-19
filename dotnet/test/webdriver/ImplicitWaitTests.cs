@@ -25,77 +25,77 @@ namespace OpenQA.Selenium.Tests;
 public class ImplicitWaitTests : DriverTestFixture
 {
     [TearDown]
-    public void ResetImplicitWaitTimeout()
+    public async Task ResetImplicitWaitTimeout()
     {
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(0);
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromMilliseconds(0));
     }
 
     [Test]
-    public void ShouldImplicitlyWaitForASingleElement()
+    public async Task ShouldImplicitlyWaitForASingleElement()
     {
-        Driver.Url = Urls.DynamicPage;
-        IWebElement add = Driver.FindElement(By.Id("adder"));
+        await Driver.Navigate().GoToUrlAsync(Urls.DynamicPage);
+        IWebElement add = await Driver.FindElementAsync(By.Id("adder"));
 
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(3000);
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromMilliseconds(3000));
 
-        add.Click();
-        Driver.FindElement(By.Id("box0"));  // All is well if this doesn't throw.
+        await add.ClickAsync();
+        await Driver.FindElementAsync(By.Id("box0"));  // All is well if this doesn't throw.
     }
 
     [Test]
-    public void ShouldStillFailToFindAnElementWhenImplicitWaitsAreEnabled()
+    public async Task ShouldStillFailToFindAnElementWhenImplicitWaitsAreEnabled()
     {
-        Driver.Url = Urls.DynamicPage;
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(500);
-        Assert.That(() => Driver.FindElement(By.Id("box0")), Throws.InstanceOf<NoSuchElementException>());
-    }
-
-    [Test]
-    [NeedsFreshDriver]
-    public void ShouldReturnAfterFirstAttemptToFindOneAfterDisablingImplicitWaits()
-    {
-        Driver.Url = Urls.DynamicPage;
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(3000);
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(0);
-        Assert.That(() => Driver.FindElement(By.Id("box0")), Throws.InstanceOf<NoSuchElementException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.DynamicPage);
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromMilliseconds(500));
+        Assert.That(async () => await Driver.FindElementAsync(By.Id("box0")), Throws.InstanceOf<NoSuchElementException>());
     }
 
     [Test]
     [NeedsFreshDriver]
-    public void ShouldImplicitlyWaitUntilAtLeastOneElementIsFoundWhenSearchingForMany()
+    public async Task ShouldReturnAfterFirstAttemptToFindOneAfterDisablingImplicitWaits()
     {
-        Driver.Url = Urls.DynamicPage;
-        IWebElement add = Driver.FindElement(By.Id("adder"));
+        await Driver.Navigate().GoToUrlAsync(Urls.DynamicPage);
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromMilliseconds(3000));
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromMilliseconds(0));
+        Assert.That(async () => await Driver.FindElementAsync(By.Id("box0")), Throws.InstanceOf<NoSuchElementException>());
+    }
 
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(2000);
-        add.Click();
-        add.Click();
+    [Test]
+    [NeedsFreshDriver]
+    public async Task ShouldImplicitlyWaitUntilAtLeastOneElementIsFoundWhenSearchingForMany()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.DynamicPage);
+        IWebElement add = await Driver.FindElementAsync(By.Id("adder"));
 
-        ReadOnlyCollection<IWebElement> elements = Driver.FindElements(By.ClassName("redbox"));
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromMilliseconds(2000));
+        await add.ClickAsync();
+        await add.ClickAsync();
+
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(By.ClassName("redbox"));
         Assert.That(elements, Has.Count.GreaterThanOrEqualTo(1));
     }
 
     [Test]
     [NeedsFreshDriver]
-    public void ShouldStillFailToFindElementsWhenImplicitWaitsAreEnabled()
+    public async Task ShouldStillFailToFindElementsWhenImplicitWaitsAreEnabled()
     {
-        Driver.Url = Urls.DynamicPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.DynamicPage);
 
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(500);
-        ReadOnlyCollection<IWebElement> elements = Driver.FindElements(By.ClassName("redbox"));
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromMilliseconds(500));
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(By.ClassName("redbox"));
         Assert.That(elements, Is.Empty);
     }
 
     [Test]
     [NeedsFreshDriver]
-    public void ShouldReturnAfterFirstAttemptToFindManyAfterDisablingImplicitWaits()
+    public async Task ShouldReturnAfterFirstAttemptToFindManyAfterDisablingImplicitWaits()
     {
-        Driver.Url = Urls.DynamicPage;
-        IWebElement add = Driver.FindElement(By.Id("adder"));
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(1100);
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(0);
-        add.Click();
-        ReadOnlyCollection<IWebElement> elements = Driver.FindElements(By.ClassName("redbox"));
+        await Driver.Navigate().GoToUrlAsync(Urls.DynamicPage);
+        IWebElement add = await Driver.FindElementAsync(By.Id("adder"));
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromMilliseconds(1100));
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromMilliseconds(0));
+        await add.ClickAsync();
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(By.ClassName("redbox"));
         Assert.That(elements, Is.Empty);
     }
 
@@ -103,20 +103,20 @@ public class ImplicitWaitTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "Driver does not implement waiting for element visible for interaction")]
     [IgnoreBrowser(Browser.Firefox, "Driver does not implement waiting for element visible for interaction")]
     [IgnoreBrowser(Browser.Safari, "Driver does not implement waiting for element visible for interaction")]
-    public void ShouldImplicitlyWaitForAnElementToBeVisibleBeforeInteracting()
+    public async Task ShouldImplicitlyWaitForAnElementToBeVisibleBeforeInteracting()
     {
-        Driver.Url = Urls.DynamicPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.DynamicPage);
 
-        IWebElement reveal = Driver.FindElement(By.Id("reveal"));
-        IWebElement revealed = Driver.FindElement(By.Id("revealed"));
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(5000);
+        IWebElement reveal = await Driver.FindElementAsync(By.Id("reveal"));
+        IWebElement revealed = await Driver.FindElementAsync(By.Id("revealed"));
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromMilliseconds(5000));
 
-        Assert.That(revealed.Displayed, Is.False, "revealed should not be visible");
-        reveal.Click();
+        Assert.That(await revealed.IsDisplayedAsync(), Is.False, "revealed should not be visible");
+        await reveal.ClickAsync();
 
         try
         {
-            revealed.SendKeys("hello world");
+            await revealed.SendKeysAsync("hello world");
             // This is what we want
         }
         catch (ElementNotInteractableException)
@@ -127,26 +127,26 @@ public class ImplicitWaitTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
-    public void ShouldRetainImplicitlyWaitFromTheReturnedWebDriverOfWindowSwitchTo()
+    public async Task ShouldRetainImplicitlyWaitFromTheReturnedWebDriverOfWindowSwitchTo()
     {
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(1);
-        Driver.Url = Urls.XhtmlTestPage;
-        Driver.FindElement(By.Name("windowOne")).Click();
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromSeconds(1));
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await (await Driver.FindElementAsync(By.Name("windowOne"))).ClickAsync();
 
-        string originalHandle = Driver.CurrentWindowHandle;
-        WaitFor(() => Driver.WindowHandles.Count == 2, "Window handle count was not 2");
-        List<string> handles = new List<string>(Driver.WindowHandles);
+        string originalHandle = await Driver.GetCurrentWindowHandleAsync();
+        await WaitForAsync(async () => (await Driver.GetWindowHandlesAsync()).Count == 2, "Window handle count was not 2");
+        List<string> handles = new List<string>(await Driver.GetWindowHandlesAsync());
         handles.Remove(originalHandle);
 
-        IWebDriver newWindow = Driver.SwitchTo().Window(handles[0]);
+        IWebDriver newWindow = await Driver.SwitchTo().WindowAsync(handles[0]);
 
         DateTime start = DateTime.Now;
-        newWindow.FindElements(By.Id("this-crazy-thing-does-not-exist"));
+        await newWindow.FindElementsAsync(By.Id("this-crazy-thing-does-not-exist"));
         DateTime end = DateTime.Now;
         TimeSpan time = end - start;
 
-        Driver.Close();
-        Driver.SwitchTo().Window(originalHandle);
+        await Driver.CloseAsync();
+        await Driver.SwitchTo().WindowAsync(originalHandle);
         Assert.That(time.TotalMilliseconds, Is.GreaterThanOrEqualTo(1000));
     }
 }

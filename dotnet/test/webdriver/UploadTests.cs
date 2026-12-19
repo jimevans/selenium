@@ -44,59 +44,59 @@ public class UploadTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldAllowFileUploading()
+    public async Task ShouldAllowFileUploading()
     {
-        Driver.Url = Urls.UploadPage;
-        Driver.FindElement(By.Id("upload")).SendKeys(testFile.FullName);
-        Driver.FindElement(By.Id("go")).Submit();
+        await Driver.Navigate().GoToUrlAsync(Urls.UploadPage);
+        await (await Driver.FindElementAsync(By.Id("upload"))).SendKeysAsync(testFile.FullName);
+        await (await Driver.FindElementAsync(By.Id("go"))).SubmitAsync();
 
-        Driver.SwitchTo().Frame("upload_target");
+        await Driver.SwitchTo().FrameAsync("upload_target");
 
         IWebElement body = null;
-        WaitFor(() =>
+        await WaitForAsync(async () =>
         {
-            body = Driver.FindElement(By.CssSelector("body"));
-            return body.Text.Contains(LoremIpsumText);
-        }, "Page source is: " + Driver.PageSource);
-        Assert.That(body.Text, Is.EqualTo(LoremIpsumText), "Page source is: " + Driver.PageSource);
+            body = await Driver.FindElementAsync(By.CssSelector("body"));
+            return (await body.GetTextAsync()).Contains(LoremIpsumText);
+        }, "Page source is: " + await Driver.GetPageSourceAsync());
+        Assert.That(await body.GetTextAsync(), Is.EqualTo(LoremIpsumText), "Page source is: " + await Driver.GetPageSourceAsync());
     }
 
     [Test]
-    public void CleanFileInput()
+    public async Task CleanFileInput()
     {
-        Driver.Url = Urls.UploadPage;
-        IWebElement element = Driver.FindElement(By.Id("upload"));
-        element.SendKeys(testFile.FullName);
-        element.Clear();
-        Assert.That(element.GetAttribute("value"), Is.Empty);
+        await Driver.Navigate().GoToUrlAsync(Urls.UploadPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("upload"));
+        await element.SendKeysAsync(testFile.FullName);
+        await element.ClearAsync();
+        Assert.That(await element.GetAttributeAsync("value"), Is.Empty);
     }
 
     [Test]
-    public void ClickFileInput()
+    public async Task ClickFileInput()
     {
-        Driver.Url = Urls.UploadPage;
-        IWebElement element = Driver.FindElement(By.Id("upload"));
-        Assert.That(() => element.Click(), Throws.InstanceOf<WebDriverException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.UploadPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("upload"));
+        Assert.That(async () => await element.ClickAsync(), Throws.InstanceOf<WebDriverException>());
     }
 
     [Test]
-    public void UploadingWithHiddenFileInput()
+    public async Task UploadingWithHiddenFileInput()
     {
-        Driver.Url = Urls.WhereIs("upload_invisible.html");
-        Driver.FindElement(By.Id("upload")).SendKeys(testFile.FullName);
-        Driver.FindElement(By.Id("go")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("upload_invisible.html"));
+        await (await Driver.FindElementAsync(By.Id("upload"))).SendKeysAsync(testFile.FullName);
+        await (await Driver.FindElementAsync(By.Id("go"))).ClickAsync();
 
         // Uploading files across a network may take a while, even if they're really small
-        IWebElement label = Driver.FindElement(By.Id("upload_label"));
-        Driver.SwitchTo().Frame("upload_target");
+        IWebElement label = await Driver.FindElementAsync(By.Id("upload_label"));
+        await Driver.SwitchTo().FrameAsync("upload_target");
 
         IWebElement body = null;
-        WaitFor(() =>
+        await WaitForAsync(async () =>
         {
-            body = Driver.FindElement(By.XPath("//body"));
-            return body.Text.Contains(LoremIpsumText);
-        }, "Page source is: " + Driver.PageSource);
-        Assert.That(body.Text, Is.EqualTo(LoremIpsumText), "Page source is: " + Driver.PageSource);
+            body = await Driver.FindElementAsync(By.XPath("//body"));
+            return (await body.GetTextAsync()).Contains(LoremIpsumText);
+        }, "Page source is: " + await Driver.GetPageSourceAsync());
+        Assert.That(await body.GetTextAsync(), Is.EqualTo(LoremIpsumText), "Page source is: " + await Driver.GetPageSourceAsync());
 
     }
 
@@ -104,22 +104,22 @@ public class UploadTests : DriverTestFixture
     // Tests below here are not included in the Java test suite
     //------------------------------------------------------------------
     [Test]
-    public void ShouldAllowFileUploadingUsingTransparentUploadElement()
+    public async Task ShouldAllowFileUploadingUsingTransparentUploadElement()
     {
-        Driver.Url = Urls.TransparentUploadPage;
-        Driver.FindElement(By.Id("upload")).SendKeys(testFile.FullName);
-        Driver.FindElement(By.Id("go")).Submit();
+        await Driver.Navigate().GoToUrlAsync(Urls.TransparentUploadPage);
+        await (await Driver.FindElementAsync(By.Id("upload"))).SendKeysAsync(testFile.FullName);
+        await (await Driver.FindElementAsync(By.Id("go"))).SubmitAsync();
 
-        Driver.SwitchTo().Frame("upload_target");
+        await Driver.SwitchTo().FrameAsync("upload_target");
 
         IWebElement body = null;
-        WaitFor(() =>
+        await WaitForAsync(async () =>
         {
-            body = Driver.FindElement(By.XPath("//body"));
-            return body.Text.Contains(LoremIpsumText);
-        }, "Page source is: " + Driver.PageSource);
-        Assert.That(body.Text, Is.EqualTo(LoremIpsumText), "Page source is: " + Driver.PageSource);
-        Driver.Url = "about:blank";
+            body = await Driver.FindElementAsync(By.XPath("//body"));
+            return (await body.GetTextAsync()).Contains(LoremIpsumText);
+        }, "Page source is: " + await Driver.GetPageSourceAsync());
+        Assert.That(await body.GetTextAsync(), Is.EqualTo(LoremIpsumText), "Page source is: " + await Driver.GetPageSourceAsync());
+        await Driver.Navigate().GoToUrlAsync("about:blank");
     }
 
     private void CreateTempFile(string content)

@@ -25,13 +25,13 @@ public class UnexpectedAlertBehaviorTests : DriverTestFixture
     private IWebDriver localDriver;
 
     [SetUp]
-    public void RestartOriginalDriver()
+    public async Task RestartOriginalDriver()
     {
-        CloseDriver();
+        await CloseDriverAsync();
     }
 
     [TearDown]
-    public void QuitDriver()
+    public async Task QuitDriver()
     {
         if (localDriver != null)
         {
@@ -39,77 +39,77 @@ public class UnexpectedAlertBehaviorTests : DriverTestFixture
             localDriver = null;
         }
 
-        CreateFreshDriver();
+        await CreateFreshDriverAsync();
     }
 
     [Test]
-    public void CanAcceptUnhandledAlert()
+    public async Task CanAcceptUnhandledAlert()
     {
-        ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.AcceptAndNotify, "This is a default value");
+        await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.AcceptAndNotify, "This is a default value");
     }
 
     [Test]
-    public void CanSilentlyAcceptUnhandledAlert()
+    public async Task CanSilentlyAcceptUnhandledAlert()
     {
-        ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.Accept, "This is a default value");
+        await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.Accept, "This is a default value");
     }
 
     [Test]
-    public void CanDismissUnhandledAlert()
+    public async Task CanDismissUnhandledAlert()
     {
-        ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.DismissAndNotify, "null");
+        await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.DismissAndNotify, "null");
     }
 
     [Test]
-    public void CanSilentlyDismissUnhandledAlert()
+    public async Task CanSilentlyDismissUnhandledAlert()
     {
-        ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.Dismiss, "null");
+        await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.Dismiss, "null");
     }
 
     [Test]
-    public void CanDismissUnhandledAlertsByDefault()
+    public async Task CanDismissUnhandledAlertsByDefault()
     {
-        ExecuteTestWithUnhandledPrompt(null, "null");
+        await ExecuteTestWithUnhandledPrompt(null, "null");
     }
 
     [Test]
-    public void CanDismissUnhandledAlertsViaPerType()
+    public async Task CanDismissUnhandledAlertsViaPerType()
     {
-        ExecuteTestWithUnhandledPrompt(new UserPromptHandler.PerPromptType
+        await ExecuteTestWithUnhandledPrompt(new UserPromptHandler.PerPromptType
         {
             Alert = UnhandledPromptBehavior.Dismiss
         }, "null");
     }
 
     [Test]
-    public void CanDismissUnhandledAlertsViaDefaultPerType()
+    public async Task CanDismissUnhandledAlertsViaDefaultPerType()
     {
-        ExecuteTestWithUnhandledPrompt(new UserPromptHandler.PerPromptType(), "null");
+        await ExecuteTestWithUnhandledPrompt(new UserPromptHandler.PerPromptType(), "null");
     }
 
     [Test]
     [IgnoreBrowser(Browser.Safari, "Test hangs waiting for alert acknowledgement in Safari, but works in Tech Preview")]
-    public void CanIgnoreUnhandledAlert()
+    public async Task CanIgnoreUnhandledAlert()
     {
         Assert.That(
-            () => ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.Ignore, "Text ignored"),
+            async () => await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.Ignore, "Text ignored"),
             Throws.InstanceOf<WebDriverException>().With.InnerException.InstanceOf<UnhandledAlertException>());
-        localDriver.SwitchTo().Alert().Dismiss();
+        await (await localDriver.SwitchTo().AlertAsync()).DismissAsync();
     }
 
-    private void ExecuteTestWithUnhandledPrompt(UserPromptHandler behavior, string expectedAlertText)
+    private async Task ExecuteTestWithUnhandledPrompt(UserPromptHandler behavior, string expectedAlertText)
     {
         UnhandledPromptBehaviorOptions options = new()
         {
             UnhandledPromptBehavior = behavior,
         };
 
-        localDriver = CreateDriverInstance(options);
-        localDriver.Url = Urls.AlertsPage;
-        IWebElement resultElement = localDriver.FindElement(By.Id("text"));
-        localDriver.FindElement(By.Id("prompt-with-default")).Click();
+        localDriver = await CreateDriverInstanceAsync(options);
+        await localDriver.Navigate().GoToUrlAsync(Urls.AlertsPage);
+        IWebElement resultElement = await localDriver.FindElementAsync(By.Id("text"));
+        await (await localDriver.FindElementAsync(By.Id("prompt-with-default"))).ClickAsync();
 
-        WaitFor(() => resultElement.Text == expectedAlertText, "Did not find text");
+        await WaitForAsync(async () => await resultElement.GetTextAsync() == expectedAlertText, "Did not find text");
     }
 
 

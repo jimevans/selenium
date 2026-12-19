@@ -25,64 +25,64 @@ namespace OpenQA.Selenium.Tests;
 public class PartialLinkTextMatchTests : DriverTestFixture
 {
     [Test]
-    public void LinkWithFormattingTags()
+    public async Task LinkWithFormattingTags()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement elem = Driver.FindElement(By.Id("links"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement elem = await Driver.FindElementAsync(By.Id("links"));
 
-        IWebElement res = elem.FindElement(By.PartialLinkText("link with formatting tags"));
+        IWebElement res = await elem.FindElementAsync(By.PartialLinkText("link with formatting tags"));
         Assert.That(res, Is.Not.Null);
-        Assert.That(res.Text, Is.EqualTo("link with formatting tags"));
+        Assert.That(await res.GetTextAsync(), Is.EqualTo("link with formatting tags"));
     }
 
     [Test]
-    public void LinkWithLeadingSpaces()
+    public async Task LinkWithLeadingSpaces()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement elem = Driver.FindElement(By.Id("links"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement elem = await Driver.FindElementAsync(By.Id("links"));
 
-        IWebElement res = elem.FindElement(By.PartialLinkText("link with leading space"));
+        IWebElement res = await elem.FindElementAsync(By.PartialLinkText("link with leading space"));
         Assert.That(res, Is.Not.Null);
-        Assert.That(res.Text, Is.EqualTo("link with leading space"));
+        Assert.That(await res.GetTextAsync(), Is.EqualTo("link with leading space"));
     }
 
     [Test]
-    public void LinkWithTrailingSpace()
+    public async Task LinkWithTrailingSpace()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement elem = Driver.FindElement(By.Id("links"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement elem = await Driver.FindElementAsync(By.Id("links"));
 
         IWebElement res =
-            elem.FindElement(By.PartialLinkText("link with trailing space"));
+            await elem.FindElementAsync(By.PartialLinkText("link with trailing space"));
         Assert.That(res, Is.Not.Null);
-        Assert.That(res.Text, Is.EqualTo("link with trailing space"));
+        Assert.That(await res.GetTextAsync(), Is.EqualTo("link with trailing space"));
     }
 
     [Test]
-    public void FindMultipleElements()
+    public async Task FindMultipleElements()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement elem = Driver.FindElement(By.Id("links"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement elem = await Driver.FindElementAsync(By.Id("links"));
 
-        ReadOnlyCollection<IWebElement> elements = elem.FindElements(By.PartialLinkText("link"));
+        ReadOnlyCollection<IWebElement> elements = await elem.FindElementsAsync(By.PartialLinkText("link"));
         Assert.That(elements, Is.Not.Null);
         Assert.That(elements, Has.Count.EqualTo(6));
     }
 
     [Test]
-    public void DriverCanGetLinkByLinkTestIgnoringTrailingWhitespace()
+    public async Task DriverCanGetLinkByLinkTestIgnoringTrailingWhitespace()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement link = Driver.FindElement(By.LinkText("link with trailing space"));
-        Assert.That(link.GetAttribute("id"), Is.EqualTo("linkWithTrailingSpace"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement link = await Driver.FindElementAsync(By.LinkText("link with trailing space"));
+        Assert.That(await link.GetAttributeAsync("id"), Is.EqualTo("linkWithTrailingSpace"));
     }
 
     [Test]
-    public void ElementCanGetLinkByLinkTestIgnoringTrailingWhitespace()
+    public async Task ElementCanGetLinkByLinkTestIgnoringTrailingWhitespace()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement elem = Driver.FindElement(By.Id("links"));
-        IWebElement link = elem.FindElement(By.LinkText("link with trailing space"));
-        Assert.That(link.GetAttribute("id"), Is.EqualTo("linkWithTrailingSpace"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement elem = await Driver.FindElementAsync(By.Id("links"));
+        IWebElement link = await elem.FindElementAsync(By.LinkText("link with trailing space"));
+        Assert.That(await link.GetAttributeAsync("id"), Is.EqualTo("linkWithTrailingSpace"));
     }
 }

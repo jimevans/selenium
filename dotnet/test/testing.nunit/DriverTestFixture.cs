@@ -47,26 +47,24 @@ public abstract class DriverTestFixture
     protected DriverFactory DriverFactory { get; private set; }
 
     [OneTimeSetUp]
-    public void InitFixtureDriver()
+    public async Task InitFixtureDriver()
     {
         DriverFactory = CreateDriverFactory();
-        Driver = CreateDriverInstance();
+        Driver = await CreateDriverInstanceAsync();
     }
 
     [OneTimeTearDown]
-    public void DisposeFixtureDriver()
+    public async Task DisposeFixtureDriver()
     {
-        Driver?.Dispose();
-        Driver = null;
+        await CloseDriverAsync();
     }
 
     [TearDown]
-    public void ResetOnError()
+    public async Task ResetOnError()
     {
         if (TestContext.CurrentContext.Result.Outcome == ResultState.Error)
         {
-            Driver?.Dispose();
-            Driver = CreateDriverInstance();
+            await CreateFreshDriverAsync();
         }
     }
 
@@ -79,41 +77,45 @@ public abstract class DriverTestFixture
     {
     }
 
-    protected IWebDriver CreateDriverInstance(DriverOptions options = null, Action<DriverOptions> configureOptions = null)
+    protected Task<IWebDriver> CreateDriverInstanceAsync(DriverOptions options = null, Action<DriverOptions> configureOptions = null)
     {
-        return DriverFactory.CreateDriver(options, configureOptions: driverOptions =>
+        return DriverFactory.CreateDriverAsync(options, configureOptions: driverOptions =>
         {
             ConfigureDriverOptions(driverOptions);
             configureOptions?.Invoke(driverOptions);
         });
     }
 
-    protected internal void CloseDriver()
+    protected internal async Task CloseDriverAsync()
     {
-        Driver?.Dispose();
+        if (Driver != null)
+        {
+            await Driver.DisposeAsync();
+        }
+
         Driver = null;
     }
 
-    protected internal void CreateFreshDriver()
+    protected internal async Task CreateFreshDriverAsync()
     {
-        CloseDriver();
-        Driver = CreateDriverInstance();
+        await CloseDriverAsync();
+        Driver = await CreateDriverInstanceAsync();
     }
 
-    protected void WaitFor(Func<bool> waitFunction, string timeoutMessage)
+    protected Task WaitForAsync(Func<Task<bool>> waitFunction, string timeoutMessage)
     {
-        WaitFor<bool>(waitFunction, timeoutMessage);
+        return WaitForAsync<bool>(waitFunction, timeoutMessage);
     }
 
-    protected T WaitFor<T>(Func<T> waitFunction, string timeoutMessage)
+    protected Task<T> WaitForAsync<T>(Func<Task<T>> waitFunction, string timeoutMessage)
     {
-        return WaitFor(waitFunction, TimeSpan.FromSeconds(5), timeoutMessage);
+        return WaitForAsync(waitFunction, TimeSpan.FromSeconds(5), timeoutMessage);
     }
 
-    protected T WaitFor<T>(Func<T> waitFunction, TimeSpan timeout, string timeoutMessage)
+    protected Task<T> WaitForAsync<T>(Func<Task<T>> waitFunction, TimeSpan timeout, string timeoutMessage)
     {
         // Not bound to Driver: callers may wait on a local driver while the fixture driver is closed.
-        var waiter = new DefaultWait<Func<T>>(waitFunction)
+        var waiter = new DefaultWait<Func<Task<T>>>(waitFunction)
         {
             Timeout = timeout,
             PollingInterval = TimeSpan.FromMilliseconds(100),
@@ -122,6 +124,6 @@ public abstract class DriverTestFixture
 
         waiter.IgnoreExceptionTypes(typeof(Exception));
 
-        return waiter.Until(func => func());
+        return waiter.UntilAsync(func => func());
     }
 }

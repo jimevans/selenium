@@ -30,65 +30,65 @@ public class FirefoxDriverTests : DriverTestFixture
 {
     [Ignore("")]
     [Test]
-    public void ShouldContinueToWorkIfUnableToFindElementById()
+    public async Task ShouldContinueToWorkIfUnableToFindElementById()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
         Assert.That(
-            () => Driver.FindElement(By.Id("notThere")),
+            async () => await Driver.FindElementAsync(By.Id("notThere")),
             Throws.InstanceOf<NoSuchElementException>());
 
         // Is this works, then we're golden
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
     }
 
     [Ignore("")]
     [Test]
-    public void ShouldWaitUntilBrowserHasClosedProperly()
+    public async Task ShouldWaitUntilBrowserHasClosedProperly()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        Driver.Close();
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        await Driver.CloseAsync();
 
-        CreateFreshDriver();
+        await CreateFreshDriverAsync();
 
-        Driver.Url = Urls.FormsPage;
-        IWebElement textarea = Driver.FindElement(By.Id("withText"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement textarea = await Driver.FindElementAsync(By.Id("withText"));
         string expectedText = "I like cheese" + Environment.NewLine
             + Environment.NewLine + "It's really nice";
-        textarea.Clear();
-        textarea.SendKeys(expectedText);
+        await textarea.ClearAsync();
+        await textarea.SendKeysAsync(expectedText);
 
-        string seenText = textarea.GetAttribute("value");
+        string seenText = await textarea.GetAttributeAsync("value");
         Assert.That(seenText, Is.EqualTo(expectedText));
     }
 
     [Ignore("")]
     [Test]
-    public void ShouldBeAbleToStartMoreThanOneInstanceOfTheFirefoxDriverSimultaneously()
+    public async Task ShouldBeAbleToStartMoreThanOneInstanceOfTheFirefoxDriverSimultaneously()
     {
-        IWebDriver secondDriver = new FirefoxDriver();
+        IWebDriver secondDriver = await FirefoxDriver.CreateAsync();
 
-        Driver.Url = Urls.XhtmlTestPage;
-        secondDriver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await secondDriver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
-        Assert.That(secondDriver.Title, Is.EqualTo("We Leave From Here"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
+        Assert.That(await secondDriver.GetTitleAsync(), Is.EqualTo("We Leave From Here"));
 
         // We only need to quit the second driver if the test passes
-        secondDriver.Quit();
+        await secondDriver.QuitAsync();
     }
 
     [Ignore("")]
     [Test]
-    public void ShouldBeAbleToStartANamedProfile()
+    public async Task ShouldBeAbleToStartANamedProfile()
     {
         FirefoxProfile profile = new FirefoxProfileManager().GetProfile("default");
         if (profile != null)
         {
             FirefoxOptions options = new FirefoxOptions();
             options.Profile = profile;
-            IWebDriver firefox = new FirefoxDriver(options);
-            firefox.Quit();
+            IWebDriver firefox = await FirefoxDriver.CreateAsync(options);
+            await firefox.QuitAsync();
         }
         else
         {
@@ -98,22 +98,22 @@ public class FirefoxDriverTests : DriverTestFixture
 
     [Ignore("")]
     [Test]
-    public void ShouldRemoveProfileAfterExit()
+    public async Task ShouldRemoveProfileAfterExit()
     {
         FirefoxProfile profile = new FirefoxProfile();
         FirefoxOptions options = new FirefoxOptions();
         options.Profile = profile;
-        IWebDriver firefox = new FirefoxDriver(options);
+        IWebDriver firefox = await FirefoxDriver.CreateAsync(options);
         string profileLocation = profile.ProfileDirectory;
 
-        firefox.Quit();
+        await firefox.QuitAsync();
         Assert.That(profileLocation, Does.Not.Exist);
     }
 
     [Ignore("")]
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
-    public void FocusRemainsInOriginalWindowWhenOpeningNewWindow()
+    public async Task FocusRemainsInOriginalWindowWhenOpeningNewWindow()
     {
         if (PlatformHasNativeEvents() == false)
         {
@@ -121,24 +121,24 @@ public class FirefoxDriverTests : DriverTestFixture
         }
         // Scenario: Open a new window, make sure the current window still gets
         // native events (keyboard events in this case).
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        Driver.FindElement(By.Name("windowOne")).Click();
+        await (await Driver.FindElementAsync(By.Name("windowOne"))).ClickAsync();
 
         SleepBecauseWindowsTakeTimeToOpen();
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter.SendKeys("ABC DEF");
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.SendKeysAsync("ABC DEF");
 
-        Assert.That(keyReporter.GetAttribute("value"), Is.EqualTo("ABC DEF"));
+        Assert.That(await keyReporter.GetAttributeAsync("value"), Is.EqualTo("ABC DEF"));
     }
 
     [Ignore("")]
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
-    public void SwitchingWindowShouldSwitchFocus()
+    public async Task SwitchingWindowShouldSwitchFocus()
     {
         if (PlatformHasNativeEvents() == false)
         {
@@ -146,15 +146,15 @@ public class FirefoxDriverTests : DriverTestFixture
         }
         // Scenario: Open a new window, switch to it, make sure it gets native events.
         // Then switch back to the original window, make sure it gets native events.
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        string originalWinHandle = Driver.CurrentWindowHandle;
+        string originalWinHandle = await Driver.GetCurrentWindowHandleAsync();
 
-        Driver.FindElement(By.Name("windowOne")).Click();
+        await (await Driver.FindElementAsync(By.Name("windowOne"))).ClickAsync();
 
         SleepBecauseWindowsTakeTimeToOpen();
 
-        List<string> allWindowHandles = new List<string>(Driver.WindowHandles);
+        List<string> allWindowHandles = new List<string>(await Driver.GetWindowHandlesAsync());
 
         // There should be two windows. We should also see each of the window titles at least once.
         Assert.That(allWindowHandles, Has.Exactly(2).Items);
@@ -163,28 +163,28 @@ public class FirefoxDriverTests : DriverTestFixture
         string newWinHandle = (string)allWindowHandles[0];
 
         // Key events in new window.
-        Driver.SwitchTo().Window(newWinHandle);
+        await Driver.SwitchTo().WindowAsync(newWinHandle);
         SleepBecauseWindowsTakeTimeToOpen();
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter.SendKeys("ABC DEF");
-        Assert.That(keyReporter.GetAttribute("value"), Is.EqualTo("ABC DEF"));
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.SendKeysAsync("ABC DEF");
+        Assert.That(await keyReporter.GetAttributeAsync("value"), Is.EqualTo("ABC DEF"));
 
         // Key events in original window.
-        Driver.SwitchTo().Window(originalWinHandle);
+        await Driver.SwitchTo().WindowAsync(originalWinHandle);
         SleepBecauseWindowsTakeTimeToOpen();
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter2 = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter2.SendKeys("QWERTY");
-        Assert.That(keyReporter2.GetAttribute("value"), Is.EqualTo("QWERTY"));
+        IWebElement keyReporter2 = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter2.SendKeysAsync("QWERTY");
+        Assert.That(await keyReporter2.GetAttributeAsync("value"), Is.EqualTo("QWERTY"));
     }
 
     [Ignore("")]
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
-    public void ClosingWindowAndSwitchingToOriginalSwitchesFocus()
+    public async Task ClosingWindowAndSwitchingToOriginalSwitchesFocus()
     {
         if (PlatformHasNativeEvents() == false)
         {
@@ -192,38 +192,38 @@ public class FirefoxDriverTests : DriverTestFixture
         }
         // Scenario: Open a new window, switch to it, close it, switch back to the
         // original window - make sure it gets native events.
-        Driver.Url = Urls.XhtmlTestPage;
-        string originalWinHandle = Driver.CurrentWindowHandle;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        string originalWinHandle = await Driver.GetCurrentWindowHandleAsync();
 
-        Driver.FindElement(By.Name("windowOne")).Click();
+        await (await Driver.FindElementAsync(By.Name("windowOne"))).ClickAsync();
 
         SleepBecauseWindowsTakeTimeToOpen();
-        List<string> allWindowHandles = new List<string>(Driver.WindowHandles);
+        List<string> allWindowHandles = new List<string>(await Driver.GetWindowHandlesAsync());
         // There should be two windows. We should also see each of the window titles at least once.
         Assert.That(allWindowHandles, Has.Exactly(2).Items);
 
         allWindowHandles.Remove(originalWinHandle);
         string newWinHandle = (string)allWindowHandles[0];
         // Switch to the new window.
-        Driver.SwitchTo().Window(newWinHandle);
+        await Driver.SwitchTo().WindowAsync(newWinHandle);
         SleepBecauseWindowsTakeTimeToOpen();
         // Close new window.
-        Driver.Close();
+        await Driver.CloseAsync();
 
         // Switch back to old window.
-        Driver.SwitchTo().Window(originalWinHandle);
+        await Driver.SwitchTo().WindowAsync(originalWinHandle);
         SleepBecauseWindowsTakeTimeToOpen();
 
         // Send events to the new window.
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
-        keyReporter.SendKeys("ABC DEF");
-        Assert.That(keyReporter.GetAttribute("value"), Is.EqualTo("ABC DEF"));
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.SendKeysAsync("ABC DEF");
+        Assert.That(await keyReporter.GetAttributeAsync("value"), Is.EqualTo("ABC DEF"));
     }
 
     [Ignore("")]
     [Test]
-    public void CanBlockInvalidSslCertificates()
+    public async Task CanBlockInvalidSslCertificates()
     {
         FirefoxProfile profile = new FirefoxProfile();
         string url = Urls.WhereIsSecure("simpleTest.html");
@@ -233,9 +233,9 @@ public class FirefoxDriverTests : DriverTestFixture
         {
             FirefoxOptions options = new FirefoxOptions();
             options.Profile = profile;
-            secondDriver = new FirefoxDriver(options);
-            secondDriver.Url = url;
-            string gotTitle = secondDriver.Title;
+            secondDriver = await FirefoxDriver.CreateAsync(options);
+            await secondDriver.Navigate().GoToUrlAsync(url);
+            string gotTitle = await secondDriver.GetTitleAsync();
             Assert.That(gotTitle, Is.EqualTo("Hello IWebDriver"));
         }
         catch (Exception)
@@ -246,14 +246,14 @@ public class FirefoxDriverTests : DriverTestFixture
         {
             if (secondDriver != null)
             {
-                secondDriver.Quit();
+                await secondDriver.QuitAsync();
             }
         }
     }
 
     [Ignore("")]
     [Test]
-    public void ShouldAllowUserToSuccessfullyOverrideTheHomePage()
+    public async Task ShouldAllowUserToSuccessfullyOverrideTheHomePage()
     {
         FirefoxProfile profile = new FirefoxProfile();
         profile.SetPreference("browser.startup.page", "1");
@@ -262,114 +262,114 @@ public class FirefoxDriverTests : DriverTestFixture
         FirefoxOptions options = new FirefoxOptions();
         options.Profile = profile;
 
-        IWebDriver driver2 = new FirefoxDriver(options);
+        IWebDriver driver2 = await FirefoxDriver.CreateAsync(options);
 
         try
         {
-            Assert.That(driver2.Url, Is.EqualTo(Urls.JavascriptPage));
+            Assert.That(await driver2.GetUrlAsync(), Is.EqualTo(Urls.JavascriptPage));
         }
         finally
         {
-            driver2.Quit();
+            await driver2.QuitAsync();
         }
     }
 
     [Test]
-    public void ShouldInstallAndUninstallXpiAddon()
+    public async Task ShouldInstallAndUninstallXpiAddon()
     {
         FirefoxDriver firefoxDriver = Driver as FirefoxDriver;
 
         string extension = GetPath("webextensions-selenium-example.xpi");
-        string id = firefoxDriver.InstallAddOnFromFile(extension);
+        string id = await firefoxDriver.InstallAddOnFromFileAsync(extension);
 
-        Driver.Url = Urls.BlankPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.BlankPage);
 
-        IWebElement injected = firefoxDriver.FindElement(By.Id("webextensions-selenium-example"));
-        Assert.That(injected.Text, Is.EqualTo("Content injected by webextensions-selenium-example"));
+        IWebElement injected = await firefoxDriver.FindElementAsync(By.Id("webextensions-selenium-example"));
+        Assert.That(await injected.GetTextAsync(), Is.EqualTo("Content injected by webextensions-selenium-example"));
 
-        firefoxDriver.UninstallAddOn(id);
+        await firefoxDriver.UninstallAddOnAsync(id);
 
-        Driver.Navigate().Refresh();
-        Assert.That(Driver.FindElements(By.Id("webextensions-selenium-example")).Count, Is.Zero);
+        await Driver.Navigate().RefreshAsync();
+        Assert.That((await Driver.FindElementsAsync(By.Id("webextensions-selenium-example"))).Count, Is.Zero);
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=2045054")]
-    public void ShouldInstallAndUninstallUnSignedZipAddon()
+    public async Task ShouldInstallAndUninstallUnSignedZipAddon()
     {
         FirefoxDriver firefoxDriver = Driver as FirefoxDriver;
 
         string extension = GetPath("webextensions-selenium-example-unsigned.zip");
-        string id = firefoxDriver.InstallAddOnFromFile(extension, true);
+        string id = await firefoxDriver.InstallAddOnFromFileAsync(extension, true);
 
-        Driver.Url = Urls.BlankPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.BlankPage);
 
-        IWebElement injected = firefoxDriver.FindElement(By.Id("webextensions-selenium-example"));
-        Assert.That(injected.Text, Is.EqualTo("Content injected by webextensions-selenium-example"));
+        IWebElement injected = await firefoxDriver.FindElementAsync(By.Id("webextensions-selenium-example"));
+        Assert.That(await injected.GetTextAsync(), Is.EqualTo("Content injected by webextensions-selenium-example"));
 
-        firefoxDriver.UninstallAddOn(id);
+        await firefoxDriver.UninstallAddOnAsync(id);
 
-        Driver.Navigate().Refresh();
-        Assert.That(Driver.FindElements(By.Id("webextensions-selenium-example")).Count, Is.Zero);
+        await Driver.Navigate().RefreshAsync();
+        Assert.That((await Driver.FindElementsAsync(By.Id("webextensions-selenium-example"))).Count, Is.Zero);
     }
 
     [Test]
-    public void ShouldInstallAndUninstallSignedZipAddon()
+    public async Task ShouldInstallAndUninstallSignedZipAddon()
     {
         FirefoxDriver firefoxDriver = Driver as FirefoxDriver;
 
         string extension = GetPath("webextensions-selenium-example.zip");
-        string id = firefoxDriver.InstallAddOnFromFile(extension);
+        string id = await firefoxDriver.InstallAddOnFromFileAsync(extension);
 
-        Driver.Url = Urls.BlankPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.BlankPage);
 
-        IWebElement injected = firefoxDriver.FindElement(By.Id("webextensions-selenium-example"));
-        Assert.That(injected.Text, Is.EqualTo("Content injected by webextensions-selenium-example"));
+        IWebElement injected = await firefoxDriver.FindElementAsync(By.Id("webextensions-selenium-example"));
+        Assert.That(await injected.GetTextAsync(), Is.EqualTo("Content injected by webextensions-selenium-example"));
 
-        firefoxDriver.UninstallAddOn(id);
+        await firefoxDriver.UninstallAddOnAsync(id);
 
-        Driver.Navigate().Refresh();
-        Assert.That(Driver.FindElements(By.Id("webextensions-selenium-example")).Count, Is.Zero);
+        await Driver.Navigate().RefreshAsync();
+        Assert.That((await Driver.FindElementsAsync(By.Id("webextensions-selenium-example"))).Count, Is.Zero);
     }
 
     [Test]
     [IgnorePlatform("windows", "Signed directory add-on install fails on Windows (ERROR_CORRUPT_FILE).")]
-    public void ShouldInstallAndUninstallSignedDirAddon()
+    public async Task ShouldInstallAndUninstallSignedDirAddon()
     {
         FirefoxDriver firefoxDriver = Driver as FirefoxDriver;
 
         string extension = GetPath("webextensions-selenium-example-signed");
-        string id = firefoxDriver.InstallAddOnFromDirectory(extension);
+        string id = await firefoxDriver.InstallAddOnFromDirectoryAsync(extension);
 
-        Driver.Url = Urls.BlankPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.BlankPage);
 
-        IWebElement injected = firefoxDriver.FindElement(By.Id("webextensions-selenium-example"));
-        Assert.That(injected.Text, Is.EqualTo("Content injected by webextensions-selenium-example"));
+        IWebElement injected = await firefoxDriver.FindElementAsync(By.Id("webextensions-selenium-example"));
+        Assert.That(await injected.GetTextAsync(), Is.EqualTo("Content injected by webextensions-selenium-example"));
 
-        firefoxDriver.UninstallAddOn(id);
+        await firefoxDriver.UninstallAddOnAsync(id);
 
-        Driver.Navigate().Refresh();
-        Assert.That(Driver.FindElements(By.Id("webextensions-selenium-example")).Count, Is.Zero);
+        await Driver.Navigate().RefreshAsync();
+        Assert.That((await Driver.FindElementsAsync(By.Id("webextensions-selenium-example"))).Count, Is.Zero);
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=2045054")]
-    public void ShouldInstallAndUninstallUnSignedDirAddon()
+    public async Task ShouldInstallAndUninstallUnSignedDirAddon()
     {
         FirefoxDriver firefoxDriver = Driver as FirefoxDriver;
 
         string extension = GetPath("webextensions-selenium-example");
-        string id = firefoxDriver.InstallAddOnFromDirectory(extension, true);
+        string id = await firefoxDriver.InstallAddOnFromDirectoryAsync(extension, true);
 
-        Driver.Url = Urls.BlankPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.BlankPage);
 
-        IWebElement injected = firefoxDriver.FindElement(By.Id("webextensions-selenium-example"));
-        Assert.That(injected.Text, Is.EqualTo("Content injected by webextensions-selenium-example"));
+        IWebElement injected = await firefoxDriver.FindElementAsync(By.Id("webextensions-selenium-example"));
+        Assert.That(await injected.GetTextAsync(), Is.EqualTo("Content injected by webextensions-selenium-example"));
 
-        firefoxDriver.UninstallAddOn(id);
+        await firefoxDriver.UninstallAddOnAsync(id);
 
-        Driver.Navigate().Refresh();
-        Assert.That(Driver.FindElements(By.Id("webextensions-selenium-example")).Count, Is.Zero);
+        await Driver.Navigate().RefreshAsync();
+        Assert.That((await Driver.FindElementsAsync(By.Id("webextensions-selenium-example"))).Count, Is.Zero);
     }
 
     private string GetPath(string name)

@@ -32,11 +32,11 @@ public abstract class DevToolsTestFixture : DriverTestFixture
     public bool IsDevToolsSupported => devTools != null;
 
     [SetUp]
-    public void Setup()
+    public async Task Setup()
     {
         if (Driver is null)
         {
-            CreateFreshDriver();
+            await CreateFreshDriverAsync();
         }
 
         devTools = Driver as IDevTools;
@@ -50,12 +50,12 @@ public abstract class DevToolsTestFixture : DriverTestFixture
     }
 
     [TearDown]
-    public void Teardown()
+    public async Task Teardown()
     {
         if (session != null)
         {
             session.Dispose();
-            CloseDriver();
+            await CloseDriverAsync();
             session = null;
         }
     }

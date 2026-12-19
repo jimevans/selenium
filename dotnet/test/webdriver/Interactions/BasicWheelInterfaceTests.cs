@@ -26,14 +26,14 @@ namespace OpenQA.Selenium.Tests.Interactions;
 public class BasicWheelInterfaceTests : DriverTestFixture
 {
     [SetUp]
-    public void SetupTest()
+    public async Task SetupTest()
     {
         if (Driver is IActionExecutor actionExecutor)
         {
-            actionExecutor.ResetInputState();
+            await actionExecutor.ResetInputStateAsync();
         }
-        Driver.SwitchTo().DefaultContent();
-        ((IJavaScriptExecutor)Driver).ExecuteScript("window.scrollTo(0, 0)");
+        await Driver.SwitchTo().DefaultContentAsync();
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("window.scrollTo(0, 0)");
     }
 
     [Test]
@@ -49,42 +49,42 @@ public class BasicWheelInterfaceTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Incorrectly throws out of bounds exception")]
-    public void ShouldAllowScrollingToAnElement()
+    public async Task ShouldAllowScrollingToAnElement()
     {
-        Driver.Url = Urls.ScrollFrameOutOfViewport;
-        IWebElement iframe = Driver.FindElement(By.TagName("iframe"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ScrollFrameOutOfViewport);
+        IWebElement iframe = await Driver.FindElementAsync(By.TagName("iframe"));
 
-        Assert.That(IsInViewport(iframe), Is.False);
+        Assert.That(await IsInViewport(iframe), Is.False);
 
-        new Actions(Driver).ScrollToElement(iframe).Build().Perform();
+        await new Actions(Driver).ScrollToElement(iframe).Build().PerformAsync();
 
-        Assert.That(IsInViewport(iframe), Is.True);
+        Assert.That(await IsInViewport(iframe), Is.True);
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Incorrectly throws out of bounds exception")]
-    public void ShouldScrollFromElementByGivenAmount()
+    public async Task ShouldScrollFromElementByGivenAmount()
     {
-        Driver.Url = Urls.ScrollFrameOutOfViewport;
-        IWebElement iframe = Driver.FindElement(By.TagName("iframe"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ScrollFrameOutOfViewport);
+        IWebElement iframe = await Driver.FindElementAsync(By.TagName("iframe"));
         WheelInputDevice.ScrollOrigin scrollOrigin = new WheelInputDevice.ScrollOrigin
         {
             Element = iframe
         };
 
-        new Actions(Driver).ScrollFromOrigin(scrollOrigin, 0, 200).Build().Perform();
+        await new Actions(Driver).ScrollFromOrigin(scrollOrigin, 0, 200).Build().PerformAsync();
 
-        Driver.SwitchTo().Frame(iframe);
-        IWebElement checkbox = Driver.FindElement(By.Name("scroll_checkbox"));
-        Assert.That(IsInViewport(checkbox), Is.True);
+        await Driver.SwitchTo().FrameAsync(iframe);
+        IWebElement checkbox = await Driver.FindElementAsync(By.Name("scroll_checkbox"));
+        Assert.That(await IsInViewport(checkbox), Is.True);
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Incorrectly throws out of bounds exception")]
-    public void ShouldAllowScrollingFromElementByGivenAmountWithOffset()
+    public async Task ShouldAllowScrollingFromElementByGivenAmountWithOffset()
     {
-        Driver.Url = Urls.ScrollFrameOutOfViewport;
-        IWebElement footer = Driver.FindElement(By.TagName("footer"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ScrollFrameOutOfViewport);
+        IWebElement footer = await Driver.FindElementAsync(By.TagName("footer"));
         var scrollOrigin = new WheelInputDevice.ScrollOrigin
         {
             Element = footer,
@@ -92,19 +92,19 @@ public class BasicWheelInterfaceTests : DriverTestFixture
             YOffset = -50
         };
 
-        new Actions(Driver).ScrollFromOrigin(scrollOrigin, 0, 200).Build().Perform();
+        await new Actions(Driver).ScrollFromOrigin(scrollOrigin, 0, 200).Build().PerformAsync();
 
-        IWebElement iframe = Driver.FindElement(By.TagName("iframe"));
-        Driver.SwitchTo().Frame(iframe);
-        IWebElement checkbox = Driver.FindElement(By.Name("scroll_checkbox"));
-        Assert.That(IsInViewport(checkbox), Is.True);
+        IWebElement iframe = await Driver.FindElementAsync(By.TagName("iframe"));
+        await Driver.SwitchTo().FrameAsync(iframe);
+        IWebElement checkbox = await Driver.FindElementAsync(By.Name("scroll_checkbox"));
+        Assert.That(await IsInViewport(checkbox), Is.True);
     }
 
     [Test]
-    public void ShouldNotAllowScrollingWhenElementOriginOutOfViewport()
+    public async Task ShouldNotAllowScrollingWhenElementOriginOutOfViewport()
     {
-        Driver.Url = Urls.ScrollFrameOutOfViewport;
-        IWebElement footer = Driver.FindElement(By.TagName("footer"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ScrollFrameOutOfViewport);
+        IWebElement footer = await Driver.FindElementAsync(By.TagName("footer"));
         var scrollOrigin = new WheelInputDevice.ScrollOrigin
         {
             Element = footer,
@@ -112,27 +112,27 @@ public class BasicWheelInterfaceTests : DriverTestFixture
             YOffset = 50
         };
 
-        Assert.That(() => new Actions(Driver).ScrollFromOrigin(scrollOrigin, 0, 200).Build().Perform(),
+        Assert.That(async () => await new Actions(Driver).ScrollFromOrigin(scrollOrigin, 0, 200).Build().PerformAsync(),
             Throws.InstanceOf<MoveTargetOutOfBoundsException>());
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Does not work on Mac for some reason")]
-    public void ShouldAllowScrollingFromViewportByGivenAmount()
+    public async Task ShouldAllowScrollingFromViewportByGivenAmount()
     {
-        Driver.Url = Urls.ScrollFrameOutOfViewport;
-        IWebElement footer = Driver.FindElement(By.TagName("footer"));
-        int deltaY = footer.Location.Y;
+        await Driver.Navigate().GoToUrlAsync(Urls.ScrollFrameOutOfViewport);
+        IWebElement footer = await Driver.FindElementAsync(By.TagName("footer"));
+        int deltaY = (await footer.GetLocationAsync()).Y;
 
-        new Actions(Driver).ScrollByAmount(0, deltaY).Build().Perform();
+        await new Actions(Driver).ScrollByAmount(0, deltaY).Build().PerformAsync();
 
-        Assert.That(IsInViewport(footer), Is.True);
+        Assert.That(await IsInViewport(footer), Is.True);
     }
 
     [Test]
-    public void ShouldAllowScrollingFromViewportByGivenAmountFromOrigin()
+    public async Task ShouldAllowScrollingFromViewportByGivenAmountFromOrigin()
     {
-        Driver.Url = Urls.ScrollFrameInViewport;
+        await Driver.Navigate().GoToUrlAsync(Urls.ScrollFrameInViewport);
         var scrollOrigin = new WheelInputDevice.ScrollOrigin
         {
             Viewport = true,
@@ -140,18 +140,18 @@ public class BasicWheelInterfaceTests : DriverTestFixture
             YOffset = 10
         };
 
-        new Actions(Driver).ScrollFromOrigin(scrollOrigin, 0, 200).Build().Perform();
+        await new Actions(Driver).ScrollFromOrigin(scrollOrigin, 0, 200).Build().PerformAsync();
 
-        IWebElement iframe = Driver.FindElement(By.TagName("iframe"));
-        Driver.SwitchTo().Frame(iframe);
-        IWebElement checkbox = Driver.FindElement(By.Name("scroll_checkbox"));
-        Assert.That(IsInViewport(checkbox), Is.True);
+        IWebElement iframe = await Driver.FindElementAsync(By.TagName("iframe"));
+        await Driver.SwitchTo().FrameAsync(iframe);
+        IWebElement checkbox = await Driver.FindElementAsync(By.Name("scroll_checkbox"));
+        Assert.That(await IsInViewport(checkbox), Is.True);
     }
 
     [Test]
-    public void ShouldNotAllowScrollingWhenOriginOffsetIsOutOfViewport()
+    public async Task ShouldNotAllowScrollingWhenOriginOffsetIsOutOfViewport()
     {
-        Driver.Url = Urls.ScrollFrameInViewport;
+        await Driver.Navigate().GoToUrlAsync(Urls.ScrollFrameInViewport);
         var scrollOrigin = new WheelInputDevice.ScrollOrigin
         {
             Viewport = true,
@@ -159,28 +159,28 @@ public class BasicWheelInterfaceTests : DriverTestFixture
             YOffset = -10
         };
 
-        Assert.That(() => new Actions(Driver).ScrollFromOrigin(scrollOrigin, 0, 200).Build().Perform(),
+        Assert.That(async () => await new Actions(Driver).ScrollFromOrigin(scrollOrigin, 0, 200).Build().PerformAsync(),
             Throws.InstanceOf<MoveTargetOutOfBoundsException>());
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Incorrectly throws out of bounds exception")]
-    public void ShouldAllowScrollingToADoubleWrappedElement()
+    public async Task ShouldAllowScrollingToADoubleWrappedElement()
     {
-        Driver.Url = Urls.ScrollFrameOutOfViewport;
-        IWebElement iframe = Driver.FindElement(By.TagName("iframe"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ScrollFrameOutOfViewport);
+        IWebElement iframe = await Driver.FindElementAsync(By.TagName("iframe"));
 
-        Assert.That(IsInViewport(iframe), Is.False);
+        Assert.That(await IsInViewport(iframe), Is.False);
 
         var wrappedFrame = new WebElementWrapper(iframe);
         wrappedFrame = new WebElementWrapper(wrappedFrame);
 
-        new Actions(Driver).ScrollToElement(wrappedFrame).Build().Perform();
+        await new Actions(Driver).ScrollToElement(wrappedFrame).Build().PerformAsync();
 
-        Assert.That(IsInViewport(iframe), Is.True);
+        Assert.That(await IsInViewport(iframe), Is.True);
     }
 
-    private bool IsInViewport(IWebElement element)
+    private async Task<bool> IsInViewport(IWebElement element)
     {
         String script =
             "for(var e=arguments[0],f=e.offsetTop,t=e.offsetLeft,o=e.offsetWidth,n=e.offsetHeight;\n"
@@ -189,6 +189,6 @@ public class BasicWheelInterfaceTests : DriverTestFixture
             + "window.pageYOffset&&t+o>window.pageXOffset";
         IJavaScriptExecutor javascriptDriver = this.Driver as IJavaScriptExecutor;
 
-        return (bool)javascriptDriver.ExecuteScript(script, element);
+        return (bool)await javascriptDriver.ExecuteScriptAsync(script, element);
     }
 }

@@ -23,84 +23,84 @@ namespace OpenQA.Selenium.Tests;
 public class ContentEditableTests : DriverTestFixture
 {
     [TearDown]
-    public void SwitchToDefaultContent()
+    public async Task SwitchToDefaultContent()
     {
-        Driver.SwitchTo().DefaultContent();
+        await Driver.SwitchTo().DefaultContentAsync();
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Browser does not automatically focus body element in frame")]
-    public void TypingIntoAnIFrameWithContentEditableOrDesignModeSet()
+    public async Task TypingIntoAnIFrameWithContentEditableOrDesignModeSet()
     {
-        Driver.Url = Urls.RichTextPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.RichTextPage);
 
-        Driver.SwitchTo().Frame("editFrame");
-        IWebElement element = Driver.SwitchTo().ActiveElement();
-        element.SendKeys("Fishy");
+        await Driver.SwitchTo().FrameAsync("editFrame");
+        IWebElement element = await Driver.SwitchTo().ActiveElementAsync();
+        await element.SendKeysAsync("Fishy");
 
-        Driver.SwitchTo().DefaultContent();
-        IWebElement trusted = Driver.FindElement(By.Id("istrusted"));
-        IWebElement id = Driver.FindElement(By.Id("tagId"));
+        await Driver.SwitchTo().DefaultContentAsync();
+        IWebElement trusted = await Driver.FindElementAsync(By.Id("istrusted"));
+        IWebElement id = await Driver.FindElementAsync(By.Id("tagId"));
 
         // Chrome does not set a trusted flag.
-        Assert.That(trusted.Text, Is.AnyOf("[true]", "[n/a]", "[]"));
-        Assert.That(id.Text, Is.AnyOf("[frameHtml]", "[theBody]"));
+        Assert.That(await trusted.GetTextAsync(), Is.AnyOf("[true]", "[n/a]", "[]"));
+        Assert.That(await id.GetTextAsync(), Is.AnyOf("[frameHtml]", "[theBody]"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Browser does not automatically focus body element in frame")]
     [IgnoreBrowser(Browser.Safari, "Non-printable characters do not navigate within element")]
-    public void NonPrintableCharactersShouldWorkWithContentEditableOrDesignModeSet()
+    public async Task NonPrintableCharactersShouldWorkWithContentEditableOrDesignModeSet()
     {
-        Driver.Url = Urls.RichTextPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.RichTextPage);
 
-        Driver.SwitchTo().Frame("editFrame");
-        IWebElement element = Driver.SwitchTo().ActiveElement();
-        element.SendKeys("Dishy" + Keys.Backspace + Keys.Left + Keys.Left);
-        element.SendKeys(Keys.Left + Keys.Left + "F" + Keys.Delete + Keys.End + "ee!");
+        await Driver.SwitchTo().FrameAsync("editFrame");
+        IWebElement element = await Driver.SwitchTo().ActiveElementAsync();
+        await element.SendKeysAsync("Dishy" + Keys.Backspace + Keys.Left + Keys.Left);
+        await element.SendKeysAsync(Keys.Left + Keys.Left + "F" + Keys.Delete + Keys.End + "ee!");
 
-        Assert.That(element.Text, Is.EqualTo("Fishee!"));
+        Assert.That(await element.GetTextAsync(), Is.EqualTo("Fishee!"));
     }
 
     [Test]
-    public void ShouldBeAbleToTypeIntoEmptyContentEditableElement()
+    public async Task ShouldBeAbleToTypeIntoEmptyContentEditableElement()
     {
-        Driver.Url = Urls.ReadOnlyPage;
-        IWebElement editable = Driver.FindElement(By.Id("content-editable-blank"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ReadOnlyPage);
+        IWebElement editable = await Driver.FindElementAsync(By.Id("content-editable-blank"));
 
-        editable.SendKeys("cheese");
+        await editable.SendKeysAsync("cheese");
 
-        Assert.That(editable.Text, Is.EqualTo("cheese"));
+        Assert.That(await editable.GetTextAsync(), Is.EqualTo("cheese"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Driver prepends text in contentEditable areas")]
     [IgnoreBrowser(Browser.Safari, "Driver prepends text to contentEditable areas")]
-    public void ShouldBeAbleToTypeIntoContentEditableElementWithExistingValue()
+    public async Task ShouldBeAbleToTypeIntoContentEditableElementWithExistingValue()
     {
-        Driver.Url = Urls.ReadOnlyPage;
-        IWebElement editable = Driver.FindElement(By.Id("content-editable"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ReadOnlyPage);
+        IWebElement editable = await Driver.FindElementAsync(By.Id("content-editable"));
 
-        String initialText = editable.Text;
-        editable.SendKeys(", edited");
+        String initialText = await editable.GetTextAsync();
+        await editable.SendKeysAsync(", edited");
 
-        Assert.That(editable.Text, Is.EqualTo(initialText + ", edited"));
+        Assert.That(await editable.GetTextAsync(), Is.EqualTo(initialText + ", edited"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Typing into rich text editors broken since 149")]
     [IgnoreBrowser(Browser.Edge, "Typing into rich text editors broken since 149")]
-    public void ShouldBeAbleToTypeIntoTinyMCE()
+    public async Task ShouldBeAbleToTypeIntoTinyMCE()
     {
-        Driver.Url = Urls.WhereIs("tinymce.html");
-        Driver.SwitchTo().Frame("mce_0_ifr");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("tinymce.html"));
+        await Driver.SwitchTo().FrameAsync("mce_0_ifr");
 
-        IWebElement editable = Driver.FindElement(By.Id("tinymce"));
+        IWebElement editable = await Driver.FindElementAsync(By.Id("tinymce"));
 
-        editable.Clear();
-        editable.SendKeys("cheese"); // requires focus on OS X
+        await editable.ClearAsync();
+        await editable.SendKeysAsync("cheese"); // requires focus on OS X
 
-        Assert.That(editable.Text, Is.EqualTo("cheese"));
+        Assert.That(await editable.GetTextAsync(), Is.EqualTo("cheese"));
     }
 
     [Test]
@@ -109,28 +109,28 @@ public class ContentEditableTests : DriverTestFixture
     [IgnoreBrowser(Browser.Firefox, "Driver prepends text in contentEditable areas")]
     [IgnoreBrowser(Browser.IE, "Prepends text")]
     [IgnoreBrowser(Browser.Safari, "Driver prepends text to contentEditable areas")]
-    public void ShouldAppendToTinyMCE()
+    public async Task ShouldAppendToTinyMCE()
     {
-        Driver.Url = Urls.WhereIs("tinymce.html");
-        Driver.SwitchTo().Frame("mce_0_ifr");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("tinymce.html"));
+        await Driver.SwitchTo().FrameAsync("mce_0_ifr");
 
-        IWebElement editable = Driver.FindElement(By.Id("tinymce"));
+        IWebElement editable = await Driver.FindElementAsync(By.Id("tinymce"));
 
-        editable.SendKeys(" and cheese"); // requires focus on OS X
-        WaitFor(() => editable.Text != "Initial content", "Text remained the original text");
+        await editable.SendKeysAsync(" and cheese"); // requires focus on OS X
+        await WaitForAsync(async () => await editable.GetTextAsync() != "Initial content", "Text remained the original text");
 
-        Assert.That(editable.Text, Is.EqualTo("Initial content and cheese"));
+        Assert.That(await editable.GetTextAsync(), Is.EqualTo("Initial content and cheese"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Browser does not automatically focus body element in frame")]
     [IgnoreBrowser(Browser.Safari, "Driver prepends text to contentEditable areas")]
-    public void AppendsTextToEndOfContentEditableWithMultipleTextNodes()
+    public async Task AppendsTextToEndOfContentEditableWithMultipleTextNodes()
     {
-        Driver.Url = Urls.WhereIs("content-editable.html");
-        IWebElement input = Driver.FindElement(By.Id("editable"));
-        input.SendKeys(", world!");
-        WaitFor(() => input.Text != "Why hello", "Text remained the original text");
-        Assert.That(input.Text, Is.EqualTo("Why hello, world!"));
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("content-editable.html"));
+        IWebElement input = await Driver.FindElementAsync(By.Id("editable"));
+        await input.SendKeysAsync(", world!");
+        await WaitForAsync(async () => await input.GetTextAsync() != "Why hello", "Text remained the original text");
+        Assert.That(await input.GetTextAsync(), Is.EqualTo("Why hello, world!"));
     }
 }

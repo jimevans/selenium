@@ -26,11 +26,11 @@ public class TestUtilities
         return (IJavaScriptExecutor)driver;
     }
 
-    private static string GetUserAgent(IWebDriver driver)
+    private static async Task<string> GetUserAgent(IWebDriver driver)
     {
         try
         {
-            return (string)GetExecutor(driver).ExecuteScript("return navigator.userAgent;");
+            return (string)await GetExecutor(driver).ExecuteScriptAsync("return navigator.userAgent;");
         }
         catch (Exception)
         {
@@ -43,34 +43,34 @@ public class TestUtilities
         }
     }
 
-    public static bool IsChrome(IWebDriver driver)
+    public static async Task<bool> IsChrome(IWebDriver driver)
     {
-        return GetUserAgent(driver).Contains("Chrome");
+        return (await GetUserAgent(driver)).Contains("Chrome");
     }
 
-    public static bool IsFirefox(IWebDriver driver)
+    public static async Task<bool> IsFirefox(IWebDriver driver)
     {
-        return GetUserAgent(driver).Contains("Firefox");
+        return (await GetUserAgent(driver)).Contains("Firefox");
     }
 
-    public static bool IsInternetExplorer(IWebDriver driver)
+    public static async Task<bool> IsInternetExplorer(IWebDriver driver)
     {
-        string userAgent = GetUserAgent(driver);
+        string userAgent = await GetUserAgent(driver);
         return userAgent.Contains("MSIE") || userAgent.Contains("Trident");
     }
 
-    public static bool IsIE6(IWebDriver driver)
+    public static async Task<bool> IsIE6(IWebDriver driver)
     {
-        return IsInternetExplorer(driver) && GetUserAgent(driver).Contains("MSIE 6");
+        return await IsInternetExplorer(driver) && (await GetUserAgent(driver)).Contains("MSIE 6");
     }
 
-    public static bool IsIE10OrHigher(IWebDriver driver)
+    public static async Task<bool> IsIE10OrHigher(IWebDriver driver)
     {
-        if (IsInternetExplorer(driver))
+        if (await IsInternetExplorer(driver))
         {
             string jsToExecute = "return window.navigator.appVersion;";
             // IE9 is trident version 5.  IE9 is the start of new IE.
-            string appVersionString = (string)GetExecutor(driver).ExecuteScript(jsToExecute);
+            string appVersionString = (string)await GetExecutor(driver).ExecuteScriptAsync(jsToExecute);
             int tokenStart = appVersionString.IndexOf("MSIE ") + 5;
             int tokenEnd = appVersionString.IndexOf(";", tokenStart);
             if (tokenEnd - tokenStart > 0)
@@ -88,13 +88,13 @@ public class TestUtilities
         return false;
     }
 
-    public static bool IsOldIE(IWebDriver driver)
+    public static async Task<bool> IsOldIE(IWebDriver driver)
     {
         try
         {
             string jsToExecute = "return parseInt(window.navigator.appVersion.split(' ')[0]);";
             // IE9 is trident version 5.  IE9 is the start of new IE.
-            return (long)(GetExecutor(driver).ExecuteScript(jsToExecute)) < 5;
+            return (long)await GetExecutor(driver).ExecuteScriptAsync(jsToExecute) < 5;
         }
         catch (Exception)
         {

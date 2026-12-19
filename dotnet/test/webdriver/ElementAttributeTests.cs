@@ -25,279 +25,279 @@ namespace OpenQA.Selenium.Tests;
 public class ElementAttributeTests : DriverTestFixture
 {
     [Test]
-    public void ShouldReturnNullWhenGettingTheValueOfAnAttributeThatIsNotListed()
+    public async Task ShouldReturnNullWhenGettingTheValueOfAnAttributeThatIsNotListed()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement head = Driver.FindElement(By.XPath("/html"));
-        string attribute = head.GetAttribute("cheese");
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement head = await Driver.FindElementAsync(By.XPath("/html"));
+        string attribute = await head.GetAttributeAsync("cheese");
         Assert.That(attribute, Is.Null);
     }
 
     [Test]
-    public void ShouldReturnNullWhenGettingSrcAttributeOfInvalidImgTag()
+    public async Task ShouldReturnNullWhenGettingSrcAttributeOfInvalidImgTag()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement img = Driver.FindElement(By.Id("invalidImgTag"));
-        string attribute = img.GetAttribute("src");
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement img = await Driver.FindElementAsync(By.Id("invalidImgTag"));
+        string attribute = await img.GetAttributeAsync("src");
         Assert.That(attribute, Is.Null);
     }
 
     [Test]
-    public void ShouldReturnAnAbsoluteUrlWhenGettingSrcAttributeOfAValidImgTag()
+    public async Task ShouldReturnAnAbsoluteUrlWhenGettingSrcAttributeOfAValidImgTag()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement img = Driver.FindElement(By.Id("validImgTag"));
-        string attribute = img.GetAttribute("src");
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement img = await Driver.FindElementAsync(By.Id("validImgTag"));
+        string attribute = await img.GetAttributeAsync("src");
         Assert.That(attribute, Is.EqualTo(Urls.WhereIs("icon.gif")));
     }
 
     [Test]
-    public void ShouldReturnAnAbsoluteUrlWhenGettingHrefAttributeOfAValidAnchorTag()
+    public async Task ShouldReturnAnAbsoluteUrlWhenGettingHrefAttributeOfAValidAnchorTag()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement img = Driver.FindElement(By.Id("validAnchorTag"));
-        string attribute = img.GetAttribute("href");
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement img = await Driver.FindElementAsync(By.Id("validAnchorTag"));
+        string attribute = await img.GetAttributeAsync("href");
         Assert.That(attribute, Is.EqualTo(Urls.WhereIs("icon.gif")));
     }
 
     [Test]
-    public void ShouldReturnEmptyAttributeValuesWhenPresentAndTheValueIsActuallyEmpty()
+    public async Task ShouldReturnEmptyAttributeValuesWhenPresentAndTheValueIsActuallyEmpty()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement body = Driver.FindElement(By.XPath("//body"));
-        Assert.That(body.GetAttribute("style"), Is.Empty);
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement body = await Driver.FindElementAsync(By.XPath("//body"));
+        Assert.That(await body.GetAttributeAsync("style"), Is.Empty);
     }
 
     [Test]
-    public void ShouldReturnTheValueOfTheDisabledAttributeAsNullIfNotSet()
+    public async Task ShouldReturnTheValueOfTheDisabledAttributeAsNullIfNotSet()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement inputElement = Driver.FindElement(By.XPath("//input[@id='working']"));
-        Assert.That(inputElement.GetAttribute("disabled"), Is.Null);
-        Assert.That(inputElement.Enabled, "Element is not enabled");
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement inputElement = await Driver.FindElementAsync(By.XPath("//input[@id='working']"));
+        Assert.That(await inputElement.GetAttributeAsync("disabled"), Is.Null);
+        Assert.That(await inputElement.IsEnabledAsync(), "Element is not enabled");
 
-        IWebElement pElement = Driver.FindElement(By.Id("peas"));
-        Assert.That(inputElement.GetAttribute("disabled"), Is.Null);
-        Assert.That(inputElement.Enabled, "Element is not enabled");
+        IWebElement pElement = await Driver.FindElementAsync(By.Id("peas"));
+        Assert.That(await inputElement.GetAttributeAsync("disabled"), Is.Null);
+        Assert.That(await inputElement.IsEnabledAsync(), "Element is not enabled");
     }
 
     [Test]
-    public void ShouldReturnTheValueOfTheIndexAttrbuteEvenIfItIsMissing()
+    public async Task ShouldReturnTheValueOfTheIndexAttrbuteEvenIfItIsMissing()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        IWebElement multiSelect = Driver.FindElement(By.Id("multi"));
-        ReadOnlyCollection<IWebElement> options = multiSelect.FindElements(By.TagName("option"));
-        Assert.That(options[1].GetAttribute("index"), Is.EqualTo("1"));
+        IWebElement multiSelect = await Driver.FindElementAsync(By.Id("multi"));
+        ReadOnlyCollection<IWebElement> options = await multiSelect.FindElementsAsync(By.TagName("option"));
+        Assert.That(await options[1].GetAttributeAsync("index"), Is.EqualTo("1"));
     }
 
     [Test]
-    public void ShouldIndicateTheElementsThatAreDisabledAreNotEnabled()
+    public async Task ShouldIndicateTheElementsThatAreDisabledAreNotEnabled()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement inputElement = Driver.FindElement(By.XPath("//input[@id='notWorking']"));
-        Assert.That(inputElement.Enabled, Is.False, "Element should be disabled");
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement inputElement = await Driver.FindElementAsync(By.XPath("//input[@id='notWorking']"));
+        Assert.That(await inputElement.IsEnabledAsync(), Is.False, "Element should be disabled");
 
-        inputElement = Driver.FindElement(By.XPath("//input[@id='working']"));
-        Assert.That(inputElement.Enabled, Is.True, "Element should be enabled");
+        inputElement = await Driver.FindElementAsync(By.XPath("//input[@id='working']"));
+        Assert.That(await inputElement.IsEnabledAsync(), Is.True, "Element should be enabled");
     }
 
     [Test]
-    public void ElementsShouldBeDisabledIfTheyAreDisabledUsingRandomDisabledStrings()
+    public async Task ElementsShouldBeDisabledIfTheyAreDisabledUsingRandomDisabledStrings()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement disabledTextElement1 = Driver.FindElement(By.Id("disabledTextElement1"));
-        Assert.That(disabledTextElement1.Enabled, Is.False, "disabledTextElement1 should be disabled");
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement disabledTextElement1 = await Driver.FindElementAsync(By.Id("disabledTextElement1"));
+        Assert.That(await disabledTextElement1.IsEnabledAsync(), Is.False, "disabledTextElement1 should be disabled");
 
-        IWebElement disabledTextElement2 = Driver.FindElement(By.Id("disabledTextElement2"));
-        Assert.That(disabledTextElement2.Enabled, Is.False, "disabledTextElement2 should be disabled");
+        IWebElement disabledTextElement2 = await Driver.FindElementAsync(By.Id("disabledTextElement2"));
+        Assert.That(await disabledTextElement2.IsEnabledAsync(), Is.False, "disabledTextElement2 should be disabled");
 
-        IWebElement disabledSubmitElement = Driver.FindElement(By.Id("disabledSubmitElement"));
-        Assert.That(disabledSubmitElement.Enabled, Is.False, "disabledSubmitElement should be disabled");
+        IWebElement disabledSubmitElement = await Driver.FindElementAsync(By.Id("disabledSubmitElement"));
+        Assert.That(await disabledSubmitElement.IsEnabledAsync(), Is.False, "disabledSubmitElement should be disabled");
     }
 
     [Test]
-    public void ShouldThrowExceptionIfSendingKeysToElementDisabledUsingRandomDisabledStrings()
+    public async Task ShouldThrowExceptionIfSendingKeysToElementDisabledUsingRandomDisabledStrings()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement disabledTextElement1 = Driver.FindElement(By.Id("disabledTextElement1"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement disabledTextElement1 = await Driver.FindElementAsync(By.Id("disabledTextElement1"));
 
-        Assert.That(() =>
+        Assert.That(async () =>
         {
-            disabledTextElement1.SendKeys("foo");
+            await disabledTextElement1.SendKeysAsync("foo");
         }, Throws.TypeOf<ElementNotInteractableException>());
 
-        Assert.That(disabledTextElement1.Text, Is.Empty);
+        Assert.That(await disabledTextElement1.GetTextAsync(), Is.Empty);
 
-        IWebElement disabledTextElement2 = Driver.FindElement(By.Id("disabledTextElement2"));
+        IWebElement disabledTextElement2 = await Driver.FindElementAsync(By.Id("disabledTextElement2"));
 
         Assert.That(
-            () => disabledTextElement2.SendKeys("bar"),
+            async () => await disabledTextElement2.SendKeysAsync("bar"),
             Throws.TypeOf<ElementNotInteractableException>());
 
-        Assert.That(disabledTextElement2.Text, Is.Empty);
+        Assert.That(await disabledTextElement2.GetTextAsync(), Is.Empty);
     }
 
     [Test]
-    public void ShouldIndicateWhenATextAreaIsDisabled()
+    public async Task ShouldIndicateWhenATextAreaIsDisabled()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement textArea = Driver.FindElement(By.XPath("//textarea[@id='notWorkingArea']"));
-        Assert.That(textArea.Enabled, Is.False);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement textArea = await Driver.FindElementAsync(By.XPath("//textarea[@id='notWorkingArea']"));
+        Assert.That(await textArea.IsEnabledAsync(), Is.False);
     }
 
     [Test]
-    public void ShouldIndicateWhenASelectIsDisabled()
+    public async Task ShouldIndicateWhenASelectIsDisabled()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        IWebElement enabled = Driver.FindElement(By.Name("selectomatic"));
-        IWebElement disabled = Driver.FindElement(By.Name("no-select"));
+        IWebElement enabled = await Driver.FindElementAsync(By.Name("selectomatic"));
+        IWebElement disabled = await Driver.FindElementAsync(By.Name("no-select"));
 
-        Assert.That(enabled.Enabled, Is.True, "Expected select element to be enabled");
-        Assert.That(disabled.Enabled, Is.False, "Expected select element to be disabled");
+        Assert.That(await enabled.IsEnabledAsync(), Is.True, "Expected select element to be enabled");
+        Assert.That(await disabled.IsEnabledAsync(), Is.False, "Expected select element to be disabled");
     }
 
     [Test]
-    public void ShouldReturnTheValueOfCheckedForACheckboxOnlyIfItIsChecked()
+    public async Task ShouldReturnTheValueOfCheckedForACheckboxOnlyIfItIsChecked()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement checkbox = Driver.FindElement(By.XPath("//input[@id='checky']"));
-        Assert.That(checkbox.GetAttribute("checked"), Is.Null);
-        checkbox.Click();
-        Assert.That(checkbox.GetAttribute("checked"), Is.EqualTo("true"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement checkbox = await Driver.FindElementAsync(By.XPath("//input[@id='checky']"));
+        Assert.That(await checkbox.GetAttributeAsync("checked"), Is.Null);
+        await checkbox.ClickAsync();
+        Assert.That(await checkbox.GetAttributeAsync("checked"), Is.EqualTo("true"));
     }
 
     [Test]
-    public void ShouldOnlyReturnTheValueOfSelectedForRadioButtonsIfItIsSet()
+    public async Task ShouldOnlyReturnTheValueOfSelectedForRadioButtonsIfItIsSet()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement neverSelected = Driver.FindElement(By.Id("cheese"));
-        IWebElement initiallyNotSelected = Driver.FindElement(By.Id("peas"));
-        IWebElement initiallySelected = Driver.FindElement(By.Id("cheese_and_peas"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement neverSelected = await Driver.FindElementAsync(By.Id("cheese"));
+        IWebElement initiallyNotSelected = await Driver.FindElementAsync(By.Id("peas"));
+        IWebElement initiallySelected = await Driver.FindElementAsync(By.Id("cheese_and_peas"));
 
-        Assert.That(neverSelected.GetAttribute("selected"), Is.Null, "false");
-        Assert.That(initiallyNotSelected.GetAttribute("selected"), Is.Null, "false");
-        Assert.That(initiallySelected.GetAttribute("selected"), Is.EqualTo("true"), "true");
+        Assert.That(await neverSelected.GetAttributeAsync("selected"), Is.Null, "false");
+        Assert.That(await initiallyNotSelected.GetAttributeAsync("selected"), Is.Null, "false");
+        Assert.That(await initiallySelected.GetAttributeAsync("selected"), Is.EqualTo("true"), "true");
 
-        initiallyNotSelected.Click();
-        Assert.That(neverSelected.GetAttribute("selected"), Is.Null);
-        Assert.That(initiallyNotSelected.GetAttribute("selected"), Is.EqualTo("true"));
-        Assert.That(initiallySelected.GetAttribute("selected"), Is.Null);
+        await initiallyNotSelected.ClickAsync();
+        Assert.That(await neverSelected.GetAttributeAsync("selected"), Is.Null);
+        Assert.That(await initiallyNotSelected.GetAttributeAsync("selected"), Is.EqualTo("true"));
+        Assert.That(await initiallySelected.GetAttributeAsync("selected"), Is.Null);
     }
 
     [Test]
-    public void ShouldReturnTheValueOfSelectedForOptionsOnlyIfTheyAreSelected()
+    public async Task ShouldReturnTheValueOfSelectedForOptionsOnlyIfTheyAreSelected()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement selectBox = Driver.FindElement(By.XPath("//select[@name='selectomatic']"));
-        ReadOnlyCollection<IWebElement> options = selectBox.FindElements(By.TagName("option"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement selectBox = await Driver.FindElementAsync(By.XPath("//select[@name='selectomatic']"));
+        ReadOnlyCollection<IWebElement> options = await selectBox.FindElementsAsync(By.TagName("option"));
         IWebElement one = options[0];
         IWebElement two = options[1];
-        Assert.That(one.Selected, Is.True);
-        Assert.That(two.Selected, Is.False);
-        Assert.That(one.GetAttribute("selected"), Is.EqualTo("true"));
-        Assert.That(two.GetAttribute("selected"), Is.Null);
+        Assert.That(await one.IsSelectedAsync(), Is.True);
+        Assert.That(await two.IsSelectedAsync(), Is.False);
+        Assert.That(await one.GetAttributeAsync("selected"), Is.EqualTo("true"));
+        Assert.That(await two.GetAttributeAsync("selected"), Is.Null);
     }
 
     [Test]
-    public void ShouldReturnValueOfClassAttributeOfAnElement()
+    public async Task ShouldReturnValueOfClassAttributeOfAnElement()
     {
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        IWebElement heading = Driver.FindElement(By.XPath("//h1"));
-        String className = heading.GetAttribute("class");
+        IWebElement heading = await Driver.FindElementAsync(By.XPath("//h1"));
+        String className = await heading.GetAttributeAsync("class");
 
         Assert.That(className, Is.EqualTo("header"));
     }
 
     [Test]
-    public void ShouldReturnTheContentsOfATextAreaAsItsValue()
+    public async Task ShouldReturnTheContentsOfATextAreaAsItsValue()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        String value = Driver.FindElement(By.Id("withText")).GetAttribute("value");
+        String value = await (await Driver.FindElementAsync(By.Id("withText"))).GetAttributeAsync("value");
 
         Assert.That(value, Is.EqualTo("Example text"));
     }
 
     [Test]
-    public void ShouldReturnInnerHtml()
+    public async Task ShouldReturnInnerHtml()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        string html = Driver.FindElement(By.Id("wrappingtext")).GetAttribute("innerHTML");
+        string html = await (await Driver.FindElementAsync(By.Id("wrappingtext"))).GetAttributeAsync("innerHTML");
         Assert.That(html, Does.Contain("<tbody>"));
     }
 
     [Test]
-    public void ShouldTreatReadonlyAsAValue()
+    public async Task ShouldTreatReadonlyAsAValue()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        IWebElement element = Driver.FindElement(By.Name("readonly"));
-        string readOnlyAttribute = element.GetAttribute("readonly");
+        IWebElement element = await Driver.FindElementAsync(By.Name("readonly"));
+        string readOnlyAttribute = await element.GetAttributeAsync("readonly");
 
         Assert.That(readOnlyAttribute, Is.Not.Null);
 
-        IWebElement textInput = Driver.FindElement(By.Name("x"));
-        string notReadOnly = textInput.GetAttribute("readonly");
+        IWebElement textInput = await Driver.FindElementAsync(By.Name("x"));
+        string notReadOnly = await textInput.GetAttributeAsync("readonly");
 
         Assert.That(notReadOnly, Is.Null);
     }
 
     [Test]
-    public void ShouldReturnHiddenTextForTextContentAttribute()
+    public async Task ShouldReturnHiddenTextForTextContentAttribute()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        IWebElement element = Driver.FindElement(By.Id("hiddenline"));
-        string textContent = element.GetAttribute("textContent");
+        IWebElement element = await Driver.FindElementAsync(By.Id("hiddenline"));
+        string textContent = await element.GetAttributeAsync("textContent");
 
         Assert.That(textContent, Is.EqualTo("A hidden line of text"));
     }
 
     [Test]
-    public void ShouldGetNumericAtribute()
+    public async Task ShouldGetNumericAtribute()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement element = Driver.FindElement(By.Id("withText"));
-        Assert.That(element.GetAttribute("rows"), Is.EqualTo("5"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("withText"));
+        Assert.That(await element.GetAttributeAsync("rows"), Is.EqualTo("5"));
     }
 
     [Test]
-    public void CanReturnATextApproximationOfTheStyleAttribute()
+    public async Task CanReturnATextApproximationOfTheStyleAttribute()
     {
-        Driver.Url = Urls.JavascriptPage;
-        string style = Driver.FindElement(By.Id("red-item")).GetAttribute("style");
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        string style = await (await Driver.FindElementAsync(By.Id("red-item"))).GetAttributeAsync("style");
 
         Assert.That(style.ToLower(), Does.Contain("background-color"));
     }
 
-    public void ShouldCorrectlyReportValueOfColspan()
+    public async Task ShouldCorrectlyReportValueOfColspan()
     {
-        Driver.Url = Urls.Tables;
+        await Driver.Navigate().GoToUrlAsync(Urls.Tables);
         Thread.Sleep(1000);
 
-        IWebElement th1 = Driver.FindElement(By.Id("th1"));
-        IWebElement td2 = Driver.FindElement(By.Id("td2"));
+        IWebElement th1 = await Driver.FindElementAsync(By.Id("th1"));
+        IWebElement td2 = await Driver.FindElementAsync(By.Id("td2"));
 
-        Assert.That(th1.GetAttribute("id"), Is.EqualTo("th1"), "th1 id");
-        Assert.That(th1.GetAttribute("colspan"), Is.EqualTo("3"), "th1 colspan should be 3");
+        Assert.That(await th1.GetAttributeAsync("id"), Is.EqualTo("th1"), "th1 id");
+        Assert.That(await th1.GetAttributeAsync("colspan"), Is.EqualTo("3"), "th1 colspan should be 3");
 
-        Assert.That(td2.GetAttribute("id"), Is.EqualTo("td2"), "td2 id");
-        Assert.That(td2.GetAttribute("colspan"), Is.EqualTo("2"), "td2 colspan should be 2");
+        Assert.That(await td2.GetAttributeAsync("id"), Is.EqualTo("td2"), "td2 id");
+        Assert.That(await td2.GetAttributeAsync("colspan"), Is.EqualTo("2"), "td2 colspan should be 2");
     }
 
     // This is a test-case re-creating issue 900.
     [Test]
-    public void ShouldReturnValueOfOnClickAttribute()
+    public async Task ShouldReturnValueOfOnClickAttribute()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement mouseclickDiv = Driver.FindElement(By.Id("mouseclick"));
+        IWebElement mouseclickDiv = await Driver.FindElementAsync(By.Id("mouseclick"));
 
-        string onClickValue = mouseclickDiv.GetAttribute("onclick");
+        string onClickValue = await mouseclickDiv.GetAttributeAsync("onclick");
         string expectedOnClickValue = "displayMessage('mouse click');";
         List<string> acceptableOnClickValues = new List<string>();
         acceptableOnClickValues.Add("javascript:" + expectedOnClickValue);
@@ -305,135 +305,135 @@ public class ElementAttributeTests : DriverTestFixture
         acceptableOnClickValues.Add("function onclick()\n{\n" + expectedOnClickValue + "\n}");
         Assert.That(acceptableOnClickValues, Contains.Item(onClickValue));
 
-        IWebElement mousedownDiv = Driver.FindElement(By.Id("mousedown"));
-        Assert.That(mousedownDiv.GetAttribute("onclick"), Is.Null);
+        IWebElement mousedownDiv = await Driver.FindElementAsync(By.Id("mousedown"));
+        Assert.That(await mousedownDiv.GetAttributeAsync("onclick"), Is.Null);
     }
 
     [Test]
-    public void GetAttributeDoesNotReturnAnObjectForSvgProperties()
+    public async Task GetAttributeDoesNotReturnAnObjectForSvgProperties()
     {
-        if (TestUtilities.IsOldIE(Driver))
+        if (await TestUtilities.IsOldIE(Driver))
         {
             Assert.Ignore("IE8 and earlier do not support SVG");
         }
 
-        Driver.Url = Urls.SvgPage;
-        IWebElement svgElement = Driver.FindElement(By.Id("rotate"));
-        Assert.That(svgElement.GetAttribute("transform"), Is.EqualTo("rotate(30)"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SvgPage);
+        IWebElement svgElement = await Driver.FindElementAsync(By.Id("rotate"));
+        Assert.That(await svgElement.GetAttributeAsync("transform"), Is.EqualTo("rotate(30)"));
     }
 
     [Test]
-    public void CanRetrieveTheCurrentValueOfATextFormField_textInput()
+    public async Task CanRetrieveTheCurrentValueOfATextFormField_textInput()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement element = Driver.FindElement(By.Id("working"));
-        Assert.That(element.GetAttribute("value"), Is.Empty);
-        element.SendKeys("hello world");
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("hello world"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("working"));
+        Assert.That(await element.GetAttributeAsync("value"), Is.Empty);
+        await element.SendKeysAsync("hello world");
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("hello world"));
     }
 
     [Test]
-    public void CanRetrieveTheCurrentValueOfATextFormField_emailInput()
+    public async Task CanRetrieveTheCurrentValueOfATextFormField_emailInput()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement element = Driver.FindElement(By.Id("email"));
-        Assert.That(element.GetAttribute("value"), Is.Empty);
-        element.SendKeys("hello world");
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("hello world"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("email"));
+        Assert.That(await element.GetAttributeAsync("value"), Is.Empty);
+        await element.SendKeysAsync("hello world");
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("hello world"));
     }
 
     [Test]
-    public void CanRetrieveTheCurrentValueOfATextFormField_textArea()
+    public async Task CanRetrieveTheCurrentValueOfATextFormField_textArea()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement element = Driver.FindElement(By.Id("emptyTextArea"));
-        Assert.That(element.GetAttribute("value"), Is.Empty);
-        element.SendKeys("hello world");
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("hello world"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("emptyTextArea"));
+        Assert.That(await element.GetAttributeAsync("value"), Is.Empty);
+        await element.SendKeysAsync("hello world");
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("hello world"));
     }
 
     [Test]
-    public void ShouldReturnNullForNonPresentBooleanAttributes()
+    public async Task ShouldReturnNullForNonPresentBooleanAttributes()
     {
-        Driver.Url = Urls.BooleanAttributes;
-        IWebElement element1 = Driver.FindElement(By.Id("working"));
-        Assert.That(element1.GetAttribute("required"), Is.Null);
-        IWebElement element2 = Driver.FindElement(By.Id("wallace"));
-        Assert.That(element2.GetAttribute("nowrap"), Is.Null);
+        await Driver.Navigate().GoToUrlAsync(Urls.BooleanAttributes);
+        IWebElement element1 = await Driver.FindElementAsync(By.Id("working"));
+        Assert.That(await element1.GetAttributeAsync("required"), Is.Null);
+        IWebElement element2 = await Driver.FindElementAsync(By.Id("wallace"));
+        Assert.That(await element2.GetAttributeAsync("nowrap"), Is.Null);
     }
 
     [Test]
-    public void ShouldReturnTrueForPresentBooleanAttributes()
+    public async Task ShouldReturnTrueForPresentBooleanAttributes()
     {
-        Driver.Url = Urls.BooleanAttributes;
-        IWebElement element1 = Driver.FindElement(By.Id("emailRequired"));
-        Assert.That(element1.GetAttribute("required"), Is.EqualTo("true"));
-        IWebElement element2 = Driver.FindElement(By.Id("emptyTextAreaRequired"));
-        Assert.That(element2.GetAttribute("required"), Is.EqualTo("true"));
-        IWebElement element3 = Driver.FindElement(By.Id("inputRequired"));
-        Assert.That(element3.GetAttribute("required"), Is.EqualTo("true"));
-        IWebElement element4 = Driver.FindElement(By.Id("textAreaRequired"));
-        Assert.That(element4.GetAttribute("required"), Is.EqualTo("true"));
-        IWebElement element5 = Driver.FindElement(By.Id("unwrappable"));
-        Assert.That(element5.GetAttribute("nowrap"), Is.EqualTo("true"));
+        await Driver.Navigate().GoToUrlAsync(Urls.BooleanAttributes);
+        IWebElement element1 = await Driver.FindElementAsync(By.Id("emailRequired"));
+        Assert.That(await element1.GetAttributeAsync("required"), Is.EqualTo("true"));
+        IWebElement element2 = await Driver.FindElementAsync(By.Id("emptyTextAreaRequired"));
+        Assert.That(await element2.GetAttributeAsync("required"), Is.EqualTo("true"));
+        IWebElement element3 = await Driver.FindElementAsync(By.Id("inputRequired"));
+        Assert.That(await element3.GetAttributeAsync("required"), Is.EqualTo("true"));
+        IWebElement element4 = await Driver.FindElementAsync(By.Id("textAreaRequired"));
+        Assert.That(await element4.GetAttributeAsync("required"), Is.EqualTo("true"));
+        IWebElement element5 = await Driver.FindElementAsync(By.Id("unwrappable"));
+        Assert.That(await element5.GetAttributeAsync("nowrap"), Is.EqualTo("true"));
     }
 
     [Test]
-    public void MultipleAttributeShouldBeNullWhenNotSet()
+    public async Task MultipleAttributeShouldBeNullWhenNotSet()
     {
-        Driver.Url = Urls.SelectPage;
-        IWebElement element = Driver.FindElement(By.Id("selectWithoutMultiple"));
-        Assert.That(element.GetAttribute("multiple"), Is.Null);
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("selectWithoutMultiple"));
+        Assert.That(await element.GetAttributeAsync("multiple"), Is.Null);
     }
 
     [Test]
-    public void MultipleAttributeShouldBeTrueWhenSet()
+    public async Task MultipleAttributeShouldBeTrueWhenSet()
     {
-        Driver.Url = Urls.SelectPage;
-        IWebElement element = Driver.FindElement(By.Id("selectWithMultipleEqualsMultiple"));
-        Assert.That(element.GetAttribute("multiple"), Is.EqualTo("true"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("selectWithMultipleEqualsMultiple"));
+        Assert.That(await element.GetAttributeAsync("multiple"), Is.EqualTo("true"));
     }
 
     [Test]
-    public void MultipleAttributeShouldBeTrueWhenSelectHasMultipleWithValueAsBlank()
+    public async Task MultipleAttributeShouldBeTrueWhenSelectHasMultipleWithValueAsBlank()
     {
-        Driver.Url = Urls.SelectPage;
-        IWebElement element = Driver.FindElement(By.Id("selectWithEmptyStringMultiple"));
-        Assert.That(element.GetAttribute("multiple"), Is.EqualTo("true"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("selectWithEmptyStringMultiple"));
+        Assert.That(await element.GetAttributeAsync("multiple"), Is.EqualTo("true"));
     }
 
     [Test]
-    public void MultipleAttributeShouldBeTrueWhenSelectHasMultipleWithoutAValue()
+    public async Task MultipleAttributeShouldBeTrueWhenSelectHasMultipleWithoutAValue()
     {
-        Driver.Url = Urls.SelectPage;
-        IWebElement element = Driver.FindElement(By.Id("selectWithMultipleWithoutValue"));
-        Assert.That(element.GetAttribute("multiple"), Is.EqualTo("true"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("selectWithMultipleWithoutValue"));
+        Assert.That(await element.GetAttributeAsync("multiple"), Is.EqualTo("true"));
     }
 
     [Test]
-    public void MultipleAttributeShouldBeTrueWhenSelectHasMultipleWithValueAsSomethingElse()
+    public async Task MultipleAttributeShouldBeTrueWhenSelectHasMultipleWithValueAsSomethingElse()
     {
-        Driver.Url = Urls.SelectPage;
-        IWebElement element = Driver.FindElement(By.Id("selectWithRandomMultipleValue"));
-        Assert.That(element.GetAttribute("multiple"), Is.EqualTo("true"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("selectWithRandomMultipleValue"));
+        Assert.That(await element.GetAttributeAsync("multiple"), Is.EqualTo("true"));
     }
 
     [Test]
-    public void GetAttributeOfUserDefinedProperty()
+    public async Task GetAttributeOfUserDefinedProperty()
     {
-        Driver.Url = Urls.WhereIs("userDefinedProperty.html");
-        IWebElement element = Driver.FindElement(By.Id("d"));
-        Assert.That(element.GetAttribute("dynamicProperty"), Is.EqualTo("sampleValue"));
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("userDefinedProperty.html"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("d"));
+        Assert.That(await element.GetAttributeAsync("dynamicProperty"), Is.EqualTo("sampleValue"));
     }
 
     [Test]
-    public void ShouldReturnValueOfClassAttributeOfAnElementAfterSwitchingIFrame()
+    public async Task ShouldReturnValueOfClassAttributeOfAnElementAfterSwitchingIFrame()
     {
-        Driver.Url = Urls.IframesPage;
-        Driver.SwitchTo().Frame("iframe1");
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        await Driver.SwitchTo().FrameAsync("iframe1");
 
-        IWebElement wallace = Driver.FindElement(By.XPath("//div[@id='wallace']"));
-        String className = wallace.GetAttribute("class");
+        IWebElement wallace = await Driver.FindElementAsync(By.XPath("//div[@id='wallace']"));
+        String className = await wallace.GetAttributeAsync("class");
         Assert.That(className, Is.EqualTo("gromit"));
     }
 }
