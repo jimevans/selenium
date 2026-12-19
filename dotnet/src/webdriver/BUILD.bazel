@@ -42,39 +42,6 @@ generated_resource_utilities(
 )
 
 csharp_sourcelink_library(
-    name = "webdriver-net462",
-    srcs = [
-        ":assembly-info",
-        ":resource-utilities",
-    ] + glob([
-        "**/*.cs",
-    ]) + ["//dotnet/src/webdriver/DevTools:srcs"] + devtools_version_targets(),
-    out = "Selenium.WebDriver",
-    keyfile = "//dotnet:Selenium.snk",
-    langversion = "14.0",
-    nullable = "enable",
-    target_frameworks = [
-        "net462",
-    ],
-    visibility = [
-        "//dotnet:__subpackages__",
-    ],
-    deps = [
-        nuget_package("Microsoft.Bcl.AsyncInterfaces"),
-        nuget_package("System.Buffers"),
-        nuget_package("System.Collections.Immutable"),
-        nuget_package("System.Diagnostics.DiagnosticSource"),
-        nuget_package("System.Threading.Tasks.Extensions"),
-        nuget_package("System.Memory"),
-        nuget_package("System.Runtime.CompilerServices.Unsafe"),
-        nuget_package("System.Text.Encodings.Web"),
-        nuget_package("System.Text.Json"),
-        nuget_package("System.Threading.Channels"),
-        nuget_package("System.ValueTuple"),
-    ],
-)
-
-csharp_sourcelink_library(
     name = "webdriver-netstandard2.0",
     srcs = [
         ":assembly-info",
@@ -97,19 +64,18 @@ csharp_sourcelink_library(
         nuget_package("NETStandard.Library"),
         nuget_package("Microsoft.Bcl.AsyncInterfaces"),
         nuget_package("System.Buffers"),
-        nuget_package("System.Collections.Immutable"),
         nuget_package("System.Diagnostics.DiagnosticSource"),
-        nuget_package("System.Threading.Channels"),
         nuget_package("System.Threading.Tasks.Extensions"),
         nuget_package("System.Memory"),
         nuget_package("System.Runtime.CompilerServices.Unsafe"),
         nuget_package("System.Text.Encodings.Web"),
         nuget_package("System.Text.Json"),
+        nuget_package("WebDriverBiDi"),
     ],
 )
 
 csharp_sourcelink_library(
-    name = "webdriver-net8.0",
+    name = "webdriver-net10.0",
     srcs = [
         ":assembly-info",
         ":resource-utilities",
@@ -119,18 +85,21 @@ csharp_sourcelink_library(
     out = "Selenium.WebDriver",
     defines = [
         "NET8_0_OR_GREATER",
+        "NET10_0_OR_GREATER",
     ],
     keyfile = "//dotnet:Selenium.snk",
     langversion = "14.0",
     nullable = "enable",
     resources = [],
     target_frameworks = [
-        "net8.0",
+        "net10.0",
     ],
     visibility = [
         "//dotnet:__subpackages__",
     ],
-    deps = [],
+    deps = [
+        nuget_package("WebDriverBiDi"),
+    ],
 )
 
 copy_file(
@@ -209,8 +178,7 @@ nuget_pack(
     },
     id = "Selenium.WebDriver",
     libs = {
-        ":webdriver-net462": "Selenium.WebDriver",
-        ":webdriver-net8.0": "Selenium.WebDriver",
+        ":webdriver-net10.0": "Selenium.WebDriver",
         ":webdriver-netstandard2.0": "Selenium.WebDriver",
     },
     nuspec_template = "Selenium.WebDriver.nuspec",

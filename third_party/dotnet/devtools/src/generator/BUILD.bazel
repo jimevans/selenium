@@ -2,10 +2,17 @@ load("//dotnet:defs.bzl", "csharp_binary", "nuget_package")
 
 csharp_binary(
     name = "generator",
-    srcs = glob(["**/*.cs"]),
+    srcs = glob(
+        ["**/*.cs"],
+        # IDEs write generated sources here, one set per target framework
+        exclude = [
+            "bin/**",
+            "obj/**",
+        ],
+    ),
     nullable = "enable",
     # Used as a tool in our build, so just target one framework
-    target_frameworks = ["net8.0"],
+    target_frameworks = ["net10.0"],
     visibility = [
         "//dotnet:__subpackages__",
     ],

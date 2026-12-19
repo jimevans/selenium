@@ -1,5 +1,5 @@
 group nuget
-framework: net462,net8.0,netstandard2.0
+framework: net10.0,netstandard2.0
 strategy: min
 source https://api.nuget.org/v3/index.json
 
@@ -15,8 +15,7 @@ nuget NUnit.Analyzers 4.15.0
 nuget NUnit3TestAdapter 6.2.0
 nuget Microsoft.Testing.Platform 2.1.0
 nuget Microsoft.Testing.Extensions.VSTestBridge 2.1.0
-nuget System.Collections.Immutable 8.0.0
 nuget System.Diagnostics.DiagnosticSource 6.0.0
-nuget System.Text.Json 8.0.6
-nuget System.Threading.Channels 8.0.0
+nuget System.Text.Json 11.0.1
 nuget Runfiles 0.14.0
+nuget WebDriverBiDi 0.0.66
