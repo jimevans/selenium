@@ -90,7 +90,7 @@ public static partial class SeleniumManager
         {
             platform = SupportedPlatform.MacOS;
         }
-#elif NETSTANDARD2_0
+#else
         SupportedPlatform? platform = null;
 
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
@@ -105,8 +105,6 @@ public static partial class SeleniumManager
         {
             platform = SupportedPlatform.MacOS;
         }
-#elif NET462
-        var platform = SupportedPlatform.Windows;
 #endif
 
         var seleniumManagerFileName = platform switch
@@ -133,13 +131,9 @@ public static partial class SeleniumManager
                     break;
                 case SupportedPlatform.Linux:
                     // linux-musl-* resolves through these, so no generic "linux" folder is needed.
-#if !NET462
                     var linuxRid = RuntimeInformation.ProcessArchitecture == Architecture.Arm64
                         ? "linux-arm64"
                         : "linux-x64";
-#else
-                    const string linuxRid = "linux-x64";
-#endif
                     probingPaths.Add(Path.Combine(baseDirectory, "runtimes", linuxRid, "native", seleniumManagerFileName));
                     break;
                 case SupportedPlatform.MacOS:
@@ -148,7 +142,6 @@ public static partial class SeleniumManager
             }
         }
 
-#if !NET462
         // Supporting .NET5+ applications deployed as bundled applications (single file or AOT).
         // In this case bootstrapper extracts the native libraries into a temporary directory.
         // Most interesting build properties: "IncludeNativeLibrariesForSelfExtract" and "IncludeAllContentForSelfExtract".
@@ -158,7 +151,6 @@ public static partial class SeleniumManager
         {
             probingPaths.AddRange(nativeDllSearchDirectories.Split(new char[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries).Select(path => Path.Combine(path, seleniumManagerFileName)));
         }
-#endif
 
         // Covering the case when the application is hosted by another application, most likely
         // we can find Selenium Manager in the assembly location, because "AppContext.BaseDirectory"

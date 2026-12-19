@@ -34,12 +34,12 @@ public class MyFeatureTests : DriverTestFixture
 
 ### Unit Tests
 
-In-process unit tests are organized under `dotnet/test/unit`; WebDriver unit tests live in `dotnet/test/unit/webdriver` in the `Selenium.WebDriver.UnitTests` project. Keep these tests isolated from browser launches, real filesystem and network access, and child processes; use in-process fakes for dependencies when needed, such as the BiDi `FakeTransport`. This project has no browser setup fixture, test web server, or browser configuration.
+In-process unit tests are organized under `dotnet/test/unit`; WebDriver unit tests live in `dotnet/test/unit/webdriver` in the `Selenium.WebDriver.UnitTests` project. Keep these tests isolated from browser launches, real filesystem and network access, and child processes; use in-process fakes for dependencies when needed. This project has no browser setup fixture, test web server, or browser configuration.
 
 ```shell
 bazel test //dotnet/test/unit/...                       # All unit tests, no browser variants
 bazel test //dotnet/test/unit/webdriver/...            # WebDriver unit tests
-bazel test //dotnet/test/unit/webdriver:BiDi/SessionUnitTests # One fixture
+bazel test //dotnet/test/unit/webdriver:CookieTests             # One fixture
 bazel test //dotnet/test/unit/... --test_output=all --cache_test_results=no
 ```
 
@@ -143,7 +143,6 @@ From `EnvironmentManager.Instance`:
 dotnet/test/
 ├── unit/                           # In-process unit projects grouped by production library
 │   └── webdriver/                  # WebDriver unit project; no browser/server infrastructure
-│       └── BiDi/                   # BiDi unit tests and fake transport
 ├── testing.nunit/                  # Shared browser-test NUnit infrastructure
 │   ├── DriverTestFixture.cs        # Base class
 │   ├── AssemblyFixtureBase.cs      # Base for each project's [SetUpFixture]
