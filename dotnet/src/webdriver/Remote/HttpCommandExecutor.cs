@@ -148,6 +148,7 @@ public class HttpCommandExecutor : ICommandExecutor
     /// <param name="commandToExecute">The command you wish to execute.</param>
     /// <returns>A response from the browser.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="commandToExecute"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use ExecuteAsync instead.")]
     public virtual Response Execute(Command commandToExecute)
     {
         return Task.Run(() => this.ExecuteAsync(commandToExecute)).GetAwaiter().GetResult();
@@ -157,9 +158,10 @@ public class HttpCommandExecutor : ICommandExecutor
     /// Executes a command as an asynchronous task.
     /// </summary>
     /// <param name="commandToExecute">The command you wish to execute.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task object representing the asynchronous operation.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="commandToExecute"/> is <see langword="null"/>.</exception>
-    public virtual async Task<Response> ExecuteAsync(Command commandToExecute)
+    public virtual async Task<Response> ExecuteAsync(Command commandToExecute, CancellationToken cancellationToken = default)
     {
         if (commandToExecute == null)
         {
@@ -181,14 +183,14 @@ public class HttpCommandExecutor : ICommandExecutor
         HttpResponseInfo responseInfo;
         try
         {
-            responseInfo = await this.MakeHttpRequest(requestInfo).ConfigureAwait(false);
+            responseInfo = await this.MakeHttpRequest(requestInfo, cancellationToken).ConfigureAwait(false);
         }
         catch (HttpRequestException ex)
         {
             string unknownErrorMessage = "An unknown exception was encountered sending an HTTP request to the remote WebDriver server for URL {0}. The exception message was: {1}";
             throw new WebDriverException(string.Format(CultureInfo.InvariantCulture, unknownErrorMessage, requestInfo.FullUri.AbsoluteUri, ex.Message), ex);
         }
-        catch (TaskCanceledException ex)
+        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
             string timeoutMessage = "The HTTP request to the remote WebDriver server for URL {0} timed out after {1} seconds.";
             throw new WebDriverException(string.Format(CultureInfo.InvariantCulture, timeoutMessage, requestInfo.FullUri.AbsoluteUri, this.serverResponseTimeout.TotalSeconds), ex);
@@ -269,7 +271,7 @@ public class HttpCommandExecutor : ICommandExecutor
         return client;
     }
 
-    private async Task<HttpResponseInfo> MakeHttpRequest(HttpRequestInfo requestInfo)
+    private async Task<HttpResponseInfo> MakeHttpRequest(HttpRequestInfo requestInfo, CancellationToken cancellationToken)
     {
         SendingRemoteHttpRequestEventArgs eventArgs = new SendingRemoteHttpRequestEventArgs(requestInfo.HttpMethod, requestInfo.FullUri.ToString(), requestInfo.RequestBody);
         this.OnSendingRemoteHttpRequest(eventArgs);
@@ -303,7 +305,7 @@ public class HttpCommandExecutor : ICommandExecutor
                 requestMessage.Content.Headers.ContentType = contentTypeHeader;
             }
 
-            using (HttpResponseMessage responseMessage = await this.client.Value.SendAsync(requestMessage).ConfigureAwait(false))
+            using (HttpResponseMessage responseMessage = await this.client.Value.SendAsync(requestMessage, cancellationToken).ConfigureAwait(false))
             {
                 var responseBody = await responseMessage.Content.ReadAsStringAsync().ConfigureAwait(false);
                 var responseContentType = responseMessage.Content.Headers.ContentType?.ToString();

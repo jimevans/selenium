@@ -38,29 +38,56 @@ internal class Alert : IAlert
     /// <summary>
     /// Gets the text of the alert.
     /// </summary>
-    public string? Text
+    [Obsolete("Use GetTextAsync instead.")]
+    public string? Text => Task.Run(() => this.GetTextAsync()).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Gets the text of the alert.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task<string?> GetTextAsync(CancellationToken cancellationToken = default)
     {
-        get
-        {
-            Response commandResponse = this.driver.Execute(DriverCommand.GetAlertText, null);
-            return (string?)commandResponse.Value;
-        }
+        Response commandResponse = await this.driver.ExecuteAsync(DriverCommand.GetAlertText, null, cancellationToken).ConfigureAwait(false);
+        return (string?)commandResponse.Value;
     }
 
     /// <summary>
     /// Dismisses the alert.
     /// </summary>
+    [Obsolete("Use DismissAsync instead.")]
     public void Dismiss()
     {
-        this.driver.Execute(DriverCommand.DismissAlert, null);
+        Task.Run(() => this.DismissAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Dismisses the alert.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task DismissAsync(CancellationToken cancellationToken = default)
+    {
+        await this.driver.ExecuteAsync(DriverCommand.DismissAlert, null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Accepts the alert.
     /// </summary>
+    [Obsolete("Use AcceptAsync instead.")]
     public void Accept()
     {
-        this.driver.Execute(DriverCommand.AcceptAlert, null);
+        Task.Run(() => this.AcceptAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Accepts the alert.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task AcceptAsync(CancellationToken cancellationToken = default)
+    {
+        await this.driver.ExecuteAsync(DriverCommand.AcceptAlert, null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -68,7 +95,20 @@ internal class Alert : IAlert
     /// </summary>
     /// <param name="keysToSend">The keystrokes to send.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="keysToSend" /> is <see langword="null"/>.</exception>
+    [Obsolete("Use SendKeysAsync instead.")]
     public void SendKeys(string keysToSend)
+    {
+        Task.Run(() => this.SendKeysAsync(keysToSend)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Sends keys to the alert.
+    /// </summary>
+    /// <param name="keysToSend">The keystrokes to send.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="keysToSend" /> is <see langword="null"/>.</exception>
+    public async Task SendKeysAsync(string keysToSend, CancellationToken cancellationToken = default)
     {
         if (keysToSend is null)
         {
@@ -78,6 +118,6 @@ internal class Alert : IAlert
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters.Add("text", keysToSend);
 
-        this.driver.Execute(DriverCommand.SetAlertValue, parameters);
+        await this.driver.ExecuteAsync(DriverCommand.SetAlertValue, parameters, cancellationToken).ConfigureAwait(false);
     }
 }

@@ -29,7 +29,15 @@ public interface ILogs
     /// <summary>
     /// Gets the list of available log types for this driver.
     /// </summary>
+    [Obsolete("Use GetAvailableLogTypesAsync instead.")]
     ReadOnlyCollection<string> AvailableLogTypes { get; }
+
+    /// <summary>
+    /// Gets the list of available log types for this driver.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<ReadOnlyCollection<string>> GetAvailableLogTypesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the set of <see cref="LogEntry"/> objects for a specified log.
@@ -38,5 +46,16 @@ public interface ILogs
     /// Log types can be found in the <see cref="LogType"/> class.</param>
     /// <returns>The list of <see cref="LogEntry"/> objects for the specified log.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="logKind"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use GetLogAsync instead.")]
     ReadOnlyCollection<LogEntry> GetLog(string logKind);
+
+    /// <summary>
+    /// Gets the set of <see cref="LogEntry"/> objects for a specified log.
+    /// </summary>
+    /// <param name="logKind">The log for which to retrieve the log entries.
+    /// Log types can be found in the <see cref="LogType"/> class.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The list of <see cref="LogEntry"/> objects for the specified log.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="logKind"/> is <see langword="null"/>.</exception>
+    Task<ReadOnlyCollection<LogEntry>> GetLogAsync(string logKind, CancellationToken cancellationToken = default);
 }

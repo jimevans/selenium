@@ -34,25 +34,16 @@ public class SelectElement : IWrapsElement
     /// <param name="element">The element to be wrapped</param>
     /// <exception cref="ArgumentNullException">Thrown when the <see cref="IWebElement"/> object is <see langword="null"/></exception>
     /// <exception cref="UnexpectedTagNameException">Thrown when the element wrapped is not a &lt;select&gt; element.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public SelectElement(IWebElement element)
+        : this(element, Task.Run(() => ReadIsMultipleAsync(element, CancellationToken.None)).GetAwaiter().GetResult())
     {
-        if (element is null)
-        {
-            throw new ArgumentNullException(nameof(element), "element cannot be null");
-        }
+    }
 
-        string tagName = element.TagName;
-
-        if (string.IsNullOrEmpty(tagName) || !string.Equals(tagName, "select", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new UnexpectedTagNameException("select", tagName);
-        }
-
+    private SelectElement(IWebElement element, bool isMultiple)
+    {
         this.WrappedElement = element;
-
-        // let check if it's a multiple
-        string? attribute = element.GetAttribute("multiple");
-        this.IsMultiple = attribute != null && !attribute.Equals("false", StringComparison.OrdinalIgnoreCase);
+        this.IsMultiple = isMultiple;
     }
 
     /// <summary>
@@ -68,47 +59,83 @@ public class SelectElement : IWrapsElement
     /// <summary>
     /// Gets the list of options for the select element.
     /// </summary>
-    public IList<IWebElement> Options => this.WrappedElement.FindElements(By.TagName("option"));
+    [Obsolete("Use GetOptionsAsync instead.")]
+    public IList<IWebElement> Options => Task.Run(() => this.GetOptionsAsync()).GetAwaiter().GetResult();
 
     /// <summary>
     /// Gets the selected item within the select element.
     /// </summary>
     /// <remarks>If more than one item is selected this will return the first item.</remarks>
     /// <exception cref="NoSuchElementException">Thrown if no option is selected.</exception>
-    public IWebElement SelectedOption
-    {
-        get
-        {
-            foreach (IWebElement option in this.Options)
-            {
-                if (option.Selected)
-                {
-                    return option;
-                }
-            }
+    [Obsolete("Use GetSelectedOptionAsync instead.")]
+    public IWebElement SelectedOption => Task.Run(() => this.GetSelectedOptionAsync()).GetAwaiter().GetResult();
 
-            throw new NoSuchElementException("No option is selected");
+    /// <summary>
+    /// Gets all of the selected options within the select element.
+    /// </summary>
+    [Obsolete("Use GetAllSelectedOptionsAsync instead.")]
+    public IList<IWebElement> AllSelectedOptions => Task.Run(() => this.GetAllSelectedOptionsAsync()).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Creates a <see cref="SelectElement"/> for an element.
+    /// </summary>
+    /// <param name="element">The element to be wrapped.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result is the new <see cref="SelectElement"/>.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when the <see cref="IWebElement"/> object is <see langword="null"/>.</exception>
+    /// <exception cref="UnexpectedTagNameException">Thrown when the element wrapped is not a &lt;select&gt; element.</exception>
+    public static async Task<SelectElement> CreateAsync(IWebElement element, CancellationToken cancellationToken = default)
+    {
+        return new SelectElement(element, await ReadIsMultipleAsync(element, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// Gets the list of options for the select element.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task<IList<IWebElement>> GetOptionsAsync(CancellationToken cancellationToken = default)
+    {
+        return await this.WrappedElement.FindElementsAsync(By.TagName("option"), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Gets the selected item within the select element.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <remarks>If more than one item is selected this will return the first item.</remarks>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="NoSuchElementException">Thrown if no option is selected.</exception>
+    public async Task<IWebElement> GetSelectedOptionAsync(CancellationToken cancellationToken = default)
+    {
+        foreach (IWebElement option in await this.GetOptionsAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (await option.IsSelectedAsync(cancellationToken).ConfigureAwait(false))
+            {
+                return option;
+            }
         }
+
+        throw new NoSuchElementException("No option is selected");
     }
 
     /// <summary>
     /// Gets all of the selected options within the select element.
     /// </summary>
-    public IList<IWebElement> AllSelectedOptions
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task<IList<IWebElement>> GetAllSelectedOptionsAsync(CancellationToken cancellationToken = default)
     {
-        get
+        List<IWebElement> returnValue = new List<IWebElement>();
+        foreach (IWebElement option in await this.GetOptionsAsync(cancellationToken).ConfigureAwait(false))
         {
-            List<IWebElement> returnValue = new List<IWebElement>();
-            foreach (IWebElement option in this.Options)
+            if (await option.IsSelectedAsync(cancellationToken).ConfigureAwait(false))
             {
-                if (option.Selected)
-                {
-                    returnValue.Add(option);
-                }
+                returnValue.Add(option);
             }
-
-            return returnValue;
         }
+
+        return returnValue;
     }
 
     /// <summary>
@@ -123,7 +150,27 @@ public class SelectElement : IWrapsElement
     /// </remarks>
     /// <exception cref="ArgumentNullException">If <paramref name="text"/> is <see langword="null"/>.</exception>
     /// <exception cref="NoSuchElementException">Thrown if there is no element with the given text present.</exception>
+    [Obsolete("Use SelectByTextAsync instead.")]
     public void SelectByText(string text, bool partialMatch = false)
+    {
+        Task.Run(() => this.SelectByTextAsync(text, partialMatch)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Select all options by the text displayed.
+    /// </summary>
+    /// <param name="text">The text of the option to be selected.</param>
+    /// <param name="partialMatch">Default value is false. If true a partial match on the Options list will be performed, otherwise exact match.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <remarks>When given "Bar" this method would select an option like:
+    /// <para>
+    /// &lt;option value="foo"&gt;Bar&lt;/option&gt;
+    /// </para>
+    /// </remarks>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="text"/> is <see langword="null"/>.</exception>
+    /// <exception cref="NoSuchElementException">Thrown if there is no element with the given text present.</exception>
+    public async Task SelectByTextAsync(string text, bool partialMatch = false, CancellationToken cancellationToken = default)
     {
         if (text is null)
         {
@@ -136,16 +183,16 @@ public class SelectElement : IWrapsElement
         if (!partialMatch)
         {
             // try to find the option via XPATH ...
-            options = this.WrappedElement.FindElements(By.XPath(".//option[normalize-space(.) = " + EscapeQuotes(text) + "]"));
+            options = await this.WrappedElement.FindElementsAsync(By.XPath(".//option[normalize-space(.) = " + EscapeQuotes(text) + "]"), cancellationToken).ConfigureAwait(false);
         }
         else
         {
-            options = this.WrappedElement.FindElements(By.XPath(".//option[contains(normalize-space(.),  " + EscapeQuotes(text) + ")]"));
+            options = await this.WrappedElement.FindElementsAsync(By.XPath(".//option[contains(normalize-space(.),  " + EscapeQuotes(text) + ")]"), cancellationToken).ConfigureAwait(false);
         }
 
         foreach (IWebElement option in options)
         {
-            SetSelected(option, true);
+            await SetSelectedAsync(option, true, cancellationToken).ConfigureAwait(false);
             if (!this.IsMultiple)
             {
                 return;
@@ -161,19 +208,19 @@ public class SelectElement : IWrapsElement
             if (string.IsNullOrEmpty(substringWithoutSpace))
             {
                 // hmm, text is either empty or contains only spaces - get all options ...
-                candidates = this.WrappedElement.FindElements(By.TagName("option"));
+                candidates = await this.WrappedElement.FindElementsAsync(By.TagName("option"), cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 // get candidates via XPATH ...
-                candidates = this.WrappedElement.FindElements(By.XPath(".//option[contains(., " + EscapeQuotes(substringWithoutSpace) + ")]"));
+                candidates = await this.WrappedElement.FindElementsAsync(By.XPath(".//option[contains(., " + EscapeQuotes(substringWithoutSpace) + ")]"), cancellationToken).ConfigureAwait(false);
             }
 
             foreach (IWebElement option in candidates)
             {
-                if (text == option.Text)
+                if (text == await option.GetTextAsync(cancellationToken).ConfigureAwait(false))
                 {
-                    SetSelected(option, true);
+                    await SetSelectedAsync(option, true, cancellationToken).ConfigureAwait(false);
                     if (!this.IsMultiple)
                     {
                         return;
@@ -200,17 +247,35 @@ public class SelectElement : IWrapsElement
     /// </para>
     /// </remarks>
     /// <exception cref="NoSuchElementException">Thrown when no element with the specified value is found.</exception>
+    [Obsolete("Use SelectByValueAsync instead.")]
     public void SelectByValue(string value)
+    {
+        Task.Run(() => this.SelectByValueAsync(value)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Select an option by the value.
+    /// </summary>
+    /// <param name="value">The value of the option to be selected.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <remarks>When given "foo" this method will select an option like:
+    /// <para>
+    /// &lt;option value="foo"&gt;Bar&lt;/option&gt;
+    /// </para>
+    /// </remarks>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="NoSuchElementException">Thrown when no element with the specified value is found.</exception>
+    public async Task SelectByValueAsync(string value, CancellationToken cancellationToken = default)
     {
         StringBuilder builder = new StringBuilder(".//option[@value = ");
         builder.Append(EscapeQuotes(value));
         builder.Append("]");
-        IList<IWebElement> options = this.WrappedElement.FindElements(By.XPath(builder.ToString()));
+        IList<IWebElement> options = await this.WrappedElement.FindElementsAsync(By.XPath(builder.ToString()), cancellationToken).ConfigureAwait(false);
 
         bool matched = false;
         foreach (IWebElement option in options)
         {
-            SetSelected(option, true);
+            await SetSelectedAsync(option, true, cancellationToken).ConfigureAwait(false);
             if (!this.IsMultiple)
             {
                 return;
@@ -230,15 +295,28 @@ public class SelectElement : IWrapsElement
     /// </summary>
     /// <param name="index">The value of the index attribute of the option to be selected.</param>
     /// <exception cref="NoSuchElementException">Thrown when no element exists with the specified index attribute.</exception>
+    [Obsolete("Use SelectByIndexAsync instead.")]
     public void SelectByIndex(int index)
+    {
+        Task.Run(() => this.SelectByIndexAsync(index)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Select the option by the index, as determined by the "index" attribute of the element.
+    /// </summary>
+    /// <param name="index">The value of the index attribute of the option to be selected.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="NoSuchElementException">Thrown when no element exists with the specified index attribute.</exception>
+    public async Task SelectByIndexAsync(int index, CancellationToken cancellationToken = default)
     {
         string match = index.ToString(CultureInfo.InvariantCulture);
 
-        foreach (IWebElement option in this.Options)
+        foreach (IWebElement option in await this.GetOptionsAsync(cancellationToken).ConfigureAwait(false))
         {
-            if (option.GetAttribute("index") == match)
+            if (await option.GetAttributeAsync("index", cancellationToken).ConfigureAwait(false) == match)
             {
-                SetSelected(option, true);
+                await SetSelectedAsync(option, true, cancellationToken).ConfigureAwait(false);
                 return;
             }
         }
@@ -251,16 +329,29 @@ public class SelectElement : IWrapsElement
     /// </summary>
     /// <exception cref="WebDriverException">Thrown when attempting to deselect all options from a SELECT
     /// that does not support multiple selections.</exception>
+    [Obsolete("Use DeselectAllAsync instead.")]
     public void DeselectAll()
+    {
+        Task.Run(() => this.DeselectAllAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Clear all selected entries. This is only valid when the SELECT supports multiple selections.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="WebDriverException">Thrown when attempting to deselect all options from a SELECT
+    /// that does not support multiple selections.</exception>
+    public async Task DeselectAllAsync(CancellationToken cancellationToken = default)
     {
         if (!this.IsMultiple)
         {
             throw new InvalidOperationException("You may only deselect all options if multi-select is supported");
         }
 
-        foreach (IWebElement option in this.Options)
+        foreach (IWebElement option in await this.GetOptionsAsync(cancellationToken).ConfigureAwait(false))
         {
-            SetSelected(option, false);
+            await SetSelectedAsync(option, false, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -276,7 +367,27 @@ public class SelectElement : IWrapsElement
     /// &lt;option value="foo"&gt;Bar&lt;/option&gt;
     /// </para>
     /// </remarks>
+    [Obsolete("Use DeselectByTextAsync instead.")]
     public void DeselectByText(string text)
+    {
+        Task.Run(() => this.DeselectByTextAsync(text)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Deselect the option by the text displayed.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when attempting to deselect option from a SELECT
+    /// that does not support multiple selections.</exception>
+    /// <exception cref="NoSuchElementException">Thrown when no element exists with the specified test attribute.</exception>
+    /// <param name="text">The text of the option to be deselected.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <remarks>When given "Bar" this method would deselect an option like:
+    /// <para>
+    /// &lt;option value="foo"&gt;Bar&lt;/option&gt;
+    /// </para>
+    /// </remarks>
+    public async Task DeselectByTextAsync(string text, CancellationToken cancellationToken = default)
     {
         if (!this.IsMultiple)
         {
@@ -287,10 +398,10 @@ public class SelectElement : IWrapsElement
         StringBuilder builder = new StringBuilder(".//option[normalize-space(.) = ");
         builder.Append(EscapeQuotes(text));
         builder.Append("]");
-        IList<IWebElement> options = this.WrappedElement.FindElements(By.XPath(builder.ToString()));
+        IList<IWebElement> options = await this.WrappedElement.FindElementsAsync(By.XPath(builder.ToString()), cancellationToken).ConfigureAwait(false);
         foreach (IWebElement option in options)
         {
-            SetSelected(option, false);
+            await SetSelectedAsync(option, false, cancellationToken).ConfigureAwait(false);
             matched = true;
         }
 
@@ -312,7 +423,27 @@ public class SelectElement : IWrapsElement
     /// &lt;option value="foo"&gt;Bar&lt;/option&gt;
     /// </para>
     /// </remarks>
+    [Obsolete("Use DeselectByValueAsync instead.")]
     public void DeselectByValue(string value)
+    {
+        Task.Run(() => this.DeselectByValueAsync(value)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Deselect the option having value matching the specified text.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when attempting to deselect option from a SELECT
+    /// that does not support multiple selections.</exception>
+    /// <exception cref="NoSuchElementException">Thrown when no element exists with the specified value attribute.</exception>
+    /// <param name="value">The value of the option to deselect.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <remarks>When given "foo" this method will deselect an option like:
+    /// <para>
+    /// &lt;option value="foo"&gt;Bar&lt;/option&gt;
+    /// </para>
+    /// </remarks>
+    public async Task DeselectByValueAsync(string value, CancellationToken cancellationToken = default)
     {
         if (!this.IsMultiple)
         {
@@ -323,10 +454,10 @@ public class SelectElement : IWrapsElement
         StringBuilder builder = new StringBuilder(".//option[@value = ");
         builder.Append(EscapeQuotes(value));
         builder.Append("]");
-        IList<IWebElement> options = this.WrappedElement.FindElements(By.XPath(builder.ToString()));
+        IList<IWebElement> options = await this.WrappedElement.FindElementsAsync(By.XPath(builder.ToString()), cancellationToken).ConfigureAwait(false);
         foreach (IWebElement option in options)
         {
-            SetSelected(option, false);
+            await SetSelectedAsync(option, false, cancellationToken).ConfigureAwait(false);
             matched = true;
         }
 
@@ -343,7 +474,22 @@ public class SelectElement : IWrapsElement
     /// that does not support multiple selections.</exception>
     /// <exception cref="NoSuchElementException">Thrown when no element exists with the specified index attribute.</exception>
     /// <param name="index">The value of the index attribute of the option to deselect.</param>
+    [Obsolete("Use DeselectByIndexAsync instead.")]
     public void DeselectByIndex(int index)
+    {
+        Task.Run(() => this.DeselectByIndexAsync(index)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Deselect the option by the index, as determined by the "index" attribute of the element.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when attempting to deselect option from a SELECT
+    /// that does not support multiple selections.</exception>
+    /// <exception cref="NoSuchElementException">Thrown when no element exists with the specified index attribute.</exception>
+    /// <param name="index">The value of the index attribute of the option to deselect.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    public async Task DeselectByIndexAsync(int index, CancellationToken cancellationToken = default)
     {
         if (!this.IsMultiple)
         {
@@ -351,16 +497,35 @@ public class SelectElement : IWrapsElement
         }
 
         string match = index.ToString(CultureInfo.InvariantCulture);
-        foreach (IWebElement option in this.Options)
+        foreach (IWebElement option in await this.GetOptionsAsync(cancellationToken).ConfigureAwait(false))
         {
-            if (match == option.GetAttribute("index"))
+            if (match == await option.GetAttributeAsync("index", cancellationToken).ConfigureAwait(false))
             {
-                SetSelected(option, false);
+                await SetSelectedAsync(option, false, cancellationToken).ConfigureAwait(false);
                 return;
             }
         }
 
         throw new NoSuchElementException("Cannot locate option with index: " + index);
+    }
+
+    private static async Task<bool> ReadIsMultipleAsync(IWebElement element, CancellationToken cancellationToken)
+    {
+        if (element is null)
+        {
+            throw new ArgumentNullException(nameof(element), "element cannot be null");
+        }
+
+        string tagName = await element.GetTagNameAsync(cancellationToken).ConfigureAwait(false);
+
+        if (string.IsNullOrEmpty(tagName) || !string.Equals(tagName, "select", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new UnexpectedTagNameException("select", tagName);
+        }
+
+        // let check if it's a multiple
+        string? attribute = await element.GetAttributeAsync("multiple", cancellationToken).ConfigureAwait(false);
+        return attribute != null && !attribute.Equals("false", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string EscapeQuotes(string toEscape)
@@ -432,17 +597,17 @@ public class SelectElement : IWrapsElement
         return result;
     }
 
-    private static void SetSelected(IWebElement option, bool select)
+    private static async Task SetSelectedAsync(IWebElement option, bool select, CancellationToken cancellationToken = default)
     {
-        if (select && !option.Enabled)
+        if (select && !await option.IsEnabledAsync(cancellationToken).ConfigureAwait(false))
         {
             throw new InvalidOperationException("You may not select a disabled option");
         }
 
-        bool isSelected = option.Selected;
+        bool isSelected = await option.IsSelectedAsync(cancellationToken).ConfigureAwait(false);
         if ((!isSelected && select) || (isSelected && !select))
         {
-            option.Click();
+            await option.ClickAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 }

@@ -40,41 +40,39 @@ internal sealed class Navigator : INavigation
     /// <summary>
     /// Move back a single entry in the browser's history.
     /// </summary>
+    [Obsolete("Use BackAsync instead.")]
     public void Back()
     {
-        Task.Run(async delegate
-        {
-            await this.BackAsync();
-        }).GetAwaiter().GetResult();
+        Task.Run(() => this.BackAsync()).GetAwaiter().GetResult();
     }
 
     /// <summary>
     /// Move back a single entry in the browser's history as an asynchronous task.
     /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task object representing the asynchronous operation.</returns>
-    public async Task BackAsync()
+    public async Task BackAsync(CancellationToken cancellationToken = default)
     {
-        await this.driver.ExecuteAsync(DriverCommand.GoBack, null).ConfigureAwait(false);
+        await this.driver.ExecuteAsync(DriverCommand.GoBack, null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Move a single "item" forward in the browser's history.
     /// </summary>
+    [Obsolete("Use ForwardAsync instead.")]
     public void Forward()
     {
-        Task.Run(async delegate
-        {
-            await this.ForwardAsync();
-        }).GetAwaiter().GetResult();
+        Task.Run(() => this.ForwardAsync()).GetAwaiter().GetResult();
     }
 
     /// <summary>
     /// Move a single "item" forward in the browser's history as an asynchronous task.
     /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task object representing the asynchronous operation.</returns>
-    public async Task ForwardAsync()
+    public async Task ForwardAsync(CancellationToken cancellationToken = default)
     {
-        await this.driver.ExecuteAsync(DriverCommand.GoForward, null).ConfigureAwait(false);
+        await this.driver.ExecuteAsync(DriverCommand.GoForward, null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -82,21 +80,20 @@ internal sealed class Navigator : INavigation
     /// </summary>
     /// <param name="url">String of where you want the browser to go to</param>
     /// <exception cref="ArgumentNullException">If <paramref name="url"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use GoToUrlAsync instead.")]
     public void GoToUrl(string url)
     {
-        Task.Run(async delegate
-        {
-            await this.GoToUrlAsync(url);
-        }).GetAwaiter().GetResult();
+        Task.Run(() => this.GoToUrlAsync(url)).GetAwaiter().GetResult();
     }
 
     /// <summary>
     /// Navigate to a url as an asynchronous task.
     /// </summary>
     /// <param name="url">String of where you want the browser to go.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task object representing the asynchronous operation.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="url"/> is <see langword="null"/>.</exception>
-    public async Task GoToUrlAsync(string url)
+    public async Task GoToUrlAsync(string url, CancellationToken cancellationToken = default)
     {
         if (url == null)
         {
@@ -107,7 +104,7 @@ internal sealed class Navigator : INavigation
         {
             { "url", url }
         };
-        await this.driver.ExecuteAsync(DriverCommand.Get, parameters).ConfigureAwait(false);
+        await this.driver.ExecuteAsync(DriverCommand.Get, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -115,48 +112,46 @@ internal sealed class Navigator : INavigation
     /// </summary>
     /// <param name="url">Uri object of where you want the browser to go.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="url"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use GoToUrlAsync instead.")]
     public void GoToUrl(Uri url)
     {
-        Task.Run(async delegate
-        {
-            await this.GoToUrlAsync(url);
-        }).GetAwaiter().GetResult();
+        Task.Run(() => this.GoToUrlAsync(url)).GetAwaiter().GetResult();
     }
 
     /// <summary>
     /// Navigate to a url as an asynchronous task.
     /// </summary>
     /// <param name="url">Uri object of where you want the browser to go.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task object representing the asynchronous operation.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="url"/> is <see langword="null"/>.</exception>
-    public async Task GoToUrlAsync(Uri url)
+    public async Task GoToUrlAsync(Uri url, CancellationToken cancellationToken = default)
     {
         if (url == null)
         {
             throw new ArgumentNullException(nameof(url), "URL cannot be null.");
         }
 
-        await this.GoToUrlAsync(url.ToString()).ConfigureAwait(false);
+        await this.GoToUrlAsync(url.ToString(), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Reload the current page.
     /// </summary>
+    [Obsolete("Use RefreshAsync instead.")]
     public void Refresh()
     {
-        Task.Run(async delegate
-        {
-            await this.RefreshAsync();
-        }).GetAwaiter().GetResult();
+        Task.Run(() => this.RefreshAsync()).GetAwaiter().GetResult();
     }
 
     /// <summary>
     /// Reload the current page as an asynchronous task.
     /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task object representing the asynchronous operation.</returns>
-    public async Task RefreshAsync()
+    public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
         // driver.SwitchTo().DefaultContent();
-        await this.driver.ExecuteAsync(DriverCommand.Refresh, null).ConfigureAwait(false);
+        await this.driver.ExecuteAsync(DriverCommand.Refresh, null, cancellationToken).ConfigureAwait(false);
     }
 }

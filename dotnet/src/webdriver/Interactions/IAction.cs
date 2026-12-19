@@ -27,5 +27,13 @@ public interface IAction
     /// <summary>
     /// Performs this action on the browser.
     /// </summary>
+    [Obsolete("Use PerformAsync instead.")]
     void Perform();
+
+    /// <summary>
+    /// Performs this action on the browser.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task PerformAsync(CancellationToken cancellationToken = default);
 }

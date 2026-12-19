@@ -30,5 +30,15 @@ public interface ISupportsPrint
     /// <param name="options">A <see cref="PrintOptions"/> object describing the options of the printed document.</param>
     /// <returns>The <see cref="PrintDocument"/> object containing the PDF-formatted print representation of the page.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use PrintAsync instead.")]
     PrintDocument Print(PrintOptions options);
+
+    /// <summary>
+    /// Gets a <see cref="PrintDocument"/> object representing a PDF-formatted print representation of the page.
+    /// </summary>
+    /// <param name="printOptions">A <see cref="PrintOptions"/> object describing the printOptions of the printed document.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The <see cref="PrintDocument"/> object containing the PDF-formatted print representation of the page.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="printOptions"/> is <see langword="null"/>.</exception>
+    Task<PrintDocument> PrintAsync(PrintOptions printOptions, CancellationToken cancellationToken = default);
 }

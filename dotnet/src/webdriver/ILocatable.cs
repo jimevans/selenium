@@ -31,6 +31,7 @@ public interface ILocatable
     /// Gets the location of an element on the screen, scrolling it into view
     /// if it is not currently on the screen.
     /// </summary>
+    [Obsolete("Use GetLocationOnScreenOnceScrolledIntoViewAsync instead.")]
     Point LocationOnScreenOnceScrolledIntoView { get; }
 
     /// <summary>
@@ -38,4 +39,12 @@ public interface ILocatable
     /// various frames of reference.
     /// </summary>
     ICoordinates Coordinates { get; }
+
+    /// <summary>
+    /// Gets the location of an element on the screen, scrolling it into view
+    /// if it is not currently on the screen.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<Point> GetLocationOnScreenOnceScrolledIntoViewAsync(CancellationToken cancellationToken = default);
 }

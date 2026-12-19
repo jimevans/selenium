@@ -72,6 +72,7 @@ public class ChromeDriver : ChromiumDriver
     /// <summary>
     /// Initializes a new instance of the <see cref="ChromeDriver"/> class.
     /// </summary>
+    [Obsolete("Use CreateAsync instead.")]
     public ChromeDriver()
         : this(new ChromeOptions())
     {
@@ -82,6 +83,7 @@ public class ChromeDriver : ChromiumDriver
     /// </summary>
     /// <param name="options">The <see cref="ChromeOptions"/> to be used with the Chrome driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public ChromeDriver(ChromeOptions options)
         : this(ChromeDriverService.CreateDefaultService(), options, RemoteWebDriver.DefaultCommandTimeout)
     {
@@ -92,6 +94,7 @@ public class ChromeDriver : ChromiumDriver
     /// </summary>
     /// <param name="service">The <see cref="ChromeDriverService"/> used to initialize the driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public ChromeDriver(ChromeDriverService service)
         : this(service, new ChromeOptions())
     {
@@ -102,6 +105,7 @@ public class ChromeDriver : ChromiumDriver
     /// to the directory containing ChromeDriver.exe.
     /// </summary>
     /// <param name="chromeDriverDirectory">The full path to the directory containing ChromeDriver.exe.</param>
+    [Obsolete("Use CreateAsync instead.")]
     public ChromeDriver(string chromeDriverDirectory)
         : this(chromeDriverDirectory, new ChromeOptions())
     {
@@ -114,6 +118,7 @@ public class ChromeDriver : ChromiumDriver
     /// <param name="chromeDriverDirectory">The full path to the directory containing ChromeDriver.exe.</param>
     /// <param name="options">The <see cref="ChromeOptions"/> to be used with the Chrome driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public ChromeDriver(string chromeDriverDirectory, ChromeOptions options)
         : this(chromeDriverDirectory, options, RemoteWebDriver.DefaultCommandTimeout)
     {
@@ -127,6 +132,7 @@ public class ChromeDriver : ChromiumDriver
     /// <param name="options">The <see cref="ChromeOptions"/> to be used with the Chrome driver.</param>
     /// <param name="commandTimeout">The maximum amount of time to wait for each command.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public ChromeDriver(string chromeDriverDirectory, ChromeOptions options, TimeSpan commandTimeout)
         : this(ChromeDriverService.CreateDefaultService(chromeDriverDirectory), options, commandTimeout)
     {
@@ -139,6 +145,7 @@ public class ChromeDriver : ChromiumDriver
     /// <param name="service">The <see cref="ChromeDriverService"/> to use.</param>
     /// <param name="options">The <see cref="ChromeOptions"/> used to initialize the driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> or <paramref name="options"/> are <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public ChromeDriver(ChromeDriverService service, ChromeOptions options)
         : this(service, options, RemoteWebDriver.DefaultCommandTimeout)
     {
@@ -151,8 +158,15 @@ public class ChromeDriver : ChromiumDriver
     /// <param name="options">The <see cref="ChromeOptions"/> to be used with the Chrome driver.</param>
     /// <param name="commandTimeout">The maximum amount of time to wait for each command.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> or <paramref name="options"/> are <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public ChromeDriver(ChromeDriverService service, ChromeOptions options, TimeSpan commandTimeout)
         : base(service, options, commandTimeout)
+    {
+        this.AddCustomChromeCommands();
+    }
+
+    private ChromeDriver(ICommandExecutor executor, ChromeOptions options)
+        : base(executor, options)
     {
         this.AddCustomChromeCommands();
     }
@@ -179,6 +193,25 @@ public class ChromeDriver : ChromiumDriver
 
             return new ReadOnlyDictionary<string, CommandInfo>(customCommands);
         }
+    }
+
+    /// <summary>
+    /// Starts the browser and creates a <see cref="ChromeDriver"/> for it.
+    /// </summary>
+    /// <param name="options">The <see cref="ChromeOptions"/> to use, or <see langword="null"/> for the defaults.</param>
+    /// <param name="service">The <see cref="ChromeDriverService"/> to use, or <see langword="null"/> for a default service. The driver takes ownership of it.</param>
+    /// <param name="commandTimeout">The maximum amount of time to wait for each command, or <see langword="null"/> for the default.</param>
+    /// <param name="cancellationToken">A token that cancels starting the browser. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result is the new driver, with its session started.</returns>
+    public static async Task<ChromeDriver> CreateAsync(ChromeOptions? options = null, ChromeDriverService? service = null, TimeSpan? commandTimeout = null, CancellationToken cancellationToken = default)
+    {
+        options ??= new ChromeOptions();
+        service ??= ChromeDriverService.CreateDefaultService();
+
+        ICommandExecutor executor = await GenerateDriverServiceCommandExecutorAsync(service, options, commandTimeout ?? RemoteWebDriver.DefaultCommandTimeout, cancellationToken).ConfigureAwait(false);
+        ChromeDriver driver = new ChromeDriver(executor, options);
+        await driver.InitializeSessionAsync(ConvertOptionsToCapabilities(options), cancellationToken).ConfigureAwait(false);
+        return driver;
     }
 
     private void AddCustomChromeCommands()

@@ -68,6 +68,7 @@ public class SafariDriver : WebDriver
     /// <summary>
     /// Initializes a new instance of the <see cref="SafariDriver"/> class.
     /// </summary>
+    [Obsolete("Use CreateAsync instead.")]
     public SafariDriver()
         : this(new SafariOptions())
     {
@@ -78,6 +79,7 @@ public class SafariDriver : WebDriver
     /// </summary>
     /// <param name="options">The <see cref="SafariOptions"/> to use for this <see cref="SafariDriver"/> instance.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public SafariDriver(SafariOptions options)
         : this(SafariDriverService.CreateDefaultService(), options)
     {
@@ -88,6 +90,7 @@ public class SafariDriver : WebDriver
     /// </summary>
     /// <param name="service">The <see cref="SafariDriverService"/> used to initialize the driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public SafariDriver(SafariDriverService service)
         : this(service, new SafariOptions())
     {
@@ -98,6 +101,7 @@ public class SafariDriver : WebDriver
     /// to the directory containing <c>safaridriver</c>.
     /// </summary>
     /// <param name="safariDriverDirectory">The full path to the directory containing SafariDriver executable.</param>
+    [Obsolete("Use CreateAsync instead.")]
     public SafariDriver(string safariDriverDirectory)
         : this(safariDriverDirectory, new SafariOptions())
     {
@@ -110,6 +114,7 @@ public class SafariDriver : WebDriver
     /// <param name="safariDriverDirectory">The full path to the directory containing SafariDriver executable.</param>
     /// <param name="options">The <see cref="SafariOptions"/> to be used with the Safari driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public SafariDriver(string safariDriverDirectory, SafariOptions options)
         : this(safariDriverDirectory, options, RemoteWebDriver.DefaultCommandTimeout)
     {
@@ -123,6 +128,7 @@ public class SafariDriver : WebDriver
     /// <param name="options">The <see cref="SafariOptions"/> to be used with the Safari driver.</param>
     /// <param name="commandTimeout">The maximum amount of time to wait for each command.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public SafariDriver(string safariDriverDirectory, SafariOptions options, TimeSpan commandTimeout)
         : this(SafariDriverService.CreateDefaultService(safariDriverDirectory), options, commandTimeout)
     {
@@ -135,6 +141,7 @@ public class SafariDriver : WebDriver
     /// <param name="service">The <see cref="SafariDriverService"/> to use.</param>
     /// <param name="options">The <see cref="SafariOptions"/> used to initialize the driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> or <paramref name="options"/> are <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public SafariDriver(SafariDriverService service, SafariOptions options)
         : this(service, options, RemoteWebDriver.DefaultCommandTimeout)
     {
@@ -147,6 +154,7 @@ public class SafariDriver : WebDriver
     /// <param name="options">The <see cref="SafariOptions"/> to be used with the Safari driver.</param>
     /// <param name="commandTimeout">The maximum amount of time to wait for each command.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> or <paramref name="options"/> are <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public SafariDriver(SafariDriverService service, SafariOptions options, TimeSpan commandTimeout)
         : base(GenerateDriverServiceCommandExecutor(service, options, commandTimeout), ConvertOptionsToCapabilities(options))
     {
@@ -155,44 +163,12 @@ public class SafariDriver : WebDriver
         this.AddCustomSafariCommand(SetPermissionsCommand, HttpCommandInfo.PostCommand, "/session/{sessionId}/apple/permissions");
     }
 
-    private static ICommandExecutor GenerateDriverServiceCommandExecutor(DriverService service, DriverOptions options, TimeSpan commandTimeout)
+    private SafariDriver(ICommandExecutor executor, SafariOptions options)
+        : base(executor)
     {
-        return Task.Run(async () =>
-            await GenerateDriverServiceCommandExecutorAsync(service, options, commandTimeout).ConfigureAwait(false))
-            .GetAwaiter().GetResult();
-    }
-
-    private static async Task<ICommandExecutor> GenerateDriverServiceCommandExecutorAsync(DriverService service, DriverOptions options, TimeSpan commandTimeout)
-    {
-        ArgumentNullException.ThrowIfNull(service);
-        ArgumentNullException.ThrowIfNull(options);
-
-        if (service.DriverServicePath == null && service.DriverPathFromEnvironment == null)
-        {
-            DriverFinder finder = new DriverFinder(options);
-            string fullServicePath = await finder.GetDriverPathAsync().ConfigureAwait(false);
-            service.DriverServicePath = Path.GetDirectoryName(fullServicePath);
-            service.DriverServiceExecutableName = Path.GetFileName(fullServicePath);
-        }
-
-        try
-        {
-            await service.StartAsync().ConfigureAwait(false);
-            return new DriverServiceCommandExecutor(service, commandTimeout);
-        }
-        catch
-        {
-            try
-            {
-                await service.DisposeAsync().ConfigureAwait(false);
-            }
-            catch
-            {
-                // Ignore exceptions thrown while disposing the service to preserve the original exception.
-            }
-
-            throw;
-        }
+        this.AddCustomSafariCommand(AttachDebuggerCommand, HttpCommandInfo.PostCommand, "/session/{sessionId}/apple/attach_debugger");
+        this.AddCustomSafariCommand(GetPermissionsCommand, HttpCommandInfo.GetCommand, "/session/{sessionId}/apple/permissions");
+        this.AddCustomSafariCommand(SetPermissionsCommand, HttpCommandInfo.PostCommand, "/session/{sessionId}/apple/permissions");
     }
 
     /// <summary>
@@ -200,11 +176,24 @@ public class SafariDriver : WebDriver
     /// If driver subsequently executes script of "debugger;"
     /// the execution will pause, no additional commands will be processed, and the code will time out.
     /// </summary>
+    [Obsolete("Use AttachDebuggerAsync instead.")]
     public void AttachDebugger()
+    {
+        Task.Run(() => this.AttachDebuggerAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// This opens Safari's Web Inspector.
+    /// If driver subsequently executes script of "debugger;"
+    /// the execution will pause, no additional commands will be processed, and the code will time out.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task AttachDebuggerAsync(CancellationToken cancellationToken = default)
     {
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters["attachDebugger"] = null;
-        this.Execute(AttachDebuggerCommand, parameters);
+        await this.ExecuteAsync(AttachDebuggerCommand, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -213,7 +202,21 @@ public class SafariDriver : WebDriver
     /// <param name="permissionName">The name of the item to set permission on.</param>
     /// <param name="permissionValue">Whether the permission has been granted.</param>
     /// <exception cref="ArgumentException">If <paramref name="permissionName"/> is <see langword="null"/> or <see cref="string.Empty"/>.</exception>
+    [Obsolete("Use SetPermissionAsync instead.")]
     public void SetPermission(string permissionName, bool permissionValue)
+    {
+        Task.Run(() => this.SetPermissionAsync(permissionName, permissionValue)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Set permission of an item on the browser. The only supported permission at this time is "getUserMedia".
+    /// </summary>
+    /// <param name="permissionName">The name of the item to set permission on.</param>
+    /// <param name="permissionValue">Whether the permission has been granted.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="permissionName"/> is <see langword="null"/> or <see cref="string.Empty"/>.</exception>
+    public async Task SetPermissionAsync(string permissionName, bool permissionValue, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(permissionName))
         {
@@ -224,16 +227,27 @@ public class SafariDriver : WebDriver
         permissions[permissionName] = permissionValue;
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters["permissions"] = permissions;
-        this.Execute(SetPermissionsCommand, parameters);
+        await this.ExecuteAsync(SetPermissionsCommand, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Returns Each available permission item and whether it is allowed or not.
     /// </summary>
     /// <returns>whether the item is allowed or not.</returns>
+    [Obsolete("Use GetPermissionsAsync instead.")]
     public object? GetPermissions()
     {
-        Response response = this.Execute(GetPermissionsCommand, null);
+        return Task.Run(() => this.GetPermissionsAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Returns Each available permission item and whether it is allowed or not.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: whether the item is allowed or not.</returns>
+    public async Task<object?> GetPermissionsAsync(CancellationToken cancellationToken = default)
+    {
+        Response response = await this.ExecuteAsync(GetPermissionsCommand, null, cancellationToken).ConfigureAwait(false);
         return response.Value;
     }
 
@@ -251,6 +265,65 @@ public class SafariDriver : WebDriver
     {
         get => base.FileDetector;
         set { }
+    }
+
+    /// <summary>
+    /// Starts the browser and creates a <see cref="SafariDriver"/> for it.
+    /// </summary>
+    /// <param name="options">The <see cref="SafariOptions"/> to use, or <see langword="null"/> for the defaults.</param>
+    /// <param name="service">The <see cref="SafariDriverService"/> to use, or <see langword="null"/> for a default service. The driver takes ownership of it.</param>
+    /// <param name="commandTimeout">The maximum amount of time to wait for each command, or <see langword="null"/> for the default.</param>
+    /// <param name="cancellationToken">A token that cancels starting the browser. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result is the new driver, with its session started.</returns>
+    public static async Task<SafariDriver> CreateAsync(SafariOptions? options = null, SafariDriverService? service = null, TimeSpan? commandTimeout = null, CancellationToken cancellationToken = default)
+    {
+        options ??= new SafariOptions();
+        service ??= SafariDriverService.CreateDefaultService();
+
+        ICommandExecutor executor = await GenerateDriverServiceCommandExecutorAsync(service, options, commandTimeout ?? RemoteWebDriver.DefaultCommandTimeout, cancellationToken).ConfigureAwait(false);
+        SafariDriver driver = new SafariDriver(executor, options);
+        await driver.InitializeSessionAsync(ConvertOptionsToCapabilities(options), cancellationToken).ConfigureAwait(false);
+        return driver;
+    }
+
+    private static ICommandExecutor GenerateDriverServiceCommandExecutor(DriverService service, DriverOptions options, TimeSpan commandTimeout)
+    {
+        return Task.Run(async () =>
+            await GenerateDriverServiceCommandExecutorAsync(service, options, commandTimeout).ConfigureAwait(false))
+            .GetAwaiter().GetResult();
+    }
+
+    private static async Task<ICommandExecutor> GenerateDriverServiceCommandExecutorAsync(DriverService service, DriverOptions options, TimeSpan commandTimeout, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(service);
+        ArgumentNullException.ThrowIfNull(options);
+
+        if (service.DriverServicePath == null && service.DriverPathFromEnvironment == null)
+        {
+            DriverFinder finder = new DriverFinder(options);
+            string fullServicePath = await finder.GetDriverPathAsync(cancellationToken).ConfigureAwait(false);
+            service.DriverServicePath = Path.GetDirectoryName(fullServicePath);
+            service.DriverServiceExecutableName = Path.GetFileName(fullServicePath);
+        }
+
+        try
+        {
+            await service.StartAsync(cancellationToken).ConfigureAwait(false);
+            return new DriverServiceCommandExecutor(service, commandTimeout);
+        }
+        catch
+        {
+            try
+            {
+                await service.DisposeAsync().ConfigureAwait(false);
+            }
+            catch
+            {
+                // Ignore exceptions thrown while disposing the service to preserve the original exception.
+            }
+
+            throw;
+        }
     }
 
     private static ICapabilities ConvertOptionsToCapabilities(SafariOptions options)

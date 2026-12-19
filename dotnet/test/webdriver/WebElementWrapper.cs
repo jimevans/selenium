@@ -94,4 +94,94 @@ public class WebElementWrapper(IWebElement element) : IWebElement, IWrapsElement
     {
         WrappedElement.Submit();
     }
+
+    public Task<IWebElement> FindElementAsync(By by, CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.FindElementAsync(by, cancellationToken);
+    }
+
+    public Task<ReadOnlyCollection<IWebElement>> FindElementsAsync(By by, CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.FindElementsAsync(by, cancellationToken);
+    }
+
+    public Task<string> GetTagNameAsync(CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.GetTagNameAsync(cancellationToken);
+    }
+
+    public Task<string> GetTextAsync(CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.GetTextAsync(cancellationToken);
+    }
+
+    public Task<bool> IsEnabledAsync(CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.IsEnabledAsync(cancellationToken);
+    }
+
+    public Task<bool> IsSelectedAsync(CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.IsSelectedAsync(cancellationToken);
+    }
+
+    public Task<Point> GetLocationAsync(CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.GetLocationAsync(cancellationToken);
+    }
+
+    public Task<Size> GetSizeAsync(CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.GetSizeAsync(cancellationToken);
+    }
+
+    public Task<bool> IsDisplayedAsync(CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.IsDisplayedAsync(cancellationToken);
+    }
+
+    public Task ClearAsync(CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.ClearAsync(cancellationToken);
+    }
+
+    public Task ClickAsync(CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.ClickAsync(cancellationToken);
+    }
+
+    public Task SubmitAsync(CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.SubmitAsync(cancellationToken);
+    }
+
+    public Task SendKeysAsync(string text, CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.SendKeysAsync(text, cancellationToken);
+    }
+
+    public Task<string> GetAttributeAsync(string attributeName, CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.GetAttributeAsync(attributeName, cancellationToken);
+    }
+
+    public Task<string> GetDomAttributeAsync(string attributeName, CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.GetDomAttributeAsync(attributeName, cancellationToken);
+    }
+
+    public Task<string> GetDomPropertyAsync(string propertyName, CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.GetDomPropertyAsync(propertyName, cancellationToken);
+    }
+
+    public Task<string> GetCssValueAsync(string propertyName, CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.GetCssValueAsync(propertyName, cancellationToken);
+    }
+
+    public Task<ISearchContext> GetShadowRootAsync(CancellationToken cancellationToken = default)
+    {
+        return WrappedElement.GetShadowRootAsync(cancellationToken);
+    }
 }

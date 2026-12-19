@@ -47,12 +47,14 @@ internal sealed class ElementCoordinates : ICoordinates
     /// <summary>
     /// Gets the location of an element relative to the origin of the view port.
     /// </summary>
-    public System.Drawing.Point LocationInViewport => this.element.LocationOnScreenOnceScrolledIntoView;
+    [Obsolete("Use GetLocationInViewportAsync instead.")]
+    public System.Drawing.Point LocationInViewport => Task.Run(() => this.GetLocationInViewportAsync()).GetAwaiter().GetResult();
 
     /// <summary>
     /// Gets the location of an element's position within the HTML DOM.
     /// </summary>
-    public System.Drawing.Point LocationInDom => this.element.Location;
+    [Obsolete("Use GetLocationInDomAsync instead.")]
+    public System.Drawing.Point LocationInDom => Task.Run(() => this.GetLocationInDomAsync()).GetAwaiter().GetResult();
 
     /// <summary>
     /// Gets a locator providing a user-defined location for this element.
@@ -67,5 +69,25 @@ internal sealed class ElementCoordinates : ICoordinates
             // references.
             return ((IWebDriverObjectReference)this.element).ObjectReferenceId;
         }
+    }
+
+    /// <summary>
+    /// Gets the location of an element relative to the origin of the view port.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task<System.Drawing.Point> GetLocationInViewportAsync(CancellationToken cancellationToken = default)
+    {
+        return await this.element.GetLocationOnScreenOnceScrolledIntoViewAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Gets the location of an element's position within the HTML DOM.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task<System.Drawing.Point> GetLocationInDomAsync(CancellationToken cancellationToken = default)
+    {
+        return await this.element.GetLocationAsync(cancellationToken).ConfigureAwait(false);
     }
 }

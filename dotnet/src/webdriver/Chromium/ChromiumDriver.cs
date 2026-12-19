@@ -133,59 +133,20 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
     }
 
     /// <summary>
+    /// Initializes a new instance of the <see cref="ChromiumDriver"/> class without starting a session.
+    /// </summary>
+    /// <param name="executor">The <see cref="ICommandExecutor"/> object used to execute commands.</param>
+    /// <param name="options">The <see cref="ChromiumOptions"/> the session will be started with.</param>
+    private protected ChromiumDriver(ICommandExecutor executor, ChromiumOptions options)
+        : base(executor)
+    {
+        this.optionsCapabilityName = options.CapabilityName ?? throw new ArgumentException("No chromium options capability name specified", nameof(options));
+    }
+
+    /// <summary>
     /// Gets the dictionary of custom Chromium commands registered with the driver.
     /// </summary>
     protected static IReadOnlyDictionary<string, CommandInfo> ChromiumCustomCommands => new ReadOnlyDictionary<string, CommandInfo>(chromiumCustomCommands);
-
-    private static ICommandExecutor GenerateDriverServiceCommandExecutor(DriverService service, DriverOptions options, TimeSpan commandTimeout)
-    {
-        return Task.Run(async () =>
-            await GenerateDriverServiceCommandExecutorAsync(service, options, commandTimeout).ConfigureAwait(false))
-            .GetAwaiter().GetResult();
-    }
-
-    private static async Task<ICommandExecutor> GenerateDriverServiceCommandExecutorAsync(DriverService service, DriverOptions options, TimeSpan commandTimeout)
-    {
-        if (service is null)
-        {
-            throw new ArgumentNullException(nameof(service));
-        }
-
-        if (options is null)
-        {
-            throw new ArgumentNullException(nameof(options));
-        }
-
-        if (service.DriverServicePath == null && service.DriverPathFromEnvironment == null)
-        {
-            DriverFinder finder = new DriverFinder(options);
-            string fullServicePath = await finder.GetDriverPathAsync().ConfigureAwait(false);
-            service.DriverServicePath = Path.GetDirectoryName(fullServicePath);
-            service.DriverServiceExecutableName = Path.GetFileName(fullServicePath);
-            string fullBrowserPath = await finder.GetBrowserPathAsync().ConfigureAwait(false);
-            options.BinaryLocation = fullBrowserPath;
-            options.BrowserVersion = null;
-        }
-
-        try
-        {
-            await service.StartAsync().ConfigureAwait(false);
-            return new DriverServiceCommandExecutor(service, commandTimeout);
-        }
-        catch
-        {
-            try
-            {
-                await service.DisposeAsync().ConfigureAwait(false);
-            }
-            catch
-            {
-                // Ignore exceptions thrown while disposing the service to preserve the original exception.
-            }
-
-            throw;
-        }
-    }
 
     /// <summary>
     /// Gets or sets the <see cref="IFileDetector"/> responsible for detecting
@@ -213,31 +174,48 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
     /// Gets or sets the network condition emulation for Chromium.
     /// </summary>
     /// <exception cref="ArgumentNullException">If the value is set to <see langword="null"/>.</exception>
+    [Obsolete("Use GetNetworkConditionsAsync or SetNetworkConditionsAsync instead.")]
     public ChromiumNetworkConditions NetworkConditions
     {
-        get
-        {
-            Response response = this.Execute(GetNetworkConditionsCommand, null);
-            if (response.Value is not Dictionary<string, object?> responseDictionary)
-            {
-                throw new WebDriverException($"GetNetworkConditions command returned successfully, but data was not an object: {response.Value}");
-            }
+        get => Task.Run(() => this.GetNetworkConditionsAsync()).GetAwaiter().GetResult();
+        set => Task.Run(() => this.SetNetworkConditionsAsync(value)).GetAwaiter().GetResult();
+    }
 
-            return ChromiumNetworkConditions.FromDictionary(responseDictionary);
+    /// <summary>
+    /// Gets the network condition emulation for Chromium.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If the value is set to <see langword="null"/>.</exception>
+    public async Task<ChromiumNetworkConditions> GetNetworkConditionsAsync(CancellationToken cancellationToken = default)
+    {
+        Response response = await this.ExecuteAsync(GetNetworkConditionsCommand, null, cancellationToken).ConfigureAwait(false);
+        if (response.Value is not Dictionary<string, object?> responseDictionary)
+        {
+            throw new WebDriverException($"GetNetworkConditions command returned successfully, but data was not an object: {response.Value}");
         }
 
-        set
+        return ChromiumNetworkConditions.FromDictionary(responseDictionary);
+    }
+
+    /// <summary>
+    /// Sets the network condition emulation for Chromium.
+    /// </summary>
+    /// <param name="value">The value to set.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If the value is set to <see langword="null"/>.</exception>
+    public async Task SetNetworkConditionsAsync(ChromiumNetworkConditions value, CancellationToken cancellationToken = default)
+    {
+        if (value == null)
         {
-            if (value == null)
-            {
-                throw new ArgumentNullException(nameof(value), "value must not be null");
-            }
-
-            Dictionary<string, object?> parameters = new Dictionary<string, object?>();
-            parameters["network_conditions"] = value;
-
-            this.Execute(SetNetworkConditionsCommand, parameters);
+            throw new ArgumentNullException(nameof(value), "value must not be null");
         }
+
+        Dictionary<string, object?> parameters = new Dictionary<string, object?>();
+        parameters["network_conditions"] = value;
+
+        await this.ExecuteAsync(SetNetworkConditionsCommand, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -245,7 +223,20 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
     /// </summary>
     /// <param name="id">ID of the chromium app to launch.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="id"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use LaunchAppAsync instead.")]
     public void LaunchApp(string id)
+    {
+        Task.Run(() => this.LaunchAppAsync(id)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Launches a Chromium based application.
+    /// </summary>
+    /// <param name="id">ID of the chromium app to launch.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="id"/> is <see langword="null"/>.</exception>
+    public async Task LaunchAppAsync(string id, CancellationToken cancellationToken = default)
     {
         if (id == null)
         {
@@ -255,7 +246,7 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters["id"] = id;
 
-        this.Execute(LaunchAppCommand, parameters);
+        await this.ExecuteAsync(LaunchAppCommand, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -264,7 +255,21 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
     /// <param name="permissionName">Name of item to set the permission on.</param>
     /// <param name="permissionValue">Value to set the permission to.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="permissionName"/> or <paramref name="permissionValue"/> are <see langword="null"/>.</exception>
+    [Obsolete("Use SetPermissionAsync instead.")]
     public void SetPermission(string permissionName, string permissionValue)
+    {
+        Task.Run(() => this.SetPermissionAsync(permissionName, permissionValue)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Set supported permission on browser.
+    /// </summary>
+    /// <param name="permissionName">Name of item to set the permission on.</param>
+    /// <param name="permissionValue">Value to set the permission to.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="permissionName"/> or <paramref name="permissionValue"/> are <see langword="null"/>.</exception>
+    public async Task SetPermissionAsync(string permissionName, string permissionValue, CancellationToken cancellationToken = default)
     {
         if (permissionName == null)
         {
@@ -281,7 +286,7 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters["descriptor"] = nameParameter;
         parameters["state"] = permissionValue;
-        this.Execute(SetPermissionCommand, parameters);
+        await this.ExecuteAsync(SetPermissionCommand, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -291,7 +296,21 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
     /// <param name="commandParameters">Parameters of the command to execute.</param>
     /// <returns>An object representing the result of the command, if applicable.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="commandName"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use ExecuteCdpCommandAsync instead.")]
     public object? ExecuteCdpCommand(string commandName, Dictionary<string, object?> commandParameters)
+    {
+        return Task.Run(() => this.ExecuteCdpCommandAsync(commandName, commandParameters)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Executes a custom Chrome Dev Tools Protocol Command.
+    /// </summary>
+    /// <param name="commandName">Name of the command to execute.</param>
+    /// <param name="commandParameters">Parameters of the command to execute.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: An object representing the result of the command, if applicable.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="commandName"/> is <see langword="null"/>.</exception>
+    public async Task<object?> ExecuteCdpCommandAsync(string commandName, Dictionary<string, object?> commandParameters, CancellationToken cancellationToken = default)
     {
         if (commandName == null)
         {
@@ -301,7 +320,7 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters["cmd"] = commandName;
         parameters["params"] = commandParameters;
-        Response response = this.Execute(ExecuteCdp, parameters);
+        Response response = await this.ExecuteAsync(ExecuteCdp, parameters, cancellationToken).ConfigureAwait(false);
         return response.Value;
     }
 
@@ -373,19 +392,41 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
     /// <summary>
     /// Clears simulated network conditions.
     /// </summary>
+    [Obsolete("Use ClearNetworkConditionsAsync instead.")]
     public void ClearNetworkConditions()
     {
-        this.Execute(DeleteNetworkConditionsCommand, null);
+        Task.Run(() => this.ClearNetworkConditionsAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Clears simulated network conditions.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task ClearNetworkConditionsAsync(CancellationToken cancellationToken = default)
+    {
+        await this.ExecuteAsync(DeleteNetworkConditionsCommand, null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Returns the list of cast sinks (Cast devices) available to the Chrome media router.
     /// </summary>
     /// <returns>The list of available sinks.</returns>
+    [Obsolete("Use GetCastSinksAsync instead.")]
     public List<Dictionary<string, string>> GetCastSinks()
     {
+        return Task.Run(() => this.GetCastSinksAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Returns the list of cast sinks (Cast devices) available to the Chrome media router.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The list of available sinks.</returns>
+    public async Task<List<Dictionary<string, string>>> GetCastSinksAsync(CancellationToken cancellationToken = default)
+    {
         List<Dictionary<string, string>> returnValue = new List<Dictionary<string, string>>();
-        Response response = this.Execute(GetCastSinksCommand, null);
+        Response response = await this.ExecuteAsync(GetCastSinksCommand, null, cancellationToken).ConfigureAwait(false);
         if (response.Value is object?[] responseValue)
         {
             foreach (object? entry in responseValue)
@@ -409,7 +450,19 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
     /// Selects a cast sink (Cast device) as the recipient of media router intents (connect or play).
     /// </summary>
     /// <param name="deviceName">Name of the target sink (device).</param>
+    [Obsolete("Use SelectCastSinkAsync instead.")]
     public void SelectCastSink(string deviceName)
+    {
+        Task.Run(() => this.SelectCastSinkAsync(deviceName)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Selects a cast sink (Cast device) as the recipient of media router intents (connect or play).
+    /// </summary>
+    /// <param name="deviceName">Name of the target sink (device).</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task SelectCastSinkAsync(string deviceName, CancellationToken cancellationToken = default)
     {
         if (deviceName == null)
         {
@@ -418,14 +471,26 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
 
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters["sinkName"] = deviceName;
-        this.Execute(SelectCastSinkCommand, parameters);
+        await this.ExecuteAsync(SelectCastSinkCommand, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Initiates tab mirroring for the current browser tab on the specified device.
     /// </summary>
     /// <param name="deviceName">Name of the target sink (device).</param>
+    [Obsolete("Use StartTabMirroringAsync instead.")]
     public void StartTabMirroring(string deviceName)
+    {
+        Task.Run(() => this.StartTabMirroringAsync(deviceName)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Initiates tab mirroring for the current browser tab on the specified device.
+    /// </summary>
+    /// <param name="deviceName">Name of the target sink (device).</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task StartTabMirroringAsync(string deviceName, CancellationToken cancellationToken = default)
     {
         if (deviceName == null)
         {
@@ -434,14 +499,26 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
 
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters["sinkName"] = deviceName;
-        this.Execute(StartCastTabMirroringCommand, parameters);
+        await this.ExecuteAsync(StartCastTabMirroringCommand, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Initiates mirroring of the desktop on the specified device.
     /// </summary>
     /// <param name="deviceName">Name of the target sink (device).</param>
+    [Obsolete("Use StartDesktopMirroringAsync instead.")]
     public void StartDesktopMirroring(string deviceName)
+    {
+        Task.Run(() => this.StartDesktopMirroringAsync(deviceName)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Initiates mirroring of the desktop on the specified device.
+    /// </summary>
+    /// <param name="deviceName">Name of the target sink (device).</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task StartDesktopMirroringAsync(string deviceName, CancellationToken cancellationToken = default)
     {
         if (deviceName == null)
         {
@@ -450,16 +527,27 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
 
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters["sinkName"] = deviceName;
-        this.Execute(StartCastDesktopMirroringCommand, parameters);
+        await this.ExecuteAsync(StartCastDesktopMirroringCommand, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Returns the error message if there is any issue in a Cast session.
     /// </summary>
     /// <returns>An error message.</returns>
+    [Obsolete("Use GetCastIssueMessageAsync instead.")]
     public string? GetCastIssueMessage()
     {
-        Response response = this.Execute(GetCastIssueMessageCommand, null);
+        return Task.Run(() => this.GetCastIssueMessageAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Returns the error message if there is any issue in a Cast session.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: An error message.</returns>
+    public async Task<string?> GetCastIssueMessageAsync(CancellationToken cancellationToken = default)
+    {
+        Response response = await this.ExecuteAsync(GetCastIssueMessageCommand, null, cancellationToken).ConfigureAwait(false);
         return (string?)response.Value;
     }
 
@@ -467,7 +555,19 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
     /// Stops casting from media router to the specified device, if connected.
     /// </summary>
     /// <param name="deviceName">Name of the target sink (device).</param>
+    [Obsolete("Use StopCastingAsync instead.")]
     public void StopCasting(string deviceName)
+    {
+        Task.Run(() => this.StopCastingAsync(deviceName)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Stops casting from media router to the specified device, if connected.
+    /// </summary>
+    /// <param name="deviceName">Name of the target sink (device).</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task StopCastingAsync(string deviceName, CancellationToken cancellationToken = default)
     {
         if (deviceName == null)
         {
@@ -476,7 +576,7 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
 
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters["sinkName"] = deviceName;
-        this.Execute(StopCastingCommand, parameters);
+        await this.ExecuteAsync(StopCastingCommand, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -512,7 +612,12 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
         await base.DisposeAsyncCore().ConfigureAwait(false);
     }
 
-    private static ICapabilities ConvertOptionsToCapabilities(ChromiumOptions options)
+    /// <summary>
+    /// Converts options to the capabilities used to start a session.
+    /// </summary>
+    /// <param name="options">The options to convert.</param>
+    /// <returns>The capabilities.</returns>
+    private protected static ICapabilities ConvertOptionsToCapabilities(ChromiumOptions options)
     {
         if (options == null)
         {
@@ -520,5 +625,63 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
         }
 
         return options.ToCapabilities();
+    }
+
+    private static ICommandExecutor GenerateDriverServiceCommandExecutor(DriverService service, DriverOptions options, TimeSpan commandTimeout)
+    {
+        return Task.Run(async () =>
+            await GenerateDriverServiceCommandExecutorAsync(service, options, commandTimeout).ConfigureAwait(false))
+            .GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Starts the driver service and creates an executor that sends commands to it.
+    /// </summary>
+    /// <param name="service">The service to start.</param>
+    /// <param name="options">The options used to locate the browser and driver.</param>
+    /// <param name="commandTimeout">The maximum amount of time to wait for each command.</param>
+    /// <param name="cancellationToken">A token that cancels starting the service.</param>
+    /// <returns>A task whose result is the executor.</returns>
+    private protected static async Task<ICommandExecutor> GenerateDriverServiceCommandExecutorAsync(DriverService service, DriverOptions options, TimeSpan commandTimeout, CancellationToken cancellationToken = default)
+    {
+        if (service is null)
+        {
+            throw new ArgumentNullException(nameof(service));
+        }
+
+        if (options is null)
+        {
+            throw new ArgumentNullException(nameof(options));
+        }
+
+        if (service.DriverServicePath == null && service.DriverPathFromEnvironment == null)
+        {
+            DriverFinder finder = new DriverFinder(options);
+            string fullServicePath = await finder.GetDriverPathAsync(cancellationToken).ConfigureAwait(false);
+            service.DriverServicePath = Path.GetDirectoryName(fullServicePath);
+            service.DriverServiceExecutableName = Path.GetFileName(fullServicePath);
+            string fullBrowserPath = await finder.GetBrowserPathAsync(cancellationToken).ConfigureAwait(false);
+            options.BinaryLocation = fullBrowserPath;
+            options.BrowserVersion = null;
+        }
+
+        try
+        {
+            await service.StartAsync(cancellationToken).ConfigureAwait(false);
+            return new DriverServiceCommandExecutor(service, commandTimeout);
+        }
+        catch
+        {
+            try
+            {
+                await service.DisposeAsync().ConfigureAwait(false);
+            }
+            catch
+            {
+                // Ignore exceptions thrown while disposing the service to preserve the original exception.
+            }
+
+            throw;
+        }
     }
 }

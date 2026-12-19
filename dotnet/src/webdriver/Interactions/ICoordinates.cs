@@ -34,15 +34,31 @@ public interface ICoordinates
     /// <summary>
     /// Gets the location of an element relative to the origin of the view port.
     /// </summary>
+    [Obsolete("Use GetLocationInViewportAsync instead.")]
     Point LocationInViewport { get; }
 
     /// <summary>
     /// Gets the location of an element's position within the HTML DOM.
     /// </summary>
+    [Obsolete("Use GetLocationInDomAsync instead.")]
     Point LocationInDom { get; }
 
     /// <summary>
     /// Gets a locator providing a user-defined location for this element.
     /// </summary>
     object AuxiliaryLocator { get; }
+
+    /// <summary>
+    /// Gets the location of an element relative to the origin of the view port.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<Point> GetLocationInViewportAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the location of an element's position within the HTML DOM.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<Point> GetLocationInDomAsync(CancellationToken cancellationToken = default);
 }

@@ -28,25 +28,29 @@ public interface INavigation
     /// <summary>
     /// Move back a single entry in the browser's history.
     /// </summary>
+    [Obsolete("Use BackAsync instead.")]
     void Back();
 
     /// <summary>
     /// Move back a single entry in the browser's history as an asynchronous task.
     /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task object representing the asynchronous operation.</returns>
-    Task BackAsync();
+    Task BackAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Move a single "item" forward in the browser's history.
     /// </summary>
     /// <remarks>Does nothing if we are on the latest page viewed.</remarks>
+    [Obsolete("Use ForwardAsync instead.")]
     void Forward();
 
     /// <summary>
     /// Move a single "item" forward in the browser's history as an asynchronous task.
     /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task object representing the asynchronous operation.</returns>
-    Task ForwardAsync();
+    Task ForwardAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     ///  Load a new web page in the current browser window.
@@ -62,15 +66,17 @@ public interface INavigation
     /// future calls against this interface will be against the freshly loaded page.
     /// </remarks>
     /// <exception cref="ArgumentNullException">If <paramref name="url"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use GoToUrlAsync instead.")]
     void GoToUrl(string url);
 
     /// <summary>
     /// Navigate to a url as an asynchronous task.
     /// </summary>
     /// <param name="url">String of where you want the browser to go.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task object representing the asynchronous operation.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="url"/> is <see langword="null"/>.</exception>
-    Task GoToUrlAsync(string url);
+    Task GoToUrlAsync(string url, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///  Load a new web page in the current browser window.
@@ -86,24 +92,28 @@ public interface INavigation
     /// future calls against this interface will be against the freshly loaded page.
     /// </remarks>
     /// <exception cref="ArgumentNullException">If <paramref name="url"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use GoToUrlAsync instead.")]
     void GoToUrl(Uri url);
 
     /// <summary>
     /// Navigate to a url as an asynchronous task.
     /// </summary>
     /// <param name="url">Uri object of where you want the browser to go.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task object representing the asynchronous operation.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="url"/> is <see langword="null"/>.</exception>
-    Task GoToUrlAsync(Uri url);
+    Task GoToUrlAsync(Uri url, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Refreshes the current page.
     /// </summary>
+    [Obsolete("Use RefreshAsync instead.")]
     void Refresh();
 
     /// <summary>
     /// Reload the current page as an asynchronous task.
     /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task object representing the asynchronous operation.</returns>
-    Task RefreshAsync();
+    Task RefreshAsync(CancellationToken cancellationToken = default);
 }

@@ -42,29 +42,34 @@ public class Logs : ILogs
     /// <summary>
     /// Gets the list of available log types for this driver.
     /// </summary>
-    public ReadOnlyCollection<string> AvailableLogTypes
+    [Obsolete("Use GetAvailableLogTypesAsync instead.")]
+    public ReadOnlyCollection<string> AvailableLogTypes => Task.Run(() => this.GetAvailableLogTypesAsync()).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Gets the list of available log types for this driver.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task<ReadOnlyCollection<string>> GetAvailableLogTypesAsync(CancellationToken cancellationToken = default)
     {
-        get
+        List<string> availableLogTypes = new List<string>();
+        try
         {
-            List<string> availableLogTypes = new List<string>();
-            try
+            Response commandResponse = await this.driver.ExecuteAsync(DriverCommand.GetAvailableLogTypes, null, cancellationToken).ConfigureAwait(false);
+            if (commandResponse.Value is object[] responseValue)
             {
-                Response commandResponse = this.driver.Execute(DriverCommand.GetAvailableLogTypes, null);
-                if (commandResponse.Value is object[] responseValue)
+                foreach (object logKind in responseValue)
                 {
-                    foreach (object logKind in responseValue)
-                    {
-                        availableLogTypes.Add(logKind.ToString()!);
-                    }
+                    availableLogTypes.Add(logKind.ToString()!);
                 }
             }
-            catch (NotImplementedException)
-            {
-                // Swallow for backwards compatibility
-            }
-
-            return availableLogTypes.AsReadOnly();
         }
+        catch (NotImplementedException)
+        {
+            // Swallow for backwards compatibility
+        }
+
+        return availableLogTypes.AsReadOnly();
     }
 
     /// <summary>
@@ -74,7 +79,21 @@ public class Logs : ILogs
     /// Log types can be found in the <see cref="LogType"/> class.</param>
     /// <returns>The list of <see cref="LogEntry"/> objects for the specified log.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="logKind"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use GetLogAsync instead.")]
     public ReadOnlyCollection<LogEntry> GetLog(string logKind)
+    {
+        return Task.Run(() => this.GetLogAsync(logKind)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Gets the set of <see cref="LogEntry"/> objects for a specified log.
+    /// </summary>
+    /// <param name="logKind">The log for which to retrieve the log entries.
+    /// Log types can be found in the <see cref="LogType"/> class.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The list of <see cref="LogEntry"/> objects for the specified log.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="logKind"/> is <see langword="null"/>.</exception>
+    public async Task<ReadOnlyCollection<LogEntry>> GetLogAsync(string logKind, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(logKind);
 
@@ -82,7 +101,7 @@ public class Logs : ILogs
 
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters.Add("type", logKind);
-        Response commandResponse = this.driver.Execute(DriverCommand.GetLog, parameters);
+        Response commandResponse = await this.driver.ExecuteAsync(DriverCommand.GetLog, parameters, cancellationToken).ConfigureAwait(false);
 
         if (commandResponse.Value is object?[] responseValue)
         {

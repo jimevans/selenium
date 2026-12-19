@@ -598,9 +598,20 @@ public class Actions : IAction
     /// <summary>
     /// Performs the currently built action.
     /// </summary>
+    [Obsolete("Use PerformAsync instead.")]
     public void Perform()
     {
-        this.ActionExecutor.PerformActions(this.actionBuilder.ToActionSequenceList());
+        Task.Run(() => this.PerformAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Performs the currently built action.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task PerformAsync(CancellationToken cancellationToken = default)
+    {
+        await this.ActionExecutor.PerformActionsAsync(this.actionBuilder.ToActionSequenceList(), cancellationToken).ConfigureAwait(false);
         this.actionBuilder.ClearSequences();
     }
 

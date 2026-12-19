@@ -64,6 +64,7 @@ public class InternetExplorerDriver : WebDriver
     /// <summary>
     /// Initializes a new instance of the <see cref="InternetExplorerDriver"/> class.
     /// </summary>
+    [Obsolete("Use CreateAsync instead.")]
     public InternetExplorerDriver()
         : this(new InternetExplorerOptions())
     {
@@ -75,6 +76,7 @@ public class InternetExplorerDriver : WebDriver
     /// </summary>
     /// <param name="options">The <see cref="InternetExplorerOptions"/> used to initialize the driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public InternetExplorerDriver(InternetExplorerOptions options)
         : this(InternetExplorerDriverService.CreateDefaultService(), options)
     {
@@ -85,6 +87,7 @@ public class InternetExplorerDriver : WebDriver
     /// </summary>
     /// <param name="service">The <see cref="InternetExplorerDriverService"/> used to initialize the driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public InternetExplorerDriver(InternetExplorerDriverService service)
         : this(service, new InternetExplorerOptions())
     {
@@ -95,6 +98,7 @@ public class InternetExplorerDriver : WebDriver
     /// to the directory containing <c>IEDriverServer.exe</c>.
     /// </summary>
     /// <param name="internetExplorerDriverServerDirectory">The full path to the directory containing <c>IEDriverServer.exe</c>.</param>
+    [Obsolete("Use CreateAsync instead.")]
     public InternetExplorerDriver(string internetExplorerDriverServerDirectory)
         : this(internetExplorerDriverServerDirectory, new InternetExplorerOptions())
     {
@@ -107,6 +111,7 @@ public class InternetExplorerDriver : WebDriver
     /// <param name="internetExplorerDriverServerDirectory">The full path to the directory containing <c>IEDriverServer.exe</c>.</param>
     /// <param name="options">The <see cref="InternetExplorerOptions"/> used to initialize the driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public InternetExplorerDriver(string internetExplorerDriverServerDirectory, InternetExplorerOptions options)
         : this(internetExplorerDriverServerDirectory, options, RemoteWebDriver.DefaultCommandTimeout)
     {
@@ -120,6 +125,7 @@ public class InternetExplorerDriver : WebDriver
     /// <param name="options">The <see cref="InternetExplorerOptions"/> used to initialize the driver.</param>
     /// <param name="commandTimeout">The maximum amount of time to wait for each command.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public InternetExplorerDriver(string internetExplorerDriverServerDirectory, InternetExplorerOptions options, TimeSpan commandTimeout)
         : this(InternetExplorerDriverService.CreateDefaultService(internetExplorerDriverServerDirectory), options, commandTimeout)
     {
@@ -132,6 +138,7 @@ public class InternetExplorerDriver : WebDriver
     /// <param name="service">The <see cref="DriverService"/> to use.</param>
     /// <param name="options">The <see cref="InternetExplorerOptions"/> used to initialize the driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> or <paramref name="options"/> are <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public InternetExplorerDriver(InternetExplorerDriverService service, InternetExplorerOptions options)
         : this(service, options, RemoteWebDriver.DefaultCommandTimeout)
     {
@@ -145,49 +152,15 @@ public class InternetExplorerDriver : WebDriver
     /// <param name="options">The <see cref="InternetExplorerOptions"/> used to initialize the driver.</param>
     /// <param name="commandTimeout">The maximum amount of time to wait for each command.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> or <paramref name="options"/> are <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public InternetExplorerDriver(InternetExplorerDriverService service, InternetExplorerOptions options, TimeSpan commandTimeout)
         : base(GenerateDriverServiceCommandExecutor(service, options, commandTimeout), ConvertOptionsToCapabilities(options))
     {
     }
 
-    private static ICommandExecutor GenerateDriverServiceCommandExecutor(DriverService service, DriverOptions options, TimeSpan commandTimeout)
+    private InternetExplorerDriver(ICommandExecutor executor, InternetExplorerOptions options)
+        : base(executor)
     {
-        return Task.Run(async () =>
-            await GenerateDriverServiceCommandExecutorAsync(service, options, commandTimeout).ConfigureAwait(false))
-            .GetAwaiter().GetResult();
-    }
-
-    private static async Task<ICommandExecutor> GenerateDriverServiceCommandExecutorAsync(DriverService service, DriverOptions options, TimeSpan commandTimeout)
-    {
-        ArgumentNullException.ThrowIfNull(service);
-        ArgumentNullException.ThrowIfNull(options);
-
-        if (service.DriverServicePath == null && service.DriverPathFromEnvironment == null)
-        {
-            DriverFinder finder = new DriverFinder(options);
-            string fullServicePath = await finder.GetDriverPathAsync().ConfigureAwait(false);
-            service.DriverServicePath = Path.GetDirectoryName(fullServicePath);
-            service.DriverServiceExecutableName = Path.GetFileName(fullServicePath);
-        }
-
-        try
-        {
-            await service.StartAsync().ConfigureAwait(false);
-            return new DriverServiceCommandExecutor(service, commandTimeout);
-        }
-        catch
-        {
-            try
-            {
-                await service.DisposeAsync().ConfigureAwait(false);
-            }
-            catch
-            {
-                // Ignore exceptions thrown while disposing the service to preserve the original exception.
-            }
-
-            throw;
-        }
     }
 
     /// <summary>
@@ -204,6 +177,65 @@ public class InternetExplorerDriver : WebDriver
     {
         get => base.FileDetector;
         set { }
+    }
+
+    /// <summary>
+    /// Starts the browser and creates a <see cref="InternetExplorerDriver"/> for it.
+    /// </summary>
+    /// <param name="options">The <see cref="InternetExplorerOptions"/> to use, or <see langword="null"/> for the defaults.</param>
+    /// <param name="service">The <see cref="InternetExplorerDriverService"/> to use, or <see langword="null"/> for a default service. The driver takes ownership of it.</param>
+    /// <param name="commandTimeout">The maximum amount of time to wait for each command, or <see langword="null"/> for the default.</param>
+    /// <param name="cancellationToken">A token that cancels starting the browser. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result is the new driver, with its session started.</returns>
+    public static async Task<InternetExplorerDriver> CreateAsync(InternetExplorerOptions? options = null, InternetExplorerDriverService? service = null, TimeSpan? commandTimeout = null, CancellationToken cancellationToken = default)
+    {
+        options ??= new InternetExplorerOptions();
+        service ??= InternetExplorerDriverService.CreateDefaultService();
+
+        ICommandExecutor executor = await GenerateDriverServiceCommandExecutorAsync(service, options, commandTimeout ?? RemoteWebDriver.DefaultCommandTimeout, cancellationToken).ConfigureAwait(false);
+        InternetExplorerDriver driver = new InternetExplorerDriver(executor, options);
+        await driver.InitializeSessionAsync(ConvertOptionsToCapabilities(options), cancellationToken).ConfigureAwait(false);
+        return driver;
+    }
+
+    private static ICommandExecutor GenerateDriverServiceCommandExecutor(DriverService service, DriverOptions options, TimeSpan commandTimeout)
+    {
+        return Task.Run(async () =>
+            await GenerateDriverServiceCommandExecutorAsync(service, options, commandTimeout).ConfigureAwait(false))
+            .GetAwaiter().GetResult();
+    }
+
+    private static async Task<ICommandExecutor> GenerateDriverServiceCommandExecutorAsync(DriverService service, DriverOptions options, TimeSpan commandTimeout, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(service);
+        ArgumentNullException.ThrowIfNull(options);
+
+        if (service.DriverServicePath == null && service.DriverPathFromEnvironment == null)
+        {
+            DriverFinder finder = new DriverFinder(options);
+            string fullServicePath = await finder.GetDriverPathAsync(cancellationToken).ConfigureAwait(false);
+            service.DriverServicePath = Path.GetDirectoryName(fullServicePath);
+            service.DriverServiceExecutableName = Path.GetFileName(fullServicePath);
+        }
+
+        try
+        {
+            await service.StartAsync(cancellationToken).ConfigureAwait(false);
+            return new DriverServiceCommandExecutor(service, commandTimeout);
+        }
+        catch
+        {
+            try
+            {
+                await service.DisposeAsync().ConfigureAwait(false);
+            }
+            catch
+            {
+                // Ignore exceptions thrown while disposing the service to preserve the original exception.
+            }
+
+            throw;
+        }
     }
 
     private static ICapabilities ConvertOptionsToCapabilities(InternetExplorerOptions options)

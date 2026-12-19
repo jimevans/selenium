@@ -48,6 +48,20 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <param name="executor">The <see cref="ICommandExecutor"/> object used to execute commands.</param>
     /// <param name="capabilities">The <see cref="ICapabilities"/> object used to configure the driver session.</param>
     protected WebDriver(ICommandExecutor executor, ICapabilities capabilities)
+        : this(executor)
+    {
+        Task.Run(() => this.InitializeSessionAsync(capabilities, CancellationToken.None)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WebDriver"/> class without starting a session.
+    /// </summary>
+    /// <param name="executor">The <see cref="ICommandExecutor"/> object used to execute commands.</param>
+    /// <remarks>
+    /// The instance cannot be used until <see cref="InitializeSessionAsync"/> has completed. Static factory methods use
+    /// this constructor, because a constructor cannot wait for a session without blocking.
+    /// </remarks>
+    protected WebDriver(ICommandExecutor executor)
     {
         this.CommandExecutor = executor;
         this.elementFactory = new WebElementFactory(this);
@@ -60,24 +74,6 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
             this.RegisterDriverCommand(DriverCommand.GetAvailableLogTypes, new HttpCommandInfo(HttpCommandInfo.GetCommand, "/session/{sessionId}/se/log/types"), true);
             this.RegisterDriverCommand(DriverCommand.GetLog, new HttpCommandInfo(HttpCommandInfo.PostCommand, "/session/{sessionId}/se/log"), true);
         }
-
-        try
-        {
-            this.StartSession(capabilities);
-        }
-        catch (Exception)
-        {
-            try
-            {
-                // Failed to start driver session, disposing of driver
-                this.Dispose();
-            }
-            catch
-            {
-                // Ignore the clean-up exception. We'll propagate the original failure.
-            }
-            throw;
-        }
     }
 
     /// <summary>
@@ -88,7 +84,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <summary>
     /// Gets the <see cref="ICapabilities"/> that the driver session was created with, which may be different from those requested.
     /// </summary>
-    public ICapabilities Capabilities { get; private set; }
+    public ICapabilities Capabilities { get; private set; } = null!;
 
     /// <summary>
     /// Gets or sets the URL the browser is currently displaying.
@@ -96,81 +92,37 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <seealso cref="IWebDriver.Url"/>
     /// <seealso cref="INavigation.GoToUrl(string)"/>
     /// <seealso cref="INavigation.GoToUrl(System.Uri)"/>
+    [Obsolete("Use GetUrlAsync or Navigate().GoToUrlAsync instead.")]
     public string Url
     {
-        get
-        {
-            Response commandResponse = this.Execute(DriverCommand.GetCurrentUrl, null);
-
-            commandResponse.EnsureValueIsNotNull();
-            return commandResponse.Value.ToString()!;
-        }
-
-        set => new Navigator(this).GoToUrl(value);
+        get => Task.Run(() => this.GetUrlAsync()).GetAwaiter().GetResult();
+        set => Task.Run(() => this.Navigate().GoToUrlAsync(value)).GetAwaiter().GetResult();
     }
 
     /// <summary>
     /// Gets the title of the current browser window.
     /// </summary>
-    public string Title
-    {
-        get
-        {
-            Response commandResponse = this.Execute(DriverCommand.GetTitle, null);
-
-            return commandResponse.Value?.ToString() ?? string.Empty;
-        }
-    }
+    [Obsolete("Use GetTitleAsync instead.")]
+    public string Title => Task.Run(() => this.GetTitleAsync()).GetAwaiter().GetResult();
 
     /// <summary>
     /// Gets the source of the page last loaded by the browser.
     /// </summary>
-    public string PageSource
-    {
-        get
-        {
-            Response commandResponse = this.Execute(DriverCommand.GetPageSource, null);
-
-            commandResponse.EnsureValueIsNotNull();
-            return commandResponse.Value.ToString()!;
-        }
-    }
+    [Obsolete("Use GetPageSourceAsync instead.")]
+    public string PageSource => Task.Run(() => this.GetPageSourceAsync()).GetAwaiter().GetResult();
 
     /// <summary>
     /// Gets the current window handle, which is an opaque handle to this
     /// window that uniquely identifies it within this driver instance.
     /// </summary>
-    public string CurrentWindowHandle
-    {
-        get
-        {
-            Response commandResponse = this.Execute(DriverCommand.GetCurrentWindowHandle, null);
-
-            commandResponse.EnsureValueIsNotNull();
-            return commandResponse.Value.ToString()!;
-        }
-    }
+    [Obsolete("Use GetCurrentWindowHandleAsync instead.")]
+    public string CurrentWindowHandle => Task.Run(() => this.GetCurrentWindowHandleAsync()).GetAwaiter().GetResult();
 
     /// <summary>
     /// Gets the window handles of open browser windows.
     /// </summary>
-    public ReadOnlyCollection<string> WindowHandles
-    {
-        get
-        {
-            Response commandResponse = this.Execute(DriverCommand.GetWindowHandles, null);
-
-            commandResponse.EnsureValueIsNotNull();
-            object?[] handles = (object?[])commandResponse.Value;
-            List<string> handleList = new List<string>(handles.Length);
-            foreach (object? handle in handles)
-            {
-                handleList.Add(handle!.ToString()!);
-            }
-
-            return handleList.AsReadOnly();
-        }
-    }
+    [Obsolete("Use GetWindowHandlesAsync instead.")]
+    public ReadOnlyCollection<string> WindowHandles => Task.Run(() => this.GetWindowHandlesAsync()).GetAwaiter().GetResult();
 
     /// <summary>
     /// Gets a value indicating whether this object is a valid action executor.
@@ -180,7 +132,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <summary>
     /// Gets the <see cref="Selenium.SessionId"/> for the current session of this driver.
     /// </summary>
-    public SessionId SessionId { get; private set; }
+    public SessionId SessionId { get; private set; } = null!;
 
     /// <summary>
     /// Gets or sets the <see cref="IFileDetector"/> responsible for detecting
@@ -192,6 +144,11 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
         get => this.fileDetector;
         set => this.fileDetector = value ?? throw new ArgumentNullException(nameof(value), "FileDetector cannot be null");
     }
+
+    /// <summary>
+    /// Gets the cached virtual authenticator ID, or <see langword="null"/> if no authenticator ID is set.
+    /// </summary>
+    public string? AuthenticatorId { get; private set; }
 
     internal INetwork Network => this.network ??= new NetworkManager(this);
 
@@ -209,9 +166,20 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <summary>
     /// Closes the Browser
     /// </summary>
+    [Obsolete("Use CloseAsync instead.")]
     public void Close()
     {
-        this.Execute(DriverCommand.Close, null);
+        Task.Run(() => this.CloseAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Closes the Browser.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task CloseAsync(CancellationToken cancellationToken = default)
+    {
+        await this.ExecuteAsync(DriverCommand.Close, null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -241,9 +209,35 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <param name="script">The JavaScript code to execute.</param>
     /// <param name="args">The arguments to the script.</param>
     /// <returns>The value returned by the script.</returns>
+    [Obsolete("Use ExecuteAsyncScriptAsync instead.")]
     public object? ExecuteAsyncScript([StringSyntax(StringSyntaxConstants.JavaScript)] string script, params object?[]? args)
     {
-        return this.ExecuteScriptCommand(script, DriverCommand.ExecuteAsyncScript, args);
+        return Task.Run(() => this.ExecuteAsyncScriptAsync(script, args)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Executes JavaScript "asynchronously" in the context of the currently selected frame or window,
+    /// executing the callback function specified as the last argument in the list of arguments.
+    /// </summary>
+    /// <param name="script">The JavaScript code to execute.</param>
+    /// <param name="args">The arguments to the script.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The value returned by the script.</returns>
+    public Task<object?> ExecuteAsyncScriptAsync([StringSyntax(StringSyntaxConstants.JavaScript)] string script, params object?[]? args)
+    {
+        return this.ExecuteAsyncScriptAsync(script, args, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Executes JavaScript "asynchronously" in the context of the currently selected frame or window,
+    /// executing the callback function specified as the last argument in the list of arguments.
+    /// </summary>
+    /// <param name="script">The JavaScript code to execute.</param>
+    /// <param name="args">The arguments to the script.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The value returned by the script.</returns>
+    public async Task<object?> ExecuteAsyncScriptAsync([StringSyntax(StringSyntaxConstants.JavaScript)] string script, object?[]? args, CancellationToken cancellationToken)
+    {
+        return await this.ExecuteScriptCommandAsync(script, DriverCommand.ExecuteAsyncScript, args, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -252,9 +246,33 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <param name="script">The JavaScript code to execute.</param>
     /// <param name="args">The arguments to the script.</param>
     /// <returns>The value returned by the script.</returns>
+    [Obsolete("Use ExecuteScriptAsync instead.")]
     public object? ExecuteScript([StringSyntax(StringSyntaxConstants.JavaScript)] string script, params object?[]? args)
     {
-        return this.ExecuteScriptCommand(script, DriverCommand.ExecuteScript, args);
+        return Task.Run(() => this.ExecuteScriptAsync(script, args)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Executes JavaScript in the context of the currently selected frame or window.
+    /// </summary>
+    /// <param name="script">The JavaScript code to execute.</param>
+    /// <param name="args">The arguments to the script.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The value returned by the script.</returns>
+    public Task<object?> ExecuteScriptAsync([StringSyntax(StringSyntaxConstants.JavaScript)] string script, params object?[]? args)
+    {
+        return this.ExecuteScriptAsync(script, args, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Executes JavaScript in the context of the currently selected frame or window.
+    /// </summary>
+    /// <param name="script">The JavaScript code to execute.</param>
+    /// <param name="args">The arguments to the script.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The value returned by the script.</returns>
+    public async Task<object?> ExecuteScriptAsync([StringSyntax(StringSyntaxConstants.JavaScript)] string script, object?[]? args, CancellationToken cancellationToken)
+    {
+        return await this.ExecuteScriptCommandAsync(script, DriverCommand.ExecuteScript, args, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -264,11 +282,37 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <param name="args">The arguments to the script.</param>
     /// <returns>The value returned by the script.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="script" /> is <see langword="null"/>.</exception>
+    [Obsolete("Use ExecuteScriptAsync instead.")]
     public object? ExecuteScript(PinnedScript script, params object?[]? args)
+    {
+        return Task.Run(() => this.ExecuteScriptAsync(script, args)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Executes JavaScript in the context of the currently selected frame or window.
+    /// </summary>
+    /// <param name="script">A <see cref="PinnedScript"/> object containing the JavaScript code to execute.</param>
+    /// <param name="args">The arguments to the script.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The value returned by the script.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="script" /> is <see langword="null"/>.</exception>
+    public Task<object?> ExecuteScriptAsync(PinnedScript script, params object?[]? args)
+    {
+        return this.ExecuteScriptAsync(script, args, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Executes JavaScript in the context of the currently selected frame or window.
+    /// </summary>
+    /// <param name="script">A <see cref="PinnedScript"/> object containing the JavaScript code to execute.</param>
+    /// <param name="args">The arguments to the script.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The value returned by the script.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="script" /> is <see langword="null"/>.</exception>
+    public async Task<object?> ExecuteScriptAsync(PinnedScript script, object?[]? args, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(script);
 
-        return this.ExecuteScript(script.MakeExecutionScript(), args);
+        return await this.ExecuteScriptAsync(script.MakeExecutionScript(), args, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -283,14 +327,33 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// IWebElement elem = driver.FindElement(By.Name("q"));
     /// </code>
     /// </example>
+    [Obsolete("Use FindElementAsync instead.")]
     public IWebElement FindElement(By by)
+    {
+        return Task.Run(() => this.FindElementAsync(by)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Finds the first element in the page that matches the <see cref="By"/> object.
+    /// </summary>
+    /// <param name="by">By mechanism to find the object.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: IWebElement object so that you can interact with that object.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="by" /> is <see langword="null"/>.</exception>
+    /// <example>
+    /// <code>
+    /// IWebDriver driver = new InternetExplorerDriver();
+    /// IWebElement elem = driver.FindElement(By.Name("q"));
+    /// </code>
+    /// </example>
+    public async Task<IWebElement> FindElementAsync(By by, CancellationToken cancellationToken = default)
     {
         if (by == null)
         {
             throw new ArgumentNullException(nameof(@by), "by cannot be null");
         }
 
-        return by.FindElement(this);
+        return await by.FindElementAsync(this, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -299,13 +362,26 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <param name="mechanism">The mechanism by which to find the element.</param>
     /// <param name="value">The value to use to search for the element.</param>
     /// <returns>The first <see cref="IWebElement"/> matching the given criteria.</returns>
+    [Obsolete("Use FindElementAsync instead.")]
     public virtual IWebElement FindElement(string mechanism, string value)
+    {
+        return Task.Run(() => this.FindElementAsync(mechanism, value)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Finds an element matching the given mechanism and value.
+    /// </summary>
+    /// <param name="mechanism">The mechanism by which to find the element.</param>
+    /// <param name="value">The value to use to search for the element.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The first <see cref="IWebElement"/> matching the given criteria.</returns>
+    public virtual async Task<IWebElement> FindElementAsync(string mechanism, string value, CancellationToken cancellationToken = default)
     {
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters.Add("using", mechanism);
         parameters.Add("value", value);
 
-        Response commandResponse = this.Execute(DriverCommand.FindElement, parameters);
+        Response commandResponse = await this.ExecuteAsync(DriverCommand.FindElement, parameters, cancellationToken).ConfigureAwait(false);
 
         return this.GetElementFromResponse(commandResponse)!;
     }
@@ -321,14 +397,32 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// ReadOnlyCollection<![CDATA[<IWebElement>]]> classList = driver.FindElements(By.ClassName("class"));
     /// </code>
     /// </example>
+    [Obsolete("Use FindElementsAsync instead.")]
     public ReadOnlyCollection<IWebElement> FindElements(By by)
+    {
+        return Task.Run(() => this.FindElementsAsync(by)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Finds the elements on the page by using the <see cref="By"/> object and returns a ReadOnlyCollection of the Elements on the page.
+    /// </summary>
+    /// <param name="by">By mechanism to find the element.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: ReadOnlyCollection of IWebElement.</returns>
+    /// <example>
+    /// <code>
+    /// IWebDriver driver = new InternetExplorerDriver();
+    /// ReadOnlyCollection<![CDATA[<IWebElement>]]> classList = driver.FindElements(By.ClassName("class"));
+    /// </code>
+    /// </example>
+    public async Task<ReadOnlyCollection<IWebElement>> FindElementsAsync(By by, CancellationToken cancellationToken = default)
     {
         if (by == null)
         {
             throw new ArgumentNullException(nameof(@by), "by cannot be null");
         }
 
-        return by.FindElements(this);
+        return await by.FindElementsAsync(this, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -337,13 +431,26 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <param name="mechanism">The mechanism by which to find the elements.</param>
     /// <param name="value">The value to use to search for the elements.</param>
     /// <returns>A collection of all of the <see cref="IWebElement">IWebElements</see> matching the given criteria.</returns>
+    [Obsolete("Use FindElementsAsync instead.")]
     public virtual ReadOnlyCollection<IWebElement> FindElements(string mechanism, string value)
+    {
+        return Task.Run(() => this.FindElementsAsync(mechanism, value)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Finds all elements matching the given mechanism and value.
+    /// </summary>
+    /// <param name="mechanism">The mechanism by which to find the elements.</param>
+    /// <param name="value">The value to use to search for the elements.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: A collection of all of the <see cref="IWebElement">IWebElements</see> matching the given criteria.</returns>
+    public virtual async Task<ReadOnlyCollection<IWebElement>> FindElementsAsync(string mechanism, string value, CancellationToken cancellationToken = default)
     {
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters.Add("using", mechanism);
         parameters.Add("value", value);
 
-        Response commandResponse = this.Execute(DriverCommand.FindElements, parameters);
+        Response commandResponse = await this.ExecuteAsync(DriverCommand.FindElements, parameters, cancellationToken).ConfigureAwait(false);
 
         return this.GetElementsFromResponse(commandResponse);
     }
@@ -352,9 +459,20 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// Gets a <see cref="Screenshot"/> object representing the image of the page on the screen.
     /// </summary>
     /// <returns>A <see cref="Screenshot"/> object containing the image.</returns>
+    [Obsolete("Use GetScreenshotAsync instead.")]
     public Screenshot GetScreenshot()
     {
-        Response screenshotResponse = this.Execute(DriverCommand.Screenshot, null);
+        return Task.Run(() => this.GetScreenshotAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Gets a <see cref="Screenshot"/> object representing the image of the page on the screen.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: A <see cref="Screenshot"/> object containing the image.</returns>
+    public async Task<Screenshot> GetScreenshotAsync(CancellationToken cancellationToken = default)
+    {
+        Response screenshotResponse = await this.ExecuteAsync(DriverCommand.Screenshot, null, cancellationToken).ConfigureAwait(false);
 
         screenshotResponse.EnsureValueIsNotNull();
         string base64 = screenshotResponse.Value.ToString()!;
@@ -367,11 +485,24 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <param name="printOptions">A <see cref="PrintOptions"/> object describing the options of the printed document.</param>
     /// <returns>The <see cref="PrintDocument"/> object containing the PDF-formatted print representation of the page.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="printOptions"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use PrintAsync instead.")]
     public PrintDocument Print(PrintOptions printOptions)
+    {
+        return Task.Run(() => this.PrintAsync(printOptions)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Gets a <see cref="PrintDocument"/> object representing a PDF-formatted print representation of the page.
+    /// </summary>
+    /// <param name="printOptions">A <see cref="PrintOptions"/> object describing the options of the printed document.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The <see cref="PrintDocument"/> object containing the PDF-formatted print representation of the page.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="printOptions"/> is <see langword="null"/>.</exception>
+    public async Task<PrintDocument> PrintAsync(PrintOptions printOptions, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(printOptions);
 
-        Response commandResponse = this.Execute(DriverCommand.Print, printOptions.ToDictionary());
+        Response commandResponse = await this.ExecuteAsync(DriverCommand.Print, printOptions.ToDictionary(), cancellationToken).ConfigureAwait(false);
 
         commandResponse.EnsureValueIsNotNull();
         string base64 = commandResponse.Value.ToString()!;
@@ -382,7 +513,19 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// Performs the specified list of actions with this action executor.
     /// </summary>
     /// <param name="actionSequenceList">The list of action sequences to perform.</param>
+    [Obsolete("Use PerformActionsAsync instead.")]
     public void PerformActions(IList<ActionSequence> actionSequenceList)
+    {
+        Task.Run(() => this.PerformActionsAsync(actionSequenceList)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Performs the specified list of actions with this action executor.
+    /// </summary>
+    /// <param name="actionSequenceList">The list of action sequences to perform.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task PerformActionsAsync(IList<ActionSequence> actionSequenceList, CancellationToken cancellationToken = default)
     {
         if (actionSequenceList == null)
         {
@@ -398,23 +541,46 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters["actions"] = objectList;
 
-        this.Execute(DriverCommand.Actions, parameters);
+        await this.ExecuteAsync(DriverCommand.Actions, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Resets the input state of the action executor.
     /// </summary>
+    [Obsolete("Use ResetInputStateAsync instead.")]
     public void ResetInputState()
     {
-        this.Execute(DriverCommand.CancelActions, null);
+        Task.Run(() => this.ResetInputStateAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Resets the input state of the action executor.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task ResetInputStateAsync(CancellationToken cancellationToken = default)
+    {
+        await this.ExecuteAsync(DriverCommand.CancelActions, null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Close the Browser and Dispose of WebDriver
     /// </summary>
+    [Obsolete("Use QuitAsync instead.")]
     public void Quit()
     {
         this.Dispose();
+    }
+
+    /// <summary>
+    /// Closes every window associated with this driver and ends the session.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels quitting before it starts. Once started, quitting always runs to completion, so that no browser or driver process is left behind.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task QuitAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await this.DisposeAsync().ConfigureAwait(false);
     }
 
     /// <summary>
@@ -459,14 +625,28 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <param name="parameters">A <see cref="Dictionary{K, V}"/> containing the names and values of the parameters of the command.</param>
     /// <returns>A <see cref="Response"/> containing information about the success or failure of the command and any data returned by the command.</returns>
     /// <exception cref="WebDriverException">The command returned an exceptional value.</exception>
+    [Obsolete("Use ExecuteCustomDriverCommandAsync instead.")]
     public object? ExecuteCustomDriverCommand(string driverCommandToExecute, Dictionary<string, object?> parameters)
+    {
+        return Task.Run(() => this.ExecuteCustomDriverCommandAsync(driverCommandToExecute, parameters)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Executes a command with this driver.
+    /// </summary>
+    /// <param name="driverCommandToExecute">The name of the command to execute. The command name must be registered with the command executor, and must not be a command name known to this driver type.</param>
+    /// <param name="parameters">A <see cref="Dictionary{K, V}"/> containing the names and values of the parameters of the command.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: A <see cref="Response"/> containing information about the success or failure of the command and any data returned by the command.</returns>
+    /// <exception cref="WebDriverException">The command returned an exceptional value.</exception>
+    public async Task<object?> ExecuteCustomDriverCommandAsync(string driverCommandToExecute, Dictionary<string, object?> parameters, CancellationToken cancellationToken = default)
     {
         if (this.registeredCommands.Contains(driverCommandToExecute))
         {
             throw new WebDriverException(string.Format(CultureInfo.InvariantCulture, "A command named '{0}' is predefined by the driver class and cannot be executed with ExecuteCustomDriverCommand. It should be executed using a named method instead.", driverCommandToExecute));
         }
 
-        return this.Execute(driverCommandToExecute, parameters).Value;
+        return (await this.ExecuteAsync(driverCommandToExecute, parameters, cancellationToken).ConfigureAwait(false)).Value;
     }
 
     /// <summary>
@@ -559,6 +739,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <param name="parameters">A <see cref="Dictionary{K, V}"/> containing the names and values of the parameters of the command.</param>
     /// <returns>A <see cref="Response"/> containing information about the success or failure of the command and any data returned by the command.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="driverCommandToExecute"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use ExecuteAsync instead.")]
     protected internal virtual Response Execute(string driverCommandToExecute, Dictionary<string, object?>? parameters)
     {
         return Task.Run(() => this.ExecuteAsync(driverCommandToExecute, parameters)).GetAwaiter().GetResult();
@@ -569,13 +750,14 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// </summary>
     /// <param name="driverCommandToExecute">A <see cref="DriverCommand"/> value representing the command to execute.</param>
     /// <param name="parameters">A <see cref="Dictionary{K, V}"/> containing the names and values of the parameters of the command.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation.</param>
     /// <returns>A <see cref="Response"/> containing information about the success or failure of the command and any data returned by the command.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="driverCommandToExecute"/> is <see langword="null"/>.</exception>
-    protected internal virtual async Task<Response> ExecuteAsync(string driverCommandToExecute, Dictionary<string, object?>? parameters)
+    protected internal virtual async Task<Response> ExecuteAsync(string driverCommandToExecute, Dictionary<string, object?>? parameters, CancellationToken cancellationToken)
     {
         Command commandToExecute = new Command(SessionId, driverCommandToExecute, parameters);
 
-        Response commandResponse = await this.CommandExecutor.ExecuteAsync(commandToExecute).ConfigureAwait(false);
+        Response commandResponse = await this.CommandExecutor.ExecuteAsync(commandToExecute, cancellationToken).ConfigureAwait(false);
 
         if (commandResponse.Status != WebDriverResult.Success)
         {
@@ -586,12 +768,34 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     }
 
     /// <summary>
+    /// Executes a command with this driver.
+    /// </summary>
+    /// <param name="driverCommandToExecute">A <see cref="DriverCommand"/> value representing the command to execute.</param>
+    /// <param name="parameters">A <see cref="Dictionary{K, V}"/> containing the names and values of the parameters of the command.</param>
+    /// <returns>A <see cref="Response"/> containing information about the success or failure of the command and any data returned by the command.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="driverCommandToExecute"/> is <see langword="null"/>.</exception>
+    protected internal virtual Task<Response> ExecuteAsync(string driverCommandToExecute, Dictionary<string, object?>? parameters)
+    {
+        return this.ExecuteAsync(driverCommandToExecute, parameters, CancellationToken.None);
+    }
+
+    /// <summary>
     /// Starts a session with the driver
     /// </summary>
     /// <param name="capabilities">Capabilities of the browser</param>
-    [MemberNotNull(nameof(SessionId))]
-    [MemberNotNull(nameof(Capabilities))]
+    [Obsolete("Use StartSessionAsync instead.")]
     protected void StartSession(ICapabilities capabilities)
+    {
+        Task.Run(() => this.StartSessionAsync(capabilities)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Starts a session with the driver.
+    /// </summary>
+    /// <param name="capabilities">Capabilities of the browser.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    protected async Task StartSessionAsync(ICapabilities capabilities, CancellationToken cancellationToken = default)
     {
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
 
@@ -650,7 +854,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
             parameters.Add("capabilities", remoteSettingsDictionary);
         }
 
-        Response response = this.Execute(DriverCommand.NewSession, parameters);
+        Response response = await this.ExecuteAsync(DriverCommand.NewSession, parameters, cancellationToken).ConfigureAwait(false);
 
         response.EnsureValueIsNotNull();
         if (response.Value is not Dictionary<string, object> rawCapabilities)
@@ -738,8 +942,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
             {
                 try
                 {
-
-                    this.Execute(DriverCommand.Quit, null);
+                    Task.Run(() => this.ExecuteAsync(DriverCommand.Quit, null, CancellationToken.None)).GetAwaiter().GetResult();
 
                 }
                 catch (NotImplementedException)
@@ -917,7 +1120,33 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <param name="commandName">The name of the command to execute.</param>
     /// <param name="args">The arguments to the script.</param>
     /// <returns>The value returned by the script.</returns>
+    [Obsolete("Use ExecuteScriptCommandAsync instead.")]
     protected object? ExecuteScriptCommand([StringSyntax(StringSyntaxConstants.JavaScript)] string script, string commandName, params object?[]? args)
+    {
+        return Task.Run(() => this.ExecuteScriptCommandAsync(script, commandName, args)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Executes JavaScript in the context of the currently selected frame or window using a specific command.
+    /// </summary>
+    /// <param name="script">The JavaScript code to execute.</param>
+    /// <param name="commandName">The name of the command to execute.</param>
+    /// <param name="args">The arguments to the script.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The value returned by the script.</returns>
+    protected Task<object?> ExecuteScriptCommandAsync([StringSyntax(StringSyntaxConstants.JavaScript)] string script, string commandName, params object?[]? args)
+    {
+        return this.ExecuteScriptCommandAsync(script, commandName, args, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Executes JavaScript in the context of the currently selected frame or window using a specific command.
+    /// </summary>
+    /// <param name="script">The JavaScript code to execute.</param>
+    /// <param name="commandName">The name of the command to execute.</param>
+    /// <param name="args">The arguments to the script.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The value returned by the script.</returns>
+    protected async Task<object?> ExecuteScriptCommandAsync([StringSyntax(StringSyntaxConstants.JavaScript)] string script, string commandName, object?[]? args, CancellationToken cancellationToken)
     {
         object?[] convertedArgs = ConvertArgumentsToJavaScriptObjects(args);
 
@@ -933,7 +1162,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
             parameters.Add("args", new object[] { });
         }
 
-        Response commandResponse = this.Execute(commandName, parameters);
+        Response commandResponse = await this.ExecuteAsync(commandName, parameters, cancellationToken).ConfigureAwait(false);
         return this.ParseJavaScriptReturnValue(commandResponse.Value);
     }
 
@@ -1080,11 +1309,24 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <param name="options"><see href="https://w3c.github.io/webauthn/#sctn-automation-virtual-authenticators">Virtual Authenticator Options</see>.</param>
     /// <returns> Authenticator id as string </returns>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use AddVirtualAuthenticatorAsync instead.")]
     public string AddVirtualAuthenticator(VirtualAuthenticatorOptions options)
+    {
+        return Task.Run(() => this.AddVirtualAuthenticatorAsync(options)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Creates a Virtual Authenticator.
+    /// </summary>
+    /// <param name="options"><see href="https://w3c.github.io/webauthn/#sctn-automation-virtual-authenticators">Virtual Authenticator Options</see>.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: Authenticator id as string </returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    public async Task<string> AddVirtualAuthenticatorAsync(VirtualAuthenticatorOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        Response commandResponse = this.Execute(DriverCommand.AddVirtualAuthenticator, options.ToDictionary());
+        Response commandResponse = await this.ExecuteAsync(DriverCommand.AddVirtualAuthenticator, options.ToDictionary(), cancellationToken).ConfigureAwait(false);
 
         commandResponse.EnsureValueIsNotNull();
         string id = (string)commandResponse.Value;
@@ -1097,29 +1339,154 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// </summary>
     /// <param name="authenticatorId">Id as string that uniquely identifies a Virtual Authenticator.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="authenticatorId"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use RemoveVirtualAuthenticatorAsync instead.")]
     public void RemoveVirtualAuthenticator(string authenticatorId)
+    {
+        Task.Run(() => this.RemoveVirtualAuthenticatorAsync(authenticatorId)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Removes the Virtual Authenticator.
+    /// </summary>
+    /// <param name="authenticatorId">Id as string that uniquely identifies a Virtual Authenticator.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="authenticatorId"/> is <see langword="null"/>.</exception>
+    public async Task RemoveVirtualAuthenticatorAsync(string authenticatorId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(authenticatorId);
 
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters.Add("authenticatorId", authenticatorId);
 
-        this.Execute(DriverCommand.RemoveVirtualAuthenticator, parameters);
+        await this.ExecuteAsync(DriverCommand.RemoveVirtualAuthenticator, parameters, cancellationToken).ConfigureAwait(false);
         this.AuthenticatorId = null;
     }
 
     /// <summary>
-    /// Gets the cached virtual authenticator ID, or <see langword="null"/> if no authenticator ID is set.
+    /// Gets the URL the browser is currently displaying.
     /// </summary>
-    public string? AuthenticatorId { get; private set; }
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <seealso cref="IWebDriver.Url"/>
+    /// <seealso cref="INavigation.GoToUrl(string)"/>
+    /// <seealso cref="INavigation.GoToUrl(System.Uri)"/>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task<string> GetUrlAsync(CancellationToken cancellationToken = default)
+    {
+        Response commandResponse = await this.ExecuteAsync(DriverCommand.GetCurrentUrl, null, cancellationToken).ConfigureAwait(false);
+
+        commandResponse.EnsureValueIsNotNull();
+        return commandResponse.Value.ToString()!;
+    }
 
     /// <summary>
-    /// Add a credential to the Virtual Authenticator/
+    /// Gets the title of the current browser window.
     /// </summary>
-    /// <param name="credential"> The credential to be stored in the Virtual Authenticator</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task<string> GetTitleAsync(CancellationToken cancellationToken = default)
+    {
+        Response commandResponse = await this.ExecuteAsync(DriverCommand.GetTitle, null, cancellationToken).ConfigureAwait(false);
+
+        return commandResponse.Value?.ToString() ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Gets the source of the page last loaded by the browser.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task<string> GetPageSourceAsync(CancellationToken cancellationToken = default)
+    {
+        Response commandResponse = await this.ExecuteAsync(DriverCommand.GetPageSource, null, cancellationToken).ConfigureAwait(false);
+
+        commandResponse.EnsureValueIsNotNull();
+        return commandResponse.Value.ToString()!;
+    }
+
+    /// <summary>
+    /// Gets the current window handle, which is an opaque handle to this
+    /// window that uniquely identifies it within this driver instance.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task<string> GetCurrentWindowHandleAsync(CancellationToken cancellationToken = default)
+    {
+        Response commandResponse = await this.ExecuteAsync(DriverCommand.GetCurrentWindowHandle, null, cancellationToken).ConfigureAwait(false);
+
+        commandResponse.EnsureValueIsNotNull();
+        return commandResponse.Value.ToString()!;
+    }
+
+    /// <summary>
+    /// Gets the window handles of open browser windows.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task<ReadOnlyCollection<string>> GetWindowHandlesAsync(CancellationToken cancellationToken = default)
+    {
+        Response commandResponse = await this.ExecuteAsync(DriverCommand.GetWindowHandles, null, cancellationToken).ConfigureAwait(false);
+
+        commandResponse.EnsureValueIsNotNull();
+        object?[] handles = (object?[])commandResponse.Value;
+        List<string> handleList = new List<string>(handles.Length);
+        foreach (object? handle in handles)
+        {
+            handleList.Add(handle!.ToString()!);
+        }
+
+        return handleList.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Starts the session, disposing of this driver if it cannot be started.
+    /// </summary>
+    /// <param name="capabilities">Capabilities of the browser.</param>
+    /// <param name="cancellationToken">A token that cancels starting the session.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    protected async Task InitializeSessionAsync(ICapabilities capabilities, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await this.StartSessionAsync(capabilities, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            try
+            {
+                // Failed to start driver session, disposing of driver
+                await this.DisposeAsync().ConfigureAwait(false);
+            }
+            catch
+            {
+                // Ignore the clean-up exception. We'll propagate the original failure.
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Add a credential to the Virtual Authenticator/.
+    /// </summary>
+    /// <param name="credential"> The credential to be stored in the Virtual Authenticator.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="credential"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">If a Virtual Authenticator has not been added yet.</exception>
+    [Obsolete("Use AddCredentialAsync instead.")]
     public void AddCredential(Credential credential)
+    {
+        Task.Run(() => this.AddCredentialAsync(credential)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Add a credential to the Virtual Authenticator/.
+    /// </summary>
+    /// <param name="credential"> The credential to be stored in the Virtual Authenticator.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="credential"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">If a Virtual Authenticator has not been added yet.</exception>
+    public async Task AddCredentialAsync(Credential credential, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(credential);
 
@@ -1128,22 +1495,34 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
         Dictionary<string, object?> parameters = new Dictionary<string, object?>(credential.ToDictionary());
         parameters.Add("authenticatorId", authenticatorId);
 
-        this.Execute(driverCommandToExecute: DriverCommand.AddCredential, parameters);
+        await this.ExecuteAsync(driverCommandToExecute: DriverCommand.AddCredential, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Retrieves all the credentials stored in the Virtual Authenticator
+    /// Retrieves all the credentials stored in the Virtual Authenticator.
     /// </summary>
     /// <returns> List of credentials </returns>
     /// <exception cref="InvalidOperationException">If a Virtual Authenticator has not been added yet.</exception>
+    [Obsolete("Use GetCredentialsAsync instead.")]
     public List<Credential> GetCredentials()
+    {
+        return Task.Run(() => this.GetCredentialsAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Retrieves all the credentials stored in the Virtual Authenticator.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: List of credentials </returns>
+    /// <exception cref="InvalidOperationException">If a Virtual Authenticator has not been added yet.</exception>
+    public async Task<List<Credential>> GetCredentialsAsync(CancellationToken cancellationToken = default)
     {
         string authenticatorId = this.AuthenticatorId ?? throw new InvalidOperationException("Virtual Authenticator needs to be added before it can perform operations");
 
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters.Add("authenticatorId", authenticatorId);
 
-        Response getCredentialsResponse = this.Execute(driverCommandToExecute: DriverCommand.GetCredentials, parameters);
+        Response getCredentialsResponse = await this.ExecuteAsync(driverCommandToExecute: DriverCommand.GetCredentials, parameters, cancellationToken).ConfigureAwait(false);
 
         getCredentialsResponse.EnsureValueIsNotNull();
         if (getCredentialsResponse.Value is not object?[] credentialsList)
@@ -1167,9 +1546,23 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <param name="credentialId"> The id as byte array that uniquely identifies a credential </param>
     /// <exception cref="ArgumentNullException">If <paramref name="credentialId"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">If a Virtual Authenticator has not been added yet.</exception>
+    [Obsolete("Use RemoveCredentialAsync instead.")]
     public void RemoveCredential(byte[] credentialId)
     {
-        RemoveCredential(Base64UrlEncoder.Encode(credentialId));
+        Task.Run(() => this.RemoveCredentialAsync(credentialId)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Removes the credential identified by the credentialId from the Virtual Authenticator.
+    /// </summary>
+    /// <param name="credentialId"> The id as byte array that uniquely identifies a credential </param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="credentialId"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">If a Virtual Authenticator has not been added yet.</exception>
+    public async Task RemoveCredentialAsync(byte[] credentialId, CancellationToken cancellationToken = default)
+    {
+        await RemoveCredentialAsync(Base64UrlEncoder.Encode(credentialId), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -1178,7 +1571,21 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// <param name="credentialId"> The id as string that uniquely identifies a credential </param>
     /// <exception cref="ArgumentNullException">If <paramref name="credentialId"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">If a Virtual Authenticator has not been added yet.</exception>
+    [Obsolete("Use RemoveCredentialAsync instead.")]
     public void RemoveCredential(string credentialId)
+    {
+        Task.Run(() => this.RemoveCredentialAsync(credentialId)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Removes the credential identified by the credentialId from the Virtual Authenticator.
+    /// </summary>
+    /// <param name="credentialId"> The id as string that uniquely identifies a credential </param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="credentialId"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">If a Virtual Authenticator has not been added yet.</exception>
+    public async Task RemoveCredentialAsync(string credentialId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(credentialId);
 
@@ -1188,28 +1595,52 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
         parameters.Add("authenticatorId", authenticatorId);
         parameters.Add("credentialId", credentialId);
 
-        this.Execute(driverCommandToExecute: DriverCommand.RemoveCredential, parameters);
+        await this.ExecuteAsync(driverCommandToExecute: DriverCommand.RemoveCredential, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Removes all the credentials stored in the Virtual Authenticator.
     /// </summary>
     /// <exception cref="InvalidOperationException">If a Virtual Authenticator has not been added yet.</exception>
+    [Obsolete("Use RemoveAllCredentialsAsync instead.")]
     public void RemoveAllCredentials()
+    {
+        Task.Run(() => this.RemoveAllCredentialsAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Removes all the credentials stored in the Virtual Authenticator.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">If a Virtual Authenticator has not been added yet.</exception>
+    public async Task RemoveAllCredentialsAsync(CancellationToken cancellationToken = default)
     {
         string authenticatorId = this.AuthenticatorId ?? throw new InvalidOperationException("Virtual Authenticator needs to be added before it can perform operations");
 
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters.Add("authenticatorId", authenticatorId);
 
-        this.Execute(driverCommandToExecute: DriverCommand.RemoveAllCredentials, parameters);
+        await this.ExecuteAsync(driverCommandToExecute: DriverCommand.RemoveAllCredentials, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     ///  Sets the isUserVerified property for the Virtual Authenticator.
     /// </summary>
     /// <param name="verified">The boolean value representing value to be set </param>
+    [Obsolete("Use SetUserVerifiedAsync instead.")]
     public void SetUserVerified(bool verified)
+    {
+        Task.Run(() => this.SetUserVerifiedAsync(verified)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    ///  Sets the isUserVerified property for the Virtual Authenticator.
+    /// </summary>
+    /// <param name="verified">The boolean value representing value to be set </param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task SetUserVerifiedAsync(bool verified, CancellationToken cancellationToken = default)
     {
         string authenticatorId = this.AuthenticatorId ?? throw new InvalidOperationException("Virtual Authenticator needs to be added before it can perform operations");
 
@@ -1217,6 +1648,6 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
         parameters.Add("authenticatorId", authenticatorId);
         parameters.Add("isUserVerified", verified);
 
-        this.Execute(driverCommandToExecute: DriverCommand.SetUserVerified, parameters);
+        await this.ExecuteAsync(driverCommandToExecute: DriverCommand.SetUserVerified, parameters, cancellationToken).ConfigureAwait(false);
     }
 }

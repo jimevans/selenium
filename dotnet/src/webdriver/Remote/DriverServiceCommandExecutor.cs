@@ -95,6 +95,7 @@ public class DriverServiceCommandExecutor : ICommandExecutor
     /// <param name="commandToExecute">The command you wish to execute</param>
     /// <returns>A response from the browser</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="commandToExecute"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use ExecuteAsync instead.")]
     public Response Execute(Command commandToExecute)
     {
         return Task.Run(() => this.ExecuteAsync(commandToExecute)).GetAwaiter().GetResult();
@@ -104,16 +105,17 @@ public class DriverServiceCommandExecutor : ICommandExecutor
     /// Executes a command as an asynchronous task.
     /// </summary>
     /// <param name="commandToExecute">The command you wish to execute</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task object representing the asynchronous operation</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="commandToExecute"/> is <see langword="null"/>.</exception>
-    public async Task<Response> ExecuteAsync(Command commandToExecute)
+    public async Task<Response> ExecuteAsync(Command commandToExecute, CancellationToken cancellationToken = default)
     {
         if (commandToExecute == null)
         {
             throw new ArgumentNullException(nameof(commandToExecute), "Command to execute cannot be null");
         }
 
-        return await this.HttpExecutor.ExecuteAsync(commandToExecute).ConfigureAwait(false);
+        return await this.HttpExecutor.ExecuteAsync(commandToExecute, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

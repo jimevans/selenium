@@ -40,6 +40,7 @@ public interface ICommandExecutor : IDisposable
     /// <param name="commandToExecute">The command you wish to execute</param>
     /// <returns>A response from the browser</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="commandToExecute"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use ExecuteAsync instead.")]
     Response Execute(Command commandToExecute);
 
 
@@ -47,7 +48,8 @@ public interface ICommandExecutor : IDisposable
     /// Executes a command as an asynchronous task.
     /// </summary>
     /// <param name="commandToExecute">The command you wish to execute</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task object representing the asynchronous operation</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="commandToExecute"/> is <see langword="null"/>.</exception>
-    Task<Response> ExecuteAsync(Command commandToExecute);
+    Task<Response> ExecuteAsync(Command commandToExecute, CancellationToken cancellationToken = default);
 }

@@ -32,7 +32,17 @@ public interface IFindsElement
     /// <param name="mechanism">The mechanism to use when matching.</param>
     /// <param name="value">The value to match.</param>
     /// <returns>The first <see cref="IWebElement"/> matching the criteria.</returns>
+    [Obsolete("Use FindElementAsync instead.")]
     IWebElement FindElement(string mechanism, string value);
+
+    /// <summary>
+    /// Finds the first element matching the specified value using the specified mechanism.
+    /// </summary>
+    /// <param name="mechanism">The mechanism to use when matching.</param>
+    /// <param name="value">The value to match.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The first <see cref="IWebElement"/> matching the criteria.</returns>
+    Task<IWebElement> FindElementAsync(string mechanism, string value, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Finds all elements matching the specified value using the specified mechanism.
@@ -40,5 +50,15 @@ public interface IFindsElement
     /// <param name="mechanism">The mechanism to use when matching.</param>
     /// <param name="value">The value to match.</param>
     /// <returns><see cref="IWebElement">IWebElements</see> matching the criteria.</returns>
+    [Obsolete("Use FindElementsAsync instead.")]
     ReadOnlyCollection<IWebElement> FindElements(string mechanism, string value);
+
+    /// <summary>
+    /// Finds all elements matching the specified value using the specified mechanism.
+    /// </summary>
+    /// <param name="mechanism">The mechanism to use when matching.</param>
+    /// <param name="value">The value to match.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: <see cref="IWebElement">IWebElements</see> matching the criteria.</returns>
+    Task<ReadOnlyCollection<IWebElement>> FindElementsAsync(string mechanism, string value, CancellationToken cancellationToken = default);
 }

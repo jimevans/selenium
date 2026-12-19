@@ -102,6 +102,7 @@ public class PopupWindowFinder
     /// <returns>The window handle of the popup browser window.</returns>
     /// <exception cref="WebDriverTimeoutException">Thrown if no popup window appears within the specified timeout.</exception>
     /// <exception cref="ArgumentNullException">Thrown if the element to click is <see langword="null"/>.</exception>
+    [Obsolete("Use ClickAsync instead.")]
     public string Click(IWebElement element)
     {
         if (element is null)
@@ -109,7 +110,25 @@ public class PopupWindowFinder
             throw new ArgumentNullException(nameof(element), "element cannot be null");
         }
 
-        return this.Invoke(element.Click);
+        return Task.Run(() => this.ClickAsync(element)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Clicks on an element that is expected to trigger a popup browser window.
+    /// </summary>
+    /// <param name="element">The <see cref="IWebElement"/> that, when clicked, invokes the popup browser window.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result is the window handle of the popup browser window.</returns>
+    /// <exception cref="WebDriverTimeoutException">Thrown if no popup window appears within the specified timeout.</exception>
+    /// <exception cref="ArgumentNullException">Thrown if the element to click is <see langword="null"/>.</exception>
+    public Task<string> ClickAsync(IWebElement element, CancellationToken cancellationToken = default)
+    {
+        if (element is null)
+        {
+            throw new ArgumentNullException(nameof(element), "element cannot be null");
+        }
+
+        return this.InvokeAsync(() => element.ClickAsync(cancellationToken), cancellationToken);
     }
 
     /// <summary>
@@ -120,6 +139,7 @@ public class PopupWindowFinder
     /// <returns>The window handle of the popup browser window.</returns>
     /// <exception cref="WebDriverTimeoutException">Thrown if no popup window appears within the specified timeout.</exception>
     /// <exception cref="ArgumentNullException">Thrown if the action to invoke is <see langword="null"/>.</exception>
+    [Obsolete("Use InvokeAsync instead.")]
     public string Invoke(Action popupMethod)
     {
         if (popupMethod is null)
@@ -127,15 +147,37 @@ public class PopupWindowFinder
             throw new ArgumentNullException(nameof(popupMethod), "popupMethod cannot be null");
         }
 
-        ReadOnlyCollection<string> existingHandles = this.driver.WindowHandles;
-        popupMethod();
-        WebDriverWait wait = new WebDriverWait(SystemClock.Instance, this.driver, this.timeout, this.sleepInterval);
-        string popupHandle = wait.Until(driver =>
+        return Task.Run(() => this.InvokeAsync(() =>
         {
-            ReadOnlyCollection<string> newHandles = driver.WindowHandles;
-            return newHandles.Except(existingHandles, StringComparer.Ordinal).FirstOrDefault();
-        });
+            popupMethod();
+            return Task.CompletedTask;
+        })).GetAwaiter().GetResult();
+    }
 
-        return popupHandle;
+    /// <summary>
+    /// Invokes an asynchronous method that is expected to trigger a popup browser window.
+    /// </summary>
+    /// <param name="popupMethod">An asynchronous method that, when run, invokes the popup browser window.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result is the window handle of the popup browser window.</returns>
+    /// <exception cref="WebDriverTimeoutException">Thrown if no popup window appears within the specified timeout.</exception>
+    /// <exception cref="ArgumentNullException">Thrown if the action to invoke is <see langword="null"/>.</exception>
+    public async Task<string> InvokeAsync(Func<Task> popupMethod, CancellationToken cancellationToken = default)
+    {
+        if (popupMethod is null)
+        {
+            throw new ArgumentNullException(nameof(popupMethod), "popupMethod cannot be null");
+        }
+
+        ReadOnlyCollection<string> existingHandles = await this.driver.GetWindowHandlesAsync(cancellationToken).ConfigureAwait(false);
+        await popupMethod().ConfigureAwait(false);
+        WebDriverWait wait = new WebDriverWait(SystemClock.Instance, this.driver, this.timeout, this.sleepInterval);
+        return await wait.UntilAsync(FindNewHandleAsync, cancellationToken).ConfigureAwait(false);
+
+        async Task<string?> FindNewHandleAsync(IWebDriver driver)
+        {
+            ReadOnlyCollection<string> newHandles = await driver.GetWindowHandlesAsync(cancellationToken).ConfigureAwait(false);
+            return newHandles.Except(existingHandles, StringComparer.Ordinal).FirstOrDefault();
+        }
     }
 }
