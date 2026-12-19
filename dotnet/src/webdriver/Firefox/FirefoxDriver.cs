@@ -105,6 +105,7 @@ public class FirefoxDriver : WebDriver
     /// <summary>
     /// Initializes a new instance of the <see cref="FirefoxDriver"/> class.
     /// </summary>
+    [Obsolete("Use CreateAsync instead.")]
     public FirefoxDriver()
         : this(new FirefoxOptions())
     {
@@ -115,6 +116,7 @@ public class FirefoxDriver : WebDriver
     /// </summary>
     /// <param name="options">The <see cref="FirefoxOptions"/> to be used with the Firefox driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public FirefoxDriver(FirefoxOptions options)
         : this(FirefoxDriverService.CreateDefaultService(), options, RemoteWebDriver.DefaultCommandTimeout)
     {
@@ -125,6 +127,7 @@ public class FirefoxDriver : WebDriver
     /// </summary>
     /// <param name="service">The <see cref="FirefoxDriverService"/> used to initialize the driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public FirefoxDriver(FirefoxDriverService service)
         : this(service, new FirefoxOptions(), RemoteWebDriver.DefaultCommandTimeout)
     {
@@ -135,6 +138,7 @@ public class FirefoxDriver : WebDriver
     /// to the directory containing <c>geckodriver.exe</c>.
     /// </summary>
     /// <param name="geckoDriverDirectory">The full path to the directory containing <c>geckodriver.exe</c>.</param>
+    [Obsolete("Use CreateAsync instead.")]
     public FirefoxDriver(string geckoDriverDirectory)
         : this(geckoDriverDirectory, new FirefoxOptions())
     {
@@ -147,6 +151,7 @@ public class FirefoxDriver : WebDriver
     /// <param name="geckoDriverDirectory">The full path to the directory containing <c>geckodriver.exe</c>.</param>
     /// <param name="options">The <see cref="FirefoxOptions"/> to be used with the Firefox driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public FirefoxDriver(string geckoDriverDirectory, FirefoxOptions options)
         : this(geckoDriverDirectory, options, RemoteWebDriver.DefaultCommandTimeout)
     {
@@ -160,6 +165,7 @@ public class FirefoxDriver : WebDriver
     /// <param name="options">The <see cref="FirefoxOptions"/> to be used with the Firefox driver.</param>
     /// <param name="commandTimeout">The maximum amount of time to wait for each command.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public FirefoxDriver(string geckoDriverDirectory, FirefoxOptions options, TimeSpan commandTimeout)
         : this(FirefoxDriverService.CreateDefaultService(geckoDriverDirectory), options, commandTimeout)
     {
@@ -171,6 +177,7 @@ public class FirefoxDriver : WebDriver
     /// <param name="service">The <see cref="FirefoxDriverService"/> to use.</param>
     /// <param name="options">The <see cref="FirefoxOptions"/> to be used with the Firefox driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> or <paramref name="options"/> are <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public FirefoxDriver(FirefoxDriverService service, FirefoxOptions options)
         : this(service, options, RemoteWebDriver.DefaultCommandTimeout)
     {
@@ -183,6 +190,7 @@ public class FirefoxDriver : WebDriver
     /// <param name="options">The <see cref="FirefoxOptions"/> to be used with the Firefox driver.</param>
     /// <param name="commandTimeout">The maximum amount of time to wait for each command.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> or <paramref name="options"/> are <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public FirefoxDriver(FirefoxDriverService service, FirefoxOptions options, TimeSpan commandTimeout)
         : base(GenerateDriverServiceCommandExecutor(service, options, commandTimeout), ConvertOptionsToCapabilities(options))
     {
@@ -190,47 +198,11 @@ public class FirefoxDriver : WebDriver
         this.AddCustomFirefoxCommands();
     }
 
-    private static ICommandExecutor GenerateDriverServiceCommandExecutor(DriverService service, DriverOptions options, TimeSpan commandTimeout)
+    private FirefoxDriver(ICommandExecutor executor, FirefoxOptions options)
+        : base(executor)
     {
-        return Task.Run(async () =>
-            await GenerateDriverServiceCommandExecutorAsync(service, options, commandTimeout).ConfigureAwait(false))
-            .GetAwaiter().GetResult();
-    }
-
-    private static async Task<ICommandExecutor> GenerateDriverServiceCommandExecutorAsync(DriverService service, DriverOptions options, TimeSpan commandTimeout)
-    {
-        ArgumentNullException.ThrowIfNull(service);
-        ArgumentNullException.ThrowIfNull(options);
-
-        if (service.DriverServicePath == null && service.DriverPathFromEnvironment == null)
-        {
-            DriverFinder finder = new DriverFinder(options);
-            string fullServicePath = await finder.GetDriverPathAsync().ConfigureAwait(false);
-            service.DriverServicePath = Path.GetDirectoryName(fullServicePath);
-            service.DriverServiceExecutableName = Path.GetFileName(fullServicePath);
-            string fullBrowserPath = await finder.GetBrowserPathAsync().ConfigureAwait(false);
-            options.BinaryLocation = fullBrowserPath;
-            options.BrowserVersion = null;
-        }
-
-        try
-        {
-            await service.StartAsync().ConfigureAwait(false);
-            return new DriverServiceCommandExecutor(service, commandTimeout);
-        }
-        catch
-        {
-            try
-            {
-                await service.DisposeAsync().ConfigureAwait(false);
-            }
-            catch
-            {
-                // Ignore exceptions thrown while disposing the service to preserve the original exception.
-            }
-
-            throw;
-        }
+        // Add the custom commands unique to Firefox
+        this.AddCustomFirefoxCommands();
     }
 
     /// <summary>
@@ -257,13 +229,44 @@ public class FirefoxDriver : WebDriver
     }
 
     /// <summary>
+    /// Starts the browser and creates a <see cref="FirefoxDriver"/> for it.
+    /// </summary>
+    /// <param name="options">The <see cref="FirefoxOptions"/> to use, or <see langword="null"/> for the defaults.</param>
+    /// <param name="service">The <see cref="FirefoxDriverService"/> to use, or <see langword="null"/> for a default service. The driver takes ownership of it.</param>
+    /// <param name="commandTimeout">The maximum amount of time to wait for each command, or <see langword="null"/> for the default.</param>
+    /// <param name="cancellationToken">A token that cancels starting the browser. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result is the new driver, with its session started.</returns>
+    public static async Task<FirefoxDriver> CreateAsync(FirefoxOptions? options = null, FirefoxDriverService? service = null, TimeSpan? commandTimeout = null, CancellationToken cancellationToken = default)
+    {
+        options ??= new FirefoxOptions();
+        service ??= FirefoxDriverService.CreateDefaultService();
+
+        ICommandExecutor executor = await GenerateDriverServiceCommandExecutorAsync(service, options, commandTimeout ?? RemoteWebDriver.DefaultCommandTimeout, cancellationToken).ConfigureAwait(false);
+        FirefoxDriver driver = new FirefoxDriver(executor, options);
+        await driver.InitializeSessionAsync(ConvertOptionsToCapabilities(options), cancellationToken).ConfigureAwait(false);
+        return driver;
+    }
+
+    /// <summary>
     /// Gets the command context used when issuing commands to <c>geckodriver</c>.
     /// </summary>
     /// <exception cref="WebDriverException">If response is not recognized</exception>
     /// <returns>The context of commands.</returns>
+    [Obsolete("Use GetContextAsync instead.")]
     public FirefoxCommandContext GetContext()
     {
-        Response commandResponse = this.Execute(GetContextCommand, null);
+        return Task.Run(() => this.GetContextAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Gets the command context used when issuing commands to <c>geckodriver</c>.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <exception cref="WebDriverException">If response is not recognized.</exception>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The context of commands.</returns>
+    public async Task<FirefoxCommandContext> GetContextAsync(CancellationToken cancellationToken = default)
+    {
+        Response commandResponse = await this.ExecuteAsync(GetContextCommand, null, cancellationToken).ConfigureAwait(false);
 
         if (commandResponse.Value is not string response
             || !Enum.TryParse(response, ignoreCase: true, out FirefoxCommandContext output))
@@ -278,12 +281,24 @@ public class FirefoxDriver : WebDriver
     /// Sets the command context used when issuing commands to <c>geckodriver</c>.
     /// </summary>
     /// <param name="context">The <see cref="FirefoxCommandContext"/> value to which to set the context.</param>
+    [Obsolete("Use SetContextAsync instead.")]
     public void SetContext(FirefoxCommandContext context)
+    {
+        Task.Run(() => this.SetContextAsync(context)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Sets the command context used when issuing commands to <c>geckodriver</c>.
+    /// </summary>
+    /// <param name="context">The <see cref="FirefoxCommandContext"/> value to which to set the context.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task SetContextAsync(FirefoxCommandContext context, CancellationToken cancellationToken = default)
     {
         string contextValue = context.ToString().ToLowerInvariant();
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters["context"] = contextValue;
-        this.Execute(SetContextCommand, parameters);
+        await this.ExecuteAsync(SetContextCommand, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -294,7 +309,22 @@ public class FirefoxDriver : WebDriver
     /// <returns>The unique identifier of the installed add-on.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="addOnDirectoryToInstall"/> is null or empty.</exception>
     /// <exception cref="ArgumentException">If the directory at <paramref name="addOnDirectoryToInstall"/> does not exist.</exception>
+    [Obsolete("Use InstallAddOnFromDirectoryAsync instead.")]
     public string InstallAddOnFromDirectory(string addOnDirectoryToInstall, bool temporary = false)
+    {
+        return Task.Run(() => this.InstallAddOnFromDirectoryAsync(addOnDirectoryToInstall, temporary)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Installs a Firefox add-on from a directory.
+    /// </summary>
+    /// <param name="addOnDirectoryToInstall">Full path of the directory of the add-on to install.</param>
+    /// <param name="temporary">Whether the add-on is temporary; required for unsigned add-ons.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The unique identifier of the installed add-on.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="addOnDirectoryToInstall"/> is null or empty.</exception>
+    /// <exception cref="ArgumentException">If the directory at <paramref name="addOnDirectoryToInstall"/> does not exist.</exception>
+    public async Task<string> InstallAddOnFromDirectoryAsync(string addOnDirectoryToInstall, bool temporary = false, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(addOnDirectoryToInstall))
         {
@@ -309,7 +339,7 @@ public class FirefoxDriver : WebDriver
         string addOnFileToInstall = Path.Combine(Path.GetTempPath(), "addon" + new Random().Next() + ".zip");
         ZipFile.CreateFromDirectory(addOnDirectoryToInstall, addOnFileToInstall);
 
-        return this.InstallAddOnFromFile(addOnFileToInstall, temporary);
+        return await this.InstallAddOnFromFileAsync(addOnFileToInstall, temporary, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -323,7 +353,25 @@ public class FirefoxDriver : WebDriver
     /// or
     /// <para>If the file at <paramref name="addOnFileToInstall"/> does not exist.</para>
     /// </exception>
+    [Obsolete("Use InstallAddOnFromFileAsync instead.")]
     public string InstallAddOnFromFile(string addOnFileToInstall, bool temporary = false)
+    {
+        return Task.Run(() => this.InstallAddOnFromFileAsync(addOnFileToInstall, temporary)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Installs a Firefox add-on from a file, typically a .xpi file.
+    /// </summary>
+    /// <param name="addOnFileToInstall">Full path and file name of the add-on to install.</param>
+    /// <param name="temporary">Whether the add-on is temporary; required for unsigned add-ons.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The unique identifier of the installed add-on.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <para>If <paramref name="addOnFileToInstall"/> is null or empty.</para>
+    /// or
+    /// <para>If the file at <paramref name="addOnFileToInstall"/> does not exist.</para>
+    /// </exception>
+    public async Task<string> InstallAddOnFromFileAsync(string addOnFileToInstall, bool temporary = false, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(addOnFileToInstall))
         {
@@ -342,7 +390,7 @@ public class FirefoxDriver : WebDriver
 
         string base64EncodedAddOn = Convert.ToBase64String(addOnBytes);
 
-        return this.InstallAddOn(base64EncodedAddOn, temporary);
+        return await this.InstallAddOnAsync(base64EncodedAddOn, temporary, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -352,7 +400,21 @@ public class FirefoxDriver : WebDriver
     /// <param name="temporary">Whether the add-on is temporary; required for unsigned add-ons.</param>
     /// <returns>The unique identifier of the installed add-on.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="base64EncodedAddOn"/> is null or empty.</exception>
+    [Obsolete("Use InstallAddOnAsync instead.")]
     public string InstallAddOn(string base64EncodedAddOn, bool temporary = false)
+    {
+        return Task.Run(() => this.InstallAddOnAsync(base64EncodedAddOn, temporary)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Installs a Firefox add-on.
+    /// </summary>
+    /// <param name="base64EncodedAddOn">The base64-encoded string representation of the add-on binary.</param>
+    /// <param name="temporary">Whether the add-on is temporary; required for unsigned add-ons.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The unique identifier of the installed add-on.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="base64EncodedAddOn"/> is null or empty.</exception>
+    public async Task<string> InstallAddOnAsync(string base64EncodedAddOn, bool temporary = false, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(base64EncodedAddOn))
         {
@@ -364,7 +426,7 @@ public class FirefoxDriver : WebDriver
             ["addon"] = base64EncodedAddOn,
             ["temporary"] = temporary
         };
-        Response response = this.Execute(InstallAddOnCommand, parameters);
+        Response response = await this.ExecuteAsync(InstallAddOnCommand, parameters, cancellationToken).ConfigureAwait(false);
 
         return (string)response.Value!;
     }
@@ -374,7 +436,20 @@ public class FirefoxDriver : WebDriver
     /// </summary>
     /// <param name="addOnId">The ID of the add-on to uninstall.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="addOnId"/> is null or empty.</exception>
+    [Obsolete("Use UninstallAddOnAsync instead.")]
     public void UninstallAddOn(string addOnId)
+    {
+        Task.Run(() => this.UninstallAddOnAsync(addOnId)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Uninstalls a Firefox add-on.
+    /// </summary>
+    /// <param name="addOnId">The ID of the add-on to uninstall.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="addOnId"/> is null or empty.</exception>
+    public async Task UninstallAddOnAsync(string addOnId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(addOnId))
         {
@@ -383,16 +458,27 @@ public class FirefoxDriver : WebDriver
 
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
         parameters["id"] = addOnId;
-        this.Execute(UninstallAddOnCommand, parameters);
+        await this.ExecuteAsync(UninstallAddOnCommand, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Gets a <see cref="Screenshot"/> object representing the image of the full page on the screen.
     /// </summary>
     /// <returns>A <see cref="Screenshot"/> object containing the image.</returns>
+    [Obsolete("Use GetFullPageScreenshotAsync instead.")]
     public Screenshot GetFullPageScreenshot()
     {
-        Response screenshotResponse = this.Execute(GetFullPageScreenshotCommand, null);
+        return Task.Run(() => this.GetFullPageScreenshotAsync()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Gets a <see cref="Screenshot"/> object representing the image of the full page on the screen.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: A <see cref="Screenshot"/> object containing the image.</returns>
+    public async Task<Screenshot> GetFullPageScreenshotAsync(CancellationToken cancellationToken = default)
+    {
+        Response screenshotResponse = await this.ExecuteAsync(GetFullPageScreenshotCommand, null, cancellationToken).ConfigureAwait(false);
 
         screenshotResponse.EnsureValueIsNotNull();
         string base64 = screenshotResponse.Value.ToString()!;
@@ -405,6 +491,49 @@ public class FirefoxDriver : WebDriver
     protected virtual void PrepareEnvironment()
     {
         // Does nothing, but provides a hook for subclasses to do "stuff"
+    }
+
+    private static ICommandExecutor GenerateDriverServiceCommandExecutor(DriverService service, DriverOptions options, TimeSpan commandTimeout)
+    {
+        return Task.Run(async () =>
+            await GenerateDriverServiceCommandExecutorAsync(service, options, commandTimeout).ConfigureAwait(false))
+            .GetAwaiter().GetResult();
+    }
+
+    private static async Task<ICommandExecutor> GenerateDriverServiceCommandExecutorAsync(DriverService service, DriverOptions options, TimeSpan commandTimeout, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(service);
+        ArgumentNullException.ThrowIfNull(options);
+
+        if (service.DriverServicePath == null && service.DriverPathFromEnvironment == null)
+        {
+            DriverFinder finder = new DriverFinder(options);
+            string fullServicePath = await finder.GetDriverPathAsync(cancellationToken).ConfigureAwait(false);
+            service.DriverServicePath = Path.GetDirectoryName(fullServicePath);
+            service.DriverServiceExecutableName = Path.GetFileName(fullServicePath);
+            string fullBrowserPath = await finder.GetBrowserPathAsync(cancellationToken).ConfigureAwait(false);
+            options.BinaryLocation = fullBrowserPath;
+            options.BrowserVersion = null;
+        }
+
+        try
+        {
+            await service.StartAsync(cancellationToken).ConfigureAwait(false);
+            return new DriverServiceCommandExecutor(service, commandTimeout);
+        }
+        catch
+        {
+            try
+            {
+                await service.DisposeAsync().ConfigureAwait(false);
+            }
+            catch
+            {
+                // Ignore exceptions thrown while disposing the service to preserve the original exception.
+            }
+
+            throw;
+        }
     }
 
     private static ICapabilities ConvertOptionsToCapabilities(FirefoxOptions options)

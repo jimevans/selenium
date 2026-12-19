@@ -388,7 +388,7 @@ public class JavaScriptEngine : IJavaScriptEngine
         {
             DomMutationData valueChangeData = JsonSerializer.Deserialize<DomMutationData>(e.Payload) ?? throw new JsonException("DomMutationData returned null");
             var locator = By.CssSelector($"*[data-__webdriver_id='{valueChangeData.TargetId}']");
-            valueChangeData.Element = driver.FindElements(locator).FirstOrDefault();
+            valueChangeData.Element = Task.Run(() => driver.FindElementsAsync(locator)).GetAwaiter().GetResult().FirstOrDefault();
 
             this.DomMutated?.Invoke(this, new DomMutatedEventArgs(valueChangeData));
         }

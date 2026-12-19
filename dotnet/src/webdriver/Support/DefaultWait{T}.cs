@@ -109,6 +109,7 @@ public class DefaultWait<T> : IWait<T>
     /// <param name="condition">A delegate taking an object of type T as its parameter, and returning a TResult.</param>
     /// <returns>The delegate's return value.</returns>
     [return: NotNull]
+    [Obsolete("Use UntilAsync instead.")]
     public virtual TResult Until<TResult>(Func<T, TResult?> condition)
     {
         return Until(condition, CancellationToken.None);
@@ -130,6 +131,7 @@ public class DefaultWait<T> : IWait<T>
     /// <param name="token">A cancellation token that can be used to cancel the wait.</param>
     /// <returns>The delegate's return value.</returns>
     [return: NotNull]
+    [Obsolete("Use UntilAsync instead.")]
     public virtual TResult Until<TResult>(Func<T, TResult?> condition, CancellationToken token)
     {
         if (condition == null)
@@ -191,6 +193,78 @@ public class DefaultWait<T> : IWait<T>
             }
 
             Thread.Sleep(this.PollingInterval);
+        }
+    }
+
+    /// <summary>
+    /// Repeatedly applies this instance's input value to the given asynchronous condition until it returns a value that
+    /// is neither <see langword="null"/> nor <see langword="false"/>, it throws an exception that is not ignored, or the timeout expires.
+    /// </summary>
+    /// <typeparam name="TResult">The condition's expected return type.</typeparam>
+    /// <param name="condition">An asynchronous delegate taking an object of type T as its parameter, and returning a TResult.</param>
+    /// <param name="cancellationToken">A token that cancels the wait. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result is the condition's return value.</returns>
+    public virtual async Task<TResult> UntilAsync<TResult>(Func<T, Task<TResult?>> condition, CancellationToken cancellationToken = default)
+    {
+        if (condition == null)
+        {
+            throw new ArgumentNullException(nameof(condition), "condition cannot be null");
+        }
+
+        var resultType = typeof(TResult);
+        if ((resultType.IsValueType && resultType != typeof(bool)) || !typeof(object).IsAssignableFrom(resultType))
+        {
+            throw new ArgumentException($"Can only wait on an object or boolean response, tried to use type: {resultType}", nameof(condition));
+        }
+
+        Exception? lastException = null;
+        var endTime = this.clock.LaterBy(this.Timeout);
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                var result = await condition(this.input).ConfigureAwait(false);
+                if (resultType == typeof(bool))
+                {
+                    if (result is true)
+                    {
+                        return result;
+                    }
+                }
+                else
+                {
+                    if (result != null)
+                    {
+                        return result;
+                    }
+                }
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                if (!this.IsIgnoredException(ex))
+                {
+                    throw;
+                }
+
+                lastException = ex;
+            }
+
+            // Check the timeout after evaluating the function to ensure conditions
+            // with a zero timeout can succeed.
+            if (!this.clock.IsNowBefore(endTime))
+            {
+                string timeoutMessage = string.Format(CultureInfo.InvariantCulture, "Timed out after {0} seconds", this.Timeout.TotalSeconds);
+                if (!string.IsNullOrEmpty(this.Message))
+                {
+                    timeoutMessage += ": " + this.Message;
+                }
+
+                this.ThrowTimeoutException(timeoutMessage, lastException);
+            }
+
+            await Task.Delay(this.PollingInterval, cancellationToken).ConfigureAwait(false);
         }
     }
 

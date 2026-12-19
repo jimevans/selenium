@@ -66,9 +66,22 @@ public sealed class RelativeBy : By
     /// <param name="context">An <see cref="ISearchContext"/> object to use to search for the elements.</param>
     /// <returns>The first matching <see cref="IWebElement"/> on the current context.</returns>
     /// <exception cref="ArgumentException">If <paramref name="context"/> is not <see cref="IJavaScriptExecutor"/> or wraps a driver that does.</exception>
+    [Obsolete("Use FindElementAsync instead.")]
     public override IWebElement FindElement(ISearchContext context)
     {
-        ReadOnlyCollection<IWebElement> elements = FindElements(context);
+        return Task.Run(() => this.FindElementAsync(context)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Finds the first element matching the criteria.
+    /// </summary>
+    /// <param name="context">An <see cref="ISearchContext"/> object to use to search for the elements.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The first matching <see cref="IWebElement"/> on the current context.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="context"/> is not <see cref="IJavaScriptExecutor"/> or wraps a driver that does.</exception>
+    public override async Task<IWebElement> FindElementAsync(ISearchContext context, CancellationToken cancellationToken = default)
+    {
+        ReadOnlyCollection<IWebElement> elements = await FindElementsAsync(context, cancellationToken).ConfigureAwait(false);
         if (elements.Count == 0)
         {
             throw new NoSuchElementException("Unable to find element");
@@ -84,7 +97,21 @@ public sealed class RelativeBy : By
     /// <returns>A <see cref="ReadOnlyCollection{T}"/> of all <see cref="IWebElement">WebElements</see>
     /// matching the current criteria, or an empty list if nothing matches.</returns>
     /// <exception cref="ArgumentException">If <paramref name="context"/> is not <see cref="IJavaScriptExecutor"/> or wraps a driver that does.</exception>
+    [Obsolete("Use FindElementsAsync instead.")]
     public override ReadOnlyCollection<IWebElement> FindElements(ISearchContext context)
+    {
+        return Task.Run(() => this.FindElementsAsync(context)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Finds all elements matching the criteria.
+    /// </summary>
+    /// <param name="context">An <see cref="ISearchContext"/> object to use to search for the elements.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: A <see cref="ReadOnlyCollection{T}"/> of all <see cref="IWebElement">WebElements</see>
+    /// matching the current criteria, or an empty list if nothing matches.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="context"/> is not <see cref="IJavaScriptExecutor"/> or wraps a driver that does.</exception>
+    public override async Task<ReadOnlyCollection<IWebElement>> FindElementsAsync(ISearchContext context, CancellationToken cancellationToken = default)
     {
         IJavaScriptExecutor js = GetExecutor(context);
         Dictionary<string, object> parameters = new Dictionary<string, object>();
@@ -92,7 +119,7 @@ public sealed class RelativeBy : By
         filterParameters["root"] = GetSerializableObject(this.root);
         filterParameters["filters"] = this.filters;
         parameters["relative"] = filterParameters;
-        object? rawElements = js.ExecuteScript(wrappedAtom, parameters, GetSearchRoot(context));
+        object? rawElements = await js.ExecuteScriptAsync(wrappedAtom, [parameters, GetSearchRoot(context)], cancellationToken).ConfigureAwait(false);
 
         if (rawElements is ReadOnlyCollection<IWebElement> elements)
         {

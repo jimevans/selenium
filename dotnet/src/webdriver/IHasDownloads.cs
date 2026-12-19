@@ -28,17 +28,43 @@ public interface IHasDownloads
     /// Retrieves the downloadable files.
     /// </summary>
     /// <returns>A read-only list of file names available for download.</returns>
+    [Obsolete("Use GetDownloadableFilesAsync instead.")]
     IReadOnlyList<string> GetDownloadableFiles();
+
+    /// <summary>
+    /// Retrieves the downloadable files.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: A read-only list of file names available for download.</returns>
+    Task<IReadOnlyList<string>> GetDownloadableFilesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads a file with the specified file name and returns a dictionary containing the downloaded file's data.
     /// </summary>
     /// <param name="fileName">The name of the file to be downloaded.</param>
     /// <param name="targetDirectory">The location to save the downloaded file.</param>
+    [Obsolete("Use DownloadFileAsync instead.")]
     void DownloadFile(string fileName, string targetDirectory);
+
+    /// <summary>
+    /// Downloads a file with the specified file name and returns a dictionary containing the downloaded file's data.
+    /// </summary>
+    /// <param name="fileName">The name of the file to be downloaded.</param>
+    /// <param name="targetDirectory">The location to save the downloaded file.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task DownloadFileAsync(string fileName, string targetDirectory, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes the downloadable files.
     /// </summary>
+    [Obsolete("Use DeleteDownloadableFilesAsync instead.")]
     void DeleteDownloadableFiles();
+
+    /// <summary>
+    /// Deletes the downloadable files.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task DeleteDownloadableFilesAsync(CancellationToken cancellationToken = default);
 }

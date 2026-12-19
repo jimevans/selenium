@@ -58,5 +58,16 @@ public interface IWait<T>
     /// If TResult is an object, the method returns the object when the condition evaluates to a value other than <see langword="null"/>.</returns>
     /// <exception cref="ArgumentException">Thrown when TResult is not boolean or an object type.</exception>
     [return: NotNull]
+    [Obsolete("Use UntilAsync instead.")]
     TResult Until<TResult>(Func<T, TResult?> condition);
+
+    /// <summary>
+    /// Waits asynchronously until a condition is true or times out.
+    /// </summary>
+    /// <typeparam name="TResult">The type of result to expect from the condition.</typeparam>
+    /// <param name="condition">An asynchronous delegate taking a TSource as its parameter, and returning a TResult.</param>
+    /// <param name="cancellationToken">A token that cancels the wait. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result is <see langword="true"/> if TResult is a boolean, or otherwise the first value the condition returns that is not <see langword="null"/>.</returns>
+    /// <exception cref="ArgumentException">Thrown when TResult is not boolean or an object type.</exception>
+    Task<TResult> UntilAsync<TResult>(Func<T, Task<TResult?>> condition, CancellationToken cancellationToken = default);
 }

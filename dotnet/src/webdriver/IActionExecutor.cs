@@ -37,10 +37,29 @@ public interface IActionExecutor
     /// <param name="actionSequenceList">The list of action sequences to perform.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="actionSequenceList"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">If an element in <paramref name="actionSequenceList"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use PerformActionsAsync instead.")]
     void PerformActions(IList<ActionSequence> actionSequenceList);
+
+    /// <summary>
+    /// Performs the specified list of actions with this action executor.
+    /// </summary>
+    /// <param name="actionSequenceList">The list of action sequences to perform.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="actionSequenceList"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">If an element in <paramref name="actionSequenceList"/> is <see langword="null"/>.</exception>
+    Task PerformActionsAsync(IList<ActionSequence> actionSequenceList, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Resets the input state of the action executor.
     /// </summary>
+    [Obsolete("Use ResetInputStateAsync instead.")]
     void ResetInputState();
+
+    /// <summary>
+    /// Resets the input state of the action executor.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task ResetInputStateAsync(CancellationToken cancellationToken = default);
 }

@@ -35,32 +35,30 @@ public static class WebDriverExtensions
     /// <exception cref="WebDriverException">Thrown if this <see cref="IWebDriver"/> instance
     /// does not implement <see cref="ITakesScreenshot"/>, or the capabilities of the driver
     /// indicate that it cannot take screenshots.</exception>
+    [Obsolete("Use TakeScreenshotAsync instead.")]
     public static Screenshot TakeScreenshot(this IWebDriver driver)
+    {
+        return Task.Run(() => TakeScreenshotAsync(driver)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Gets a <see cref="Screenshot"/> object representing the image of the page on the screen.
+    /// </summary>
+    /// <param name="driver">The driver instance to extend.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result is a <see cref="Screenshot"/> object containing the image.</returns>
+    /// <exception cref="WebDriverException">Thrown if this <see cref="IWebDriver"/> instance
+    /// does not implement <see cref="ITakesScreenshot"/>, or the capabilities of the driver
+    /// indicate that it cannot take screenshots.</exception>
+    public static async Task<Screenshot> TakeScreenshotAsync(this IWebDriver driver, CancellationToken cancellationToken = default)
     {
         ITakesScreenshot? screenshotDriver = GetDriverAs<ITakesScreenshot>(driver);
         if (screenshotDriver is null)
         {
-            IHasCapabilities capabilitiesDriver = driver as IHasCapabilities
-                    ?? throw new WebDriverException("Driver does not implement ITakesScreenshot or IHasCapabilities");
-
-            if (capabilitiesDriver.Capabilities.GetCapability(CapabilityType.TakesScreenshot) is not true)
-            {
-                throw new WebDriverException("Driver capabilities do not support taking screenshots");
-            }
-
-            MethodInfo executeMethod = driver.GetType().GetMethod("Execute", BindingFlags.Instance | BindingFlags.NonPublic)!;
-
-            object? responseObject = executeMethod.Invoke(driver, new object?[] { DriverCommand.Screenshot, null });
-            if (responseObject is not Response screenshotResponse)
-            {
-                throw new WebDriverException($"Unexpected failure getting screenshot; response was not in the proper format: {responseObject}");
-            }
-
-            string screenshotResult = screenshotResponse.Value!.ToString();
-            return new Screenshot(screenshotResult);
+            return await Task.Run(() => TakeScreenshotByCommand(driver), cancellationToken).ConfigureAwait(false);
         }
 
-        return screenshotDriver.GetScreenshot();
+        return await screenshotDriver.GetScreenshotAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -71,9 +69,39 @@ public static class WebDriverExtensions
     /// <param name="args">The arguments to the script.</param>
     /// <exception cref="WebDriverException">Thrown if this <see cref="IWebDriver"/> instance
     /// does not implement <see cref="IJavaScriptExecutor"/></exception>
+    [Obsolete("Use ExecuteJavaScriptAsync instead.")]
     public static void ExecuteJavaScript(this IWebDriver driver, [StringSyntax(StringSyntaxConstants.JavaScript)] string script, params object?[] args)
     {
-        ExecuteJavaScriptInternal(driver, script, args);
+        Task.Run(() => ExecuteJavaScriptAsync(driver, script, args, CancellationToken.None)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Executes JavaScript in the context of the currently selected frame or window.
+    /// </summary>
+    /// <param name="driver">The driver instance to extend.</param>
+    /// <param name="script">The JavaScript code to execute.</param>
+    /// <param name="args">The arguments to the script.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="WebDriverException">Thrown if this <see cref="IWebDriver"/> instance
+    /// does not implement <see cref="IJavaScriptExecutor"/>.</exception>
+    public static Task ExecuteJavaScriptAsync(this IWebDriver driver, [StringSyntax(StringSyntaxConstants.JavaScript)] string script, params object?[] args)
+    {
+        return ExecuteJavaScriptAsync(driver, script, args, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Executes JavaScript in the context of the currently selected frame or window.
+    /// </summary>
+    /// <param name="driver">The driver instance to extend.</param>
+    /// <param name="script">The JavaScript code to execute.</param>
+    /// <param name="args">The arguments to the script.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="WebDriverException">Thrown if this <see cref="IWebDriver"/> instance
+    /// does not implement <see cref="IJavaScriptExecutor"/>.</exception>
+    public static Task ExecuteJavaScriptAsync(this IWebDriver driver, [StringSyntax(StringSyntaxConstants.JavaScript)] string script, object?[] args, CancellationToken cancellationToken)
+    {
+        return ExecuteJavaScriptInternalAsync(driver, script, args, cancellationToken);
     }
 
     /// <summary>
@@ -87,9 +115,43 @@ public static class WebDriverExtensions
     /// <exception cref="WebDriverException">Thrown if this <see cref="IWebDriver"/> instance
     /// does not implement <see cref="IJavaScriptExecutor"/>, or if the actual return type
     /// of the JavaScript execution does not match the expected type.</exception>
+    [Obsolete("Use ExecuteJavaScriptAsync instead.")]
     public static T? ExecuteJavaScript<T>(this IWebDriver driver, [StringSyntax(StringSyntaxConstants.JavaScript)] string script, params object?[] args)
     {
-        var value = ExecuteJavaScriptInternal(driver, script, args);
+        return Task.Run(() => ExecuteJavaScriptAsync<T>(driver, script, args, CancellationToken.None)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Executes JavaScript in the context of the currently selected frame or window.
+    /// </summary>
+    /// <typeparam name="T">Expected return type of the JavaScript execution.</typeparam>
+    /// <param name="driver">The driver instance to extend.</param>
+    /// <param name="script">The JavaScript code to execute.</param>
+    /// <param name="args">The arguments to the script.</param>
+    /// <returns>The value returned by the script.</returns>
+    /// <exception cref="WebDriverException">Thrown if this <see cref="IWebDriver"/> instance
+    /// does not implement <see cref="IJavaScriptExecutor"/>, or if the actual return type
+    /// of the JavaScript execution does not match the expected type.</exception>
+    public static Task<T?> ExecuteJavaScriptAsync<T>(this IWebDriver driver, [StringSyntax(StringSyntaxConstants.JavaScript)] string script, params object?[] args)
+    {
+        return ExecuteJavaScriptAsync<T>(driver, script, args, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Executes JavaScript in the context of the currently selected frame or window.
+    /// </summary>
+    /// <typeparam name="T">Expected return type of the JavaScript execution.</typeparam>
+    /// <param name="driver">The driver instance to extend.</param>
+    /// <param name="script">The JavaScript code to execute.</param>
+    /// <param name="args">The arguments to the script.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation.</param>
+    /// <returns>The value returned by the script.</returns>
+    /// <exception cref="WebDriverException">Thrown if this <see cref="IWebDriver"/> instance
+    /// does not implement <see cref="IJavaScriptExecutor"/>, or if the actual return type
+    /// of the JavaScript execution does not match the expected type.</exception>
+    public static async Task<T?> ExecuteJavaScriptAsync<T>(this IWebDriver driver, [StringSyntax(StringSyntaxConstants.JavaScript)] string script, object?[] args, CancellationToken cancellationToken)
+    {
+        var value = await ExecuteJavaScriptInternalAsync(driver, script, args, cancellationToken).ConfigureAwait(false);
         if (value == null)
         {
             if (default(T) != null)
@@ -115,12 +177,34 @@ public static class WebDriverExtensions
         }
     }
 
-    private static object? ExecuteJavaScriptInternal(IWebDriver driver, string script, object?[] args)
+    private static async Task<object?> ExecuteJavaScriptInternalAsync(IWebDriver driver, string script, object?[] args, CancellationToken cancellationToken)
     {
         IJavaScriptExecutor? executor = GetDriverAs<IJavaScriptExecutor>(driver)
             ?? throw new WebDriverException("Driver does not implement IJavaScriptExecutor");
 
-        return executor.ExecuteScript(script, args);
+        return await executor.ExecuteScriptAsync(script, args, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static Screenshot TakeScreenshotByCommand(IWebDriver driver)
+    {
+        IHasCapabilities capabilitiesDriver = driver as IHasCapabilities
+                ?? throw new WebDriverException("Driver does not implement ITakesScreenshot or IHasCapabilities");
+
+        if (capabilitiesDriver.Capabilities.GetCapability(CapabilityType.TakesScreenshot) is not true)
+        {
+            throw new WebDriverException("Driver capabilities do not support taking screenshots");
+        }
+
+        MethodInfo executeMethod = driver.GetType().GetMethod("Execute", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        object? responseObject = executeMethod.Invoke(driver, new object?[] { DriverCommand.Screenshot, null });
+        if (responseObject is not Response screenshotResponse)
+        {
+            throw new WebDriverException($"Unexpected failure getting screenshot; response was not in the proper format: {responseObject}");
+        }
+
+        string screenshotResult = screenshotResponse.Value!.ToString();
+        return new Screenshot(screenshotResult);
     }
 
     private static T? GetDriverAs<T>(IWebDriver driver) where T : class

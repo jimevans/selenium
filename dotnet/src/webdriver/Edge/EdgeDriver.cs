@@ -42,6 +42,7 @@ public class EdgeDriver : ChromiumDriver
     /// <summary>
     /// Initializes a new instance of the <see cref="EdgeDriver"/> class.
     /// </summary>
+    [Obsolete("Use CreateAsync instead.")]
     public EdgeDriver()
         : this(new EdgeOptions())
     {
@@ -52,6 +53,7 @@ public class EdgeDriver : ChromiumDriver
     /// </summary>
     /// <param name="options">The <see cref="EdgeOptions"/> to be used with the Edge driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public EdgeDriver(EdgeOptions options)
         : this(EdgeDriverService.CreateDefaultService(), options)
     {
@@ -62,6 +64,7 @@ public class EdgeDriver : ChromiumDriver
     /// </summary>
     /// <param name="service">The <see cref="EdgeDriverService"/> used to initialize the driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public EdgeDriver(EdgeDriverService service)
         : this(service, new EdgeOptions())
     {
@@ -72,6 +75,7 @@ public class EdgeDriver : ChromiumDriver
     /// to the directory containing the WebDriver executable.
     /// </summary>
     /// <param name="edgeDriverDirectory">The full path to the directory containing the WebDriver executable.</param>
+    [Obsolete("Use CreateAsync instead.")]
     public EdgeDriver(string edgeDriverDirectory)
         : this(edgeDriverDirectory, new EdgeOptions())
     {
@@ -84,6 +88,7 @@ public class EdgeDriver : ChromiumDriver
     /// <param name="edgeDriverDirectory">The full path to the directory containing the WebDriver executable.</param>
     /// <param name="options">The <see cref="EdgeOptions"/> to be used with the Edge driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public EdgeDriver(string edgeDriverDirectory, EdgeOptions options)
         : this(edgeDriverDirectory, options, RemoteWebDriver.DefaultCommandTimeout)
     {
@@ -97,6 +102,7 @@ public class EdgeDriver : ChromiumDriver
     /// <param name="options">The <see cref="EdgeOptions"/> to be used with the Edge driver.</param>
     /// <param name="commandTimeout">The maximum amount of time to wait for each command.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="options"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public EdgeDriver(string edgeDriverDirectory, EdgeOptions options, TimeSpan commandTimeout)
         : this(EdgeDriverService.CreateDefaultService(edgeDriverDirectory), options, commandTimeout)
     {
@@ -109,6 +115,7 @@ public class EdgeDriver : ChromiumDriver
     /// <param name="service">The <see cref="EdgeDriverService"/> to use.</param>
     /// <param name="options">The <see cref="EdgeOptions"/> used to initialize the driver.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> or <paramref name="options"/> are <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public EdgeDriver(EdgeDriverService service, EdgeOptions options)
         : this(service, options, RemoteWebDriver.DefaultCommandTimeout)
     {
@@ -121,8 +128,15 @@ public class EdgeDriver : ChromiumDriver
     /// <param name="options">The <see cref="EdgeOptions"/> to be used with the Edge driver.</param>
     /// <param name="commandTimeout">The maximum amount of time to wait for each command.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="service"/> or <paramref name="options"/> are <see langword="null"/>.</exception>
+    [Obsolete("Use CreateAsync instead.")]
     public EdgeDriver(EdgeDriverService service, EdgeOptions options, TimeSpan commandTimeout)
         : base(service, options, commandTimeout)
+    {
+        this.AddCustomEdgeCommands();
+    }
+
+    private EdgeDriver(ICommandExecutor executor, EdgeOptions options)
+        : base(executor, options)
     {
         this.AddCustomEdgeCommands();
     }
@@ -149,6 +163,25 @@ public class EdgeDriver : ChromiumDriver
 
             return new ReadOnlyDictionary<string, CommandInfo>(customCommands);
         }
+    }
+
+    /// <summary>
+    /// Starts the browser and creates a <see cref="EdgeDriver"/> for it.
+    /// </summary>
+    /// <param name="options">The <see cref="EdgeOptions"/> to use, or <see langword="null"/> for the defaults.</param>
+    /// <param name="service">The <see cref="EdgeDriverService"/> to use, or <see langword="null"/> for a default service. The driver takes ownership of it.</param>
+    /// <param name="commandTimeout">The maximum amount of time to wait for each command, or <see langword="null"/> for the default.</param>
+    /// <param name="cancellationToken">A token that cancels starting the browser. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result is the new driver, with its session started.</returns>
+    public static async Task<EdgeDriver> CreateAsync(EdgeOptions? options = null, EdgeDriverService? service = null, TimeSpan? commandTimeout = null, CancellationToken cancellationToken = default)
+    {
+        options ??= new EdgeOptions();
+        service ??= EdgeDriverService.CreateDefaultService();
+
+        ICommandExecutor executor = await GenerateDriverServiceCommandExecutorAsync(service, options, commandTimeout ?? RemoteWebDriver.DefaultCommandTimeout, cancellationToken).ConfigureAwait(false);
+        EdgeDriver driver = new EdgeDriver(executor, options);
+        await driver.InitializeSessionAsync(ConvertOptionsToCapabilities(options), cancellationToken).ConfigureAwait(false);
+        return driver;
     }
 
     private void AddCustomEdgeCommands()

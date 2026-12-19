@@ -59,11 +59,13 @@ public interface IWebDriver : ISearchContext, IDisposable, IAsyncDisposable
     /// </remarks>
     /// <seealso cref="INavigation.GoToUrl(string)"/>
     /// <seealso cref="INavigation.GoToUrl(System.Uri)"/>
+    [Obsolete("Use GetUrlAsync or Navigate().GoToUrlAsync instead.")]
     string Url { get; set; }
 
     /// <summary>
     /// Gets the title of the current browser window.
     /// </summary>
+    [Obsolete("Use GetTitleAsync instead.")]
     string Title { get; }
 
     /// <summary>
@@ -78,28 +80,103 @@ public interface IWebDriver : ISearchContext, IDisposable, IAsyncDisposable
     /// representation of the underlying DOM: do not expect it to be formatted
     /// or escaped in the same way as the response sent from the web server.
     /// </remarks>
+    [Obsolete("Use GetPageSourceAsync instead.")]
     string PageSource { get; }
 
     /// <summary>
     /// Gets the current window handle, which is an opaque handle to this
     /// window that uniquely identifies it within this driver instance.
     /// </summary>
+    [Obsolete("Use GetCurrentWindowHandleAsync instead.")]
     string CurrentWindowHandle { get; }
 
     /// <summary>
     /// Gets the window handles of open browser windows.
     /// </summary>
+    [Obsolete("Use GetWindowHandlesAsync instead.")]
     ReadOnlyCollection<string> WindowHandles { get; }
+
+    /// <summary>
+    /// Gets the URL the browser is currently displaying.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <remarks>
+    /// Setting the <see cref="Url"/> property will load a new web page in the current browser window.
+    /// This is done using an HTTP GET operation, and the method will block until the
+    /// load is complete. This will follow redirects issued either by the server or
+    /// as a meta-redirect from within the returned HTML. Should a meta-redirect "rest"
+    /// for any duration of time, it is best to wait until this timeout is over, since
+    /// should the underlying page change while your test is executing the results of
+    /// future calls against this interface will be against the freshly loaded page.
+    /// </remarks>
+    /// <seealso cref="INavigation.GoToUrl(string)"/>
+    /// <seealso cref="INavigation.GoToUrl(System.Uri)"/>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<string> GetUrlAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the title of the current browser window.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<string> GetTitleAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the source of the page last loaded by the browser.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <remarks>
+    /// If the page has been modified after loading (for example, by JavaScript)
+    /// there is no guarantee that the returned text is that of the modified page.
+    /// Please consult the documentation of the particular driver being used to
+    /// determine whether the returned text reflects the current state of the page
+    /// or the text last sent by the web server. The page source returned is a
+    /// representation of the underlying DOM: do not expect it to be formatted
+    /// or escaped in the same way as the response sent from the web server.
+    /// </remarks>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<string> GetPageSourceAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the current window handle, which is an opaque handle to this
+    /// window that uniquely identifies it within this driver instance.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<string> GetCurrentWindowHandleAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the window handles of open browser windows.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<ReadOnlyCollection<string>> GetWindowHandlesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Close the current window, quitting the browser if it is the last window currently open.
     /// </summary>
+    [Obsolete("Use CloseAsync instead.")]
     void Close();
+
+    /// <summary>
+    /// Close the current window, quitting the browser if it is the last window currently open.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task CloseAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Quits this driver, closing every associated window.
     /// </summary>
+    [Obsolete("Use QuitAsync instead.")]
     void Quit();
+
+    /// <summary>
+    /// Quits this driver, closing every associated window.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels quitting before it starts.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task QuitAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Instructs the driver to change its settings.

@@ -27,22 +27,56 @@ public interface IAlert
     /// <summary>
     /// Gets the text of the alert.
     /// </summary>
+    [Obsolete("Use GetTextAsync instead.")]
     string? Text { get; }
+
+    /// <summary>
+    /// Gets the text of the alert.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<string?> GetTextAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Dismisses the alert.
     /// </summary>
+    [Obsolete("Use DismissAsync instead.")]
     void Dismiss();
+
+    /// <summary>
+    /// Dismisses the alert.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task DismissAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Accepts the alert.
     /// </summary>
+    [Obsolete("Use AcceptAsync instead.")]
     void Accept();
+
+    /// <summary>
+    /// Accepts the alert.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task AcceptAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sends keys to the alert.
     /// </summary>
     /// <param name="keysToSend">The keystrokes to send.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="keysToSend"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use SendKeysAsync instead.")]
     void SendKeys(string keysToSend);
+
+    /// <summary>
+    /// Sends keys to the alert.
+    /// </summary>
+    /// <param name="keysToSend">The keystrokes to send.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="keysToSend"/> is <see langword="null"/>.</exception>
+    Task SendKeysAsync(string keysToSend, CancellationToken cancellationToken = default);
 }

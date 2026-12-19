@@ -29,14 +29,32 @@ public interface ICookieJar
     /// <summary>
     /// Gets all cookies defined for the current page.
     /// </summary>
+    [Obsolete("Use GetAllCookiesAsync instead.")]
     ReadOnlyCollection<Cookie> AllCookies { get; }
+
+    /// <summary>
+    /// Gets all cookies defined for the current page.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<ReadOnlyCollection<Cookie>> GetAllCookiesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Adds a cookie to the current page.
     /// </summary>
     /// <param name="cookie">The <see cref="Cookie"/> object to be added.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="cookie"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use AddCookieAsync instead.")]
     void AddCookie(Cookie cookie);
+
+    /// <summary>
+    /// Adds a cookie to the current page.
+    /// </summary>
+    /// <param name="cookie">The <see cref="Cookie"/> object to be added.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="cookie"/> is <see langword="null"/>.</exception>
+    Task AddCookieAsync(Cookie cookie, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets a cookie with the specified name.
@@ -45,24 +63,63 @@ public interface ICookieJar
     /// <returns>The <see cref="Cookie"/> containing the name. Returns <see langword="null"/>
     /// if no cookie with the specified name is found.</returns>
     /// <exception cref="ArgumentException">If <paramref name="name"/> is <see langword="null"/> or <see cref="string.Empty"/>.</exception>
+    [Obsolete("Use GetCookieNamedAsync instead.")]
     Cookie? GetCookieNamed(string name);
+
+    /// <summary>
+    /// Gets a cookie with the specified name.
+    /// </summary>
+    /// <param name="name">The name of the cookie to retrieve.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The <see cref="Cookie"/> containing the name. Returns <see langword="null"/>
+    /// if no cookie with the specified name is found.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="name"/> is <see langword="null"/> or <see cref="string.Empty"/>.</exception>
+    Task<Cookie?> GetCookieNamedAsync(string name, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes the specified cookie from the page.
     /// </summary>
     /// <param name="cookie">The <see cref="Cookie"/> to be deleted.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="cookie"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use DeleteCookieAsync instead.")]
     void DeleteCookie(Cookie cookie);
+
+    /// <summary>
+    /// Deletes the specified cookie from the page.
+    /// </summary>
+    /// <param name="cookie">The <see cref="Cookie"/> to be deleted.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="cookie"/> is <see langword="null"/>.</exception>
+    Task DeleteCookieAsync(Cookie cookie, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes the cookie with the specified name from the page.
     /// </summary>
     /// <param name="name">The name of the cookie to be deleted.</param>
     /// <exception cref="ArgumentException">If <paramref name="name"/> is <see langword="null"/> or <see cref="string.Empty"/>.</exception>
+    [Obsolete("Use DeleteCookieNamedAsync instead.")]
     void DeleteCookieNamed(string name);
+
+    /// <summary>
+    /// Deletes the cookie with the specified name from the page.
+    /// </summary>
+    /// <param name="name">The name of the cookie to be deleted.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="name"/> is <see langword="null"/> or <see cref="string.Empty"/>.</exception>
+    Task DeleteCookieNamedAsync(string name, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes all cookies from the page.
     /// </summary>
+    [Obsolete("Use DeleteAllCookiesAsync instead.")]
     void DeleteAllCookies();
+
+    /// <summary>
+    /// Deletes all cookies from the page.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task DeleteAllCookiesAsync(CancellationToken cancellationToken = default);
 }

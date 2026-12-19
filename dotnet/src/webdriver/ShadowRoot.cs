@@ -82,7 +82,21 @@ public class ShadowRoot : ISearchContext, IWrapsDriver, IWebDriverObjectReferenc
     /// <returns>The first matching <see cref="IWebElement"/> on the current context.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="by"/> is <see langword="null"/>.</exception>
     /// <exception cref="NoSuchElementException">If no element matches the criteria.</exception>
+    [Obsolete("Use FindElementAsync instead.")]
     public IWebElement FindElement(By by)
+    {
+        return Task.Run(() => this.FindElementAsync(by)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Finds the first <see cref="IWebElement"/> using the given method.
+    /// </summary>
+    /// <param name="by">The locating mechanism to use.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The first matching <see cref="IWebElement"/> on the current context.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="by"/> is <see langword="null"/>.</exception>
+    /// <exception cref="NoSuchElementException">If no element matches the criteria.</exception>
+    public async Task<IWebElement> FindElementAsync(By by, CancellationToken cancellationToken = default)
     {
         if (by is null)
         {
@@ -92,7 +106,7 @@ public class ShadowRoot : ISearchContext, IWrapsDriver, IWebDriverObjectReferenc
         // Relative locators are resolved by a script, not by a find command.
         if (by is RelativeBy)
         {
-            return by.FindElement(this);
+            return await by.FindElementAsync(this, cancellationToken).ConfigureAwait(false);
         }
 
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
@@ -100,7 +114,7 @@ public class ShadowRoot : ISearchContext, IWrapsDriver, IWebDriverObjectReferenc
         parameters.Add("using", by.Mechanism);
         parameters.Add("value", by.Criteria);
 
-        Response commandResponse = this.driver.Execute(DriverCommand.FindShadowChildElement, parameters);
+        Response commandResponse = await this.driver.ExecuteAsync(DriverCommand.FindShadowChildElement, parameters, cancellationToken).ConfigureAwait(false);
         return this.driver.GetElementFromResponse(commandResponse)!;
     }
 
@@ -112,7 +126,22 @@ public class ShadowRoot : ISearchContext, IWrapsDriver, IWebDriverObjectReferenc
     /// <returns>A <see cref="ReadOnlyCollection{T}"/> of all <see cref="IWebElement">WebElements</see>
     /// matching the current criteria, or an empty list if nothing matches.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="by"/> is <see langword="null"/>.</exception>
+    [Obsolete("Use FindElementsAsync instead.")]
     public ReadOnlyCollection<IWebElement> FindElements(By by)
+    {
+        return Task.Run(() => this.FindElementsAsync(by)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Finds all <see cref="IWebElement">IWebElements</see> within the current context
+    /// using the given mechanism.
+    /// </summary>
+    /// <param name="by">The locating mechanism to use.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: A <see cref="ReadOnlyCollection{T}"/> of all <see cref="IWebElement">WebElements</see>
+    /// matching the current criteria, or an empty list if nothing matches.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="by"/> is <see langword="null"/>.</exception>
+    public async Task<ReadOnlyCollection<IWebElement>> FindElementsAsync(By by, CancellationToken cancellationToken = default)
     {
         if (by is null)
         {
@@ -122,7 +151,7 @@ public class ShadowRoot : ISearchContext, IWrapsDriver, IWebDriverObjectReferenc
         // Relative locators are resolved by a script, not by a find command.
         if (by is RelativeBy)
         {
-            return by.FindElements(this);
+            return await by.FindElementsAsync(this, cancellationToken).ConfigureAwait(false);
         }
 
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
@@ -130,7 +159,7 @@ public class ShadowRoot : ISearchContext, IWrapsDriver, IWebDriverObjectReferenc
         parameters.Add("using", by.Mechanism);
         parameters.Add("value", by.Criteria);
 
-        Response commandResponse = this.driver.Execute(DriverCommand.FindShadowChildElements, parameters);
+        Response commandResponse = await this.driver.ExecuteAsync(DriverCommand.FindShadowChildElements, parameters, cancellationToken).ConfigureAwait(false);
         return this.driver.GetElementsFromResponse(commandResponse);
     }
 

@@ -61,8 +61,10 @@ public class By
     {
         this.Mechanism = mechanism;
         this.Criteria = criteria;
-        this.FindElementMethod = (ISearchContext context) => ((IFindsElement)context).FindElement(this.Mechanism, this.Criteria);
-        this.FindElementsMethod = (ISearchContext context) => ((IFindsElement)context).FindElements(this.Mechanism, this.Criteria);
+        this.FindElementAsyncMethod = (context, cancellationToken) => ((IFindsElement)context).FindElementAsync(this.Mechanism, this.Criteria, cancellationToken);
+        this.FindElementsAsyncMethod = (context, cancellationToken) => ((IFindsElement)context).FindElementsAsync(this.Mechanism, this.Criteria, cancellationToken);
+        this.FindElementMethod = context => Task.Run(() => this.FindElementAsyncMethod(context, CancellationToken.None)).GetAwaiter().GetResult();
+        this.FindElementsMethod = context => Task.Run(() => this.FindElementsAsyncMethod(context, CancellationToken.None)).GetAwaiter().GetResult();
     }
 
     /// <summary>
@@ -103,6 +105,16 @@ public class By
     /// Gets or sets the method used to find all elements matching specified criteria.
     /// </summary>
     protected Func<ISearchContext, ReadOnlyCollection<IWebElement>>? FindElementsMethod { get; set; }
+
+    /// <summary>
+    /// Gets or sets the method used to asynchronously find a single element matching specified criteria. If not set, <see cref="FindElementAsync"/> uses <see cref="FindElement"/>.
+    /// </summary>
+    protected Func<ISearchContext, CancellationToken, Task<IWebElement>>? FindElementAsyncMethod { get; set; }
+
+    /// <summary>
+    /// Gets or sets the method used to asynchronously find all elements matching specified criteria. If not set, <see cref="FindElementsAsync"/> uses <see cref="FindElements"/>.
+    /// </summary>
+    protected Func<ISearchContext, CancellationToken, Task<ReadOnlyCollection<IWebElement>>>? FindElementsAsyncMethod { get; set; }
 
     /// <summary>
     /// Determines if two <see cref="By"/> instances are equal.
@@ -161,6 +173,7 @@ public class By
             // throws an exception, even in the multiple elements case,
             // which means we need to short-circuit that behavior.
             by.FindElementsMethod = (ISearchContext context) => new List<IWebElement>().AsReadOnly();
+            by.FindElementsAsyncMethod = (context, cancellationToken) => Task.FromResult(new List<IWebElement>().AsReadOnly());
         }
 
         return by;
@@ -314,6 +327,7 @@ public class By
     /// <param name="context">An <see cref="ISearchContext"/> object to use to search for the elements.</param>
     /// <returns>The first matching <see cref="IWebElement"/> on the current context.</returns>
     /// <exception cref="NoSuchElementException">If no element matches the criteria.</exception>
+    [Obsolete("Use FindElementAsync instead.")]
     public virtual IWebElement FindElement(ISearchContext context)
     {
         if (this.FindElementMethod is not { } findElementMethod)
@@ -325,11 +339,32 @@ public class By
     }
 
     /// <summary>
+    /// Finds the first element matching the criteria.
+    /// </summary>
+    /// <param name="context">An <see cref="ISearchContext"/> object to use to search for the elements.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The first matching <see cref="IWebElement"/> on the current context.</returns>
+    /// <exception cref="NoSuchElementException">If no element matches the criteria.</exception>
+    /// <remarks>A locator that implements only <see cref="FindElement"/> still works; it is called on a thread pool thread.</remarks>
+    public virtual Task<IWebElement> FindElementAsync(ISearchContext context, CancellationToken cancellationToken = default)
+    {
+        if (this.FindElementAsyncMethod is { } findAsyncMethod)
+        {
+            return findAsyncMethod(context, cancellationToken);
+        }
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        return Task.Run(() => this.FindElement(context), cancellationToken);
+#pragma warning restore CS0618 // Type or member is obsolete
+    }
+
+    /// <summary>
     /// Finds all elements matching the criteria.
     /// </summary>
     /// <param name="context">An <see cref="ISearchContext"/> object to use to search for the elements.</param>
     /// <returns>A <see cref="ReadOnlyCollection{T}"/> of all <see cref="IWebElement">WebElements</see>
     /// matching the current criteria, or an empty list if nothing matches.</returns>
+    [Obsolete("Use FindElementsAsync instead.")]
     public virtual ReadOnlyCollection<IWebElement> FindElements(ISearchContext context)
     {
         if (this.FindElementsMethod is not { } findElementsMethod)
@@ -338,6 +373,26 @@ public class By
         }
 
         return findElementsMethod(context);
+    }
+
+    /// <summary>
+    /// Finds all elements matching the criteria.
+    /// </summary>
+    /// <param name="context">An <see cref="ISearchContext"/> object to use to search for the elements.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: A <see cref="ReadOnlyCollection{T}"/> of all <see cref="IWebElement">WebElements</see>
+    /// matching the current criteria, or an empty list if nothing matches.</returns>
+    /// <remarks>A locator that implements only <see cref="FindElements"/> still works; it is called on a thread pool thread.</remarks>
+    public virtual Task<ReadOnlyCollection<IWebElement>> FindElementsAsync(ISearchContext context, CancellationToken cancellationToken = default)
+    {
+        if (this.FindElementsAsyncMethod is { } findAsyncMethod)
+        {
+            return findAsyncMethod(context, cancellationToken);
+        }
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        return Task.Run(() => this.FindElements(context), cancellationToken);
+#pragma warning restore CS0618 // Type or member is obsolete
     }
 
     /// <summary>

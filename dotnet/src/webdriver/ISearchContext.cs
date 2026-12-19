@@ -33,7 +33,18 @@ public interface ISearchContext
     /// <returns>The first matching <see cref="IWebElement"/> on the current context.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="by" /> is <see langword="null"/>.</exception>
     /// <exception cref="NoSuchElementException">If no element matches the criteria.</exception>
+    [Obsolete("Use FindElementAsync instead.")]
     IWebElement FindElement(By by);
+
+    /// <summary>
+    /// Finds the first <see cref="IWebElement"/> using the given method.
+    /// </summary>
+    /// <param name="by">The locating mechanism to use.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: The first matching <see cref="IWebElement"/> on the current context.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="by" /> is <see langword="null"/>.</exception>
+    /// <exception cref="NoSuchElementException">If no element matches the criteria.</exception>
+    Task<IWebElement> FindElementAsync(By by, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Finds all <see cref="IWebElement">IWebElements</see> within the current context
@@ -42,5 +53,16 @@ public interface ISearchContext
     /// <param name="by">The locating mechanism to use.</param>
     /// <returns>A <see cref="ReadOnlyCollection{T}"/> of all <see cref="IWebElement">WebElements</see>
     /// matching the current criteria, or an empty list if nothing matches.</returns>
+    [Obsolete("Use FindElementsAsync instead.")]
     ReadOnlyCollection<IWebElement> FindElements(By by);
+
+    /// <summary>
+    /// Finds all <see cref="IWebElement">IWebElements</see> within the current context
+    /// using the given mechanism.
+    /// </summary>
+    /// <param name="by">The locating mechanism to use.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: A <see cref="ReadOnlyCollection{T}"/> of all <see cref="IWebElement">WebElements</see>
+    /// matching the current criteria, or an empty list if nothing matches.</returns>
+    Task<ReadOnlyCollection<IWebElement>> FindElementsAsync(By by, CancellationToken cancellationToken = default);
 }

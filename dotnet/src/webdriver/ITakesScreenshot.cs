@@ -28,5 +28,13 @@ public interface ITakesScreenshot
     /// Gets a <see cref="Screenshot"/> object representing the image of the page on the screen.
     /// </summary>
     /// <returns>A <see cref="Screenshot"/> object containing the image.</returns>
+    [Obsolete("Use GetScreenshotAsync instead.")]
     Screenshot GetScreenshot();
+
+    /// <summary>
+    /// Gets a <see cref="Screenshot"/> object representing the image of the page on the screen.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the following: A <see cref="Screenshot"/> object containing the image.</returns>
+    Task<Screenshot> GetScreenshotAsync(CancellationToken cancellationToken = default);
 }
