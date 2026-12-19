@@ -1,4 +1,4 @@
-// <copyright file="NetworkAuthenticationHandler.cs" company="Selenium Committers">
+// <copyright file="RequestHandlerOptions.cs" company="Selenium Committers">
 // Licensed to the Software Freedom Conservancy (SFC) under one
 // or more contributor license agreements.  See the NOTICE file
 // distributed with this work for additional information
@@ -17,26 +17,15 @@
 // under the License.
 // </copyright>
 
-using System.Diagnostics.CodeAnalysis;
-
 namespace OpenQA.Selenium;
 
 /// <summary>
-/// Allows a user to supply authentication information for network requests.
+/// Chooses what a request handler is run for, and what it is given.
 /// </summary>
-public class NetworkAuthenticationHandler
+public class RequestHandlerOptions : NetworkHandlerOptions
 {
     /// <summary>
-    /// Gets or sets a function that takes a <see cref="Uri"/> object, and returns a
-    /// value indicating whether the supplied URI matches the specified criteria.
+    /// Gets or sets a value indicating whether the handler can read the bodies of requests.
     /// </summary>
-    [DisallowNull]
-    public Func<Uri, bool>? UriMatcher { get; set; }
-
-    /// <summary>
-    /// Gets or sets the credentials to use when responding to an authentication request
-    /// that matches the specified criteria.
-    /// </summary>
-    [DisallowNull]
-    public ICredentials? Credentials { get; set; }
+    public bool CollectBody { get; set; }
 }

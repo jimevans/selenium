@@ -1,4 +1,4 @@
-// <copyright file="NetworkResponseHandler.cs" company="Selenium Committers">
+// <copyright file="NetworkResponseInfo.cs" company="Selenium Committers">
 // Licensed to the Software Freedom Conservancy (SFC) under one
 // or more contributor license agreements.  See the NOTICE file
 // distributed with this work for additional information
@@ -17,27 +17,40 @@
 // under the License.
 // </copyright>
 
-using System.Diagnostics.CodeAnalysis;
-
 namespace OpenQA.Selenium;
 
 /// <summary>
-/// Allows a user to handle a returned network, potentially modifying it before processing by the browser.
+/// A response as the server sent it, before any handler changed it.
 /// </summary>
-public class NetworkResponseHandler
+public sealed class NetworkResponseInfo
 {
-    /// <summary>
-    /// Gets or sets a function that evaluates returned response data in an <see cref="HttpResponseData"/> object,
-    /// and returns a value indicating whether the data matches the specified criteria.
-    /// </summary>
-    [DisallowNull]
-    public Func<HttpResponseData, bool>? ResponseMatcher { get; set; }
+    private readonly NetworkHeaders headers;
+
+    internal NetworkResponseInfo(string url, int statusCode, string reasonPhrase, NetworkHeaders headers)
+    {
+        this.Url = url;
+        this.StatusCode = statusCode;
+        this.ReasonPhrase = reasonPhrase;
+        this.headers = headers;
+    }
 
     /// <summary>
-    /// Gets or sets a function that accepts an <see cref="HttpResponseData"/> object describing a network
-    /// response received by the browser, and returns a modified <see cref="HttpResponseData"/> object to used
-    /// as the actual network response.
+    /// Gets the address.
     /// </summary>
-    [DisallowNull]
-    public Func<HttpResponseData, HttpResponseData>? ResponseTransformer { get; set; }
+    public string Url { get; }
+
+    /// <summary>
+    /// Gets the status code.
+    /// </summary>
+    public int StatusCode { get; }
+
+    /// <summary>
+    /// Gets the reason phrase, which some protocols do not have.
+    /// </summary>
+    public string ReasonPhrase { get; }
+
+    /// <summary>
+    /// Gets a copy of the headers.
+    /// </summary>
+    public NetworkHeaders Headers => new(this.headers);
 }

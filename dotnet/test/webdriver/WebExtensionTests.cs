@@ -33,6 +33,7 @@ public class WebExtensionTests : DriverTestFixture
     [IgnoreBrowser(Browser.Safari, "Safari does not support installing web extensions")]
     public async Task ShouldInstallAndUninstallADirectory()
     {
+        RequireBiDi();
         string directory = TestExtension.CopyDirectory();
         try
         {

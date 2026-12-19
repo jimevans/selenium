@@ -30,7 +30,7 @@ namespace OpenQA.Selenium;
 /// <summary>
 /// A base class representing a driver for a web browser.
 /// </summary>
-public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator, IHasWebExtensions
+public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator, IHasWebExtensions, IHasNetwork
 {
     /// <summary>
     /// The default command timeout for HTTP requests in a RemoteWebDriver instance.
@@ -150,7 +150,8 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// </summary>
     public string? AuthenticatorId { get; private set; }
 
-    internal INetwork Network => this.network ??= new NetworkManager(this);
+    /// <inheritdoc/>
+    public INetwork Network => this.network ??= new NetworkManager(this);
 
     /// <summary>
     /// Gets a value indicating whether the session uses WebDriver BiDi.
@@ -582,10 +583,21 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// </summary>
     /// <param name="cancellationToken">A token that cancels quitting before it starts. Once started, quitting always runs to completion, so that no browser or driver process is left behind.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="WebDriverException">
+    /// If a network handler threw an exception that no command has reported yet. It is the inner exception. The session
+    /// has ended by then. Disposing the driver instead does not throw.
+    /// </exception>
     public async Task QuitAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        // Ending the session can make a handler that is still running fail, which is not worth reporting.
+        WebDriverException? handlerError = (this.CommandExecutor as BiDi.BiDiCommandExecutor)?.Network?.Errors.Take();
         await this.DisposeAsync().ConfigureAwait(false);
+        if (handlerError is not null)
+        {
+            throw handlerError;
+        }
     }
 
     /// <summary>

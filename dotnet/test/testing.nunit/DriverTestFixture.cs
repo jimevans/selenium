@@ -102,6 +102,17 @@ public abstract class DriverTestFixture
         Driver = await CreateDriverInstanceAsync();
     }
 
+    /// <summary>
+    /// Skips the current test if the session does not use WebDriver BiDi, as in a run over classic HTTP.
+    /// </summary>
+    protected void RequireBiDi()
+    {
+        if (((IHasCapabilities)Driver).Capabilities.GetCapability("webSocketUrl") is not string)
+        {
+            Assert.Ignore("This test needs a session that uses WebDriver BiDi");
+        }
+    }
+
     protected Task WaitForAsync(Func<Task<bool>> waitFunction, string timeoutMessage)
     {
         return WaitForAsync<bool>(waitFunction, timeoutMessage);

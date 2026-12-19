@@ -24,7 +24,7 @@ using System.Text;
 namespace OpenQA.Selenium.Aot;
 
 /// <summary>
-/// Serves the test page, because cookies need a real address.
+/// Serves the test page, because cookies and network events need a real address.
 /// </summary>
 internal sealed class PageServer : IDisposable
 {

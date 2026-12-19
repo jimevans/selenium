@@ -56,6 +56,10 @@ internal static class Program
                 await CheckWindowsAsync(driver);
                 await CheckSettingsAsync(driver);
                 await CheckErrorsAsync(driver);
+                if (usesBiDi)
+                {
+                    await CheckNetworkAsync(driver, server.Address);
+                }
             }
             finally
             {
@@ -172,6 +176,22 @@ internal static class Program
         }
 
         Check("error", error, nameof(NoSuchElementException));
+    }
+
+    private static async Task CheckNetworkAsync(WebDriver driver, string address)
+    {
+        INetwork network = ((IHasNetwork)driver).Network;
+        await network.AddRequestHandlerAsync(request => request.Headers["X-Selenium-Test"] = "added");
+        string? sent = null;
+        await network.AddResponseHandlerAsync(response =>
+        {
+            if (response.Request.Url == address)
+            {
+                sent = response.Request.Headers["X-Selenium-Test"];
+            }
+        });
+        await driver.Navigate().GoToUrlAsync(address);
+        Check("network", sent, "added");
     }
 
     private static void Check(string name, object? actual, object? expected)
