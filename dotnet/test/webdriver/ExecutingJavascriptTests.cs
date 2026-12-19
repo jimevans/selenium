@@ -575,11 +575,12 @@ public class ExecutingJavascriptTests : DriverTestFixture
         await Driver.Navigate().RefreshAsync();
         Assert.That(async () => await (await Driver.SwitchTo().AlertAsync()).AcceptAsync(), Throws.TypeOf<NoAlertPresentException>());
 
-        Assert.That(executedBindings, Does.Contain(ScriptName));
+        // The callback is reported on a connection of its own, so it can arrive after the page has loaded.
+        await WaitForAsync(() => Task.FromResult(executedBindings.Contains(ScriptName)), "The callback was not reported");
         int oldCount = executedBindings.Count;
         await Driver.Navigate().RefreshAsync();
 
-        Assert.That(executedBindings, Has.Count.GreaterThan(oldCount));
+        await WaitForAsync(() => Task.FromResult(executedBindings.Count > oldCount), "The callback was not reported again");
         Assert.That(jsEngine.ScriptCallbackBindings, Does.Contain(ScriptName));
         oldCount = executedBindings.Count;
 

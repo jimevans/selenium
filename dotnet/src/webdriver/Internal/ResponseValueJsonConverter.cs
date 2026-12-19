@@ -17,6 +17,7 @@
 // under the License.
 // </copyright>
 
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -42,6 +43,9 @@ internal class ResponseValueJsonConverter : JsonConverter<object>
             case Enum:
                 writer.WriteNumberValue(Convert.ToInt64(value));
                 break;
+            case float number:
+                writer.WriteNumberValue(ToDouble(number));
+                break;
             case IEnumerable<object> list:
                 writer.WriteStartArray();
                 foreach (var item in list)
@@ -63,6 +67,17 @@ internal class ResponseValueJsonConverter : JsonConverter<object>
                 JsonSerializer.Serialize(writer, obj, options.GetTypeInfo(obj.GetType()));
                 break;
         }
+    }
+
+    /// <summary>
+    /// Converts a number to the nearest double of the same decimal value, so that 4.2f becomes 4.2. Without this,
+    /// System.Text.Json writes 4.19999981 on older runtimes.
+    /// </summary>
+    /// <param name="value">The number.</param>
+    /// <returns>The converted number.</returns>
+    public static double ToDouble(float value)
+    {
+        return double.Parse(value.ToString("R", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
     }
 
     private static object? ProcessReadToken(ref Utf8JsonReader reader, JsonSerializerOptions options)

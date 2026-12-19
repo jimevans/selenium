@@ -1,0 +1,193 @@
+// <copyright file="PromptCommands.cs" company="Selenium Committers">
+// Licensed to the Software Freedom Conservancy (SFC) under one
+// or more contributor license agreements.  See the NOTICE file
+// distributed with this work for additional information
+// regarding copyright ownership.  The SFC licenses this file
+// to you under the Apache License, Version 2.0 (the
+// "License"); you may not use this file except in compliance
+// with the License.  You may obtain a copy of the License at
+//
+//   http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing,
+// software distributed under the License is distributed on an
+// "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+// KIND, either express or implied.  See the License for the
+// specific language governing permissions and limitations
+// under the License.
+// </copyright>
+
+using System.Collections;
+using OpenQA.Selenium.Internal.Logging;
+using WebDriverBiDi;
+using WebDriverBiDi.BrowsingContext;
+
+namespace OpenQA.Selenium.BiDi;
+
+/// <summary>
+/// The commands for alerts, confirms and prompts, and what to do with one that a command did not expect.
+/// </summary>
+internal sealed class PromptCommands : ICommandGroup
+{
+    private static readonly ILogger _logger = Log.GetLogger<PromptCommands>();
+
+    private readonly BiDiSession session;
+    private readonly PageWaiter waiter;
+    private readonly NavigationSettler settler;
+
+    public PromptCommands(BiDiSession session, PageWaiter waiter, NavigationSettler settler)
+    {
+        this.session = session;
+        this.waiter = waiter;
+        this.settler = settler;
+    }
+
+    /// <inheritdoc/>
+    public void AddHandlers(Dictionary<string, CommandHandler> handlers)
+    {
+        handlers[DriverCommand.GetAlertText] = this.GetAlertTextAsync;
+        handlers[DriverCommand.SetAlertValue] = this.SetAlertTextAsync;
+        handlers[DriverCommand.AcceptAlert] = this.AcceptAlertAsync;
+        handlers[DriverCommand.DismissAlert] = this.DismissAlertAsync;
+    }
+
+    /// <summary>
+    /// Applies the unhandled prompt behavior, if a prompt is open that the command did not expect.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels the wait.</param>
+    /// <returns>A task that completes when no prompt is open.</returns>
+    /// <exception cref="BiDiCommandException">If the user asked to be told about the prompt, or to leave it open.</exception>
+    public async Task HandleUnexpectedPromptAsync(CancellationToken cancellationToken)
+    {
+        // Closing one prompt can open the next.
+        while (this.session.State.GetPrompt(this.session.CurrentWindow) is { } prompt)
+        {
+            string behavior = this.GetPromptBehavior(prompt.Type);
+            if (behavior != BiDiSessionRequest.IgnorePrompts
+                && !await this.ClosePromptAsync(prompt, behavior.StartsWith("accept", StringComparison.Ordinal), cancellationToken).ConfigureAwait(false))
+            {
+                // It closed by itself, so there is nothing to report.
+                continue;
+            }
+
+            if (behavior is not ("accept" or "dismiss"))
+            {
+                throw new BiDiCommandException(WebDriverError.UnexpectedAlertOpen, $"unexpected alert open: {{Alert text : {prompt.Message}}}", prompt.Message);
+            }
+        }
+    }
+
+    private Task<object?> GetAlertTextAsync(Dictionary<string, object?> parameters, CancellationToken cancellationToken)
+    {
+        return Task.FromResult<object?>(this.GetOpenPrompt().Message);
+    }
+
+    private Task<object?> SetAlertTextAsync(Dictionary<string, object?> parameters, CancellationToken cancellationToken)
+    {
+        BrowserState.Prompt prompt = this.GetOpenPrompt();
+        if (prompt.Type != UserPromptType.Prompt)
+        {
+            throw new BiDiCommandException(WebDriverError.ElementNotInteractable, "element not interactable: text can only be typed into a prompt");
+        }
+
+        prompt.TypedText = parameters.TryGetValue("text", out object? text) ? text?.ToString() : parameters["value"]?.ToString();
+        return Task.FromResult<object?>(null);
+    }
+
+    private async Task<object?> AcceptAlertAsync(Dictionary<string, object?> parameters, CancellationToken cancellationToken)
+    {
+        if (!await this.ClosePromptAsync(this.GetOpenPrompt(), true, cancellationToken).ConfigureAwait(false))
+        {
+            throw new BiDiCommandException(WebDriverError.NoSuchAlert, "no such alert: the prompt had already closed");
+        }
+
+        return null;
+    }
+
+    private async Task<object?> DismissAlertAsync(Dictionary<string, object?> parameters, CancellationToken cancellationToken)
+    {
+        if (!await this.ClosePromptAsync(this.GetOpenPrompt(), false, cancellationToken).ConfigureAwait(false))
+        {
+            throw new BiDiCommandException(WebDriverError.NoSuchAlert, "no such alert: the prompt had already closed");
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Closes a prompt, and lets whatever opened it finish.
+    /// </summary>
+    /// <returns><see langword="false"/> if the prompt had already closed.</returns>
+    private async Task<bool> ClosePromptAsync(BrowserState.Prompt prompt, bool accept, CancellationToken cancellationToken)
+    {
+        HandleUserPromptCommandParameters command = new(this.session.CurrentWindow) { Accept = accept };
+        if (accept && prompt.Type == UserPromptType.Prompt)
+        {
+            // Without this, browsers submit an empty string instead of the default value.
+            command.UserText = prompt.TypedText ?? prompt.DefaultValue ?? string.Empty;
+        }
+
+        long activityBefore = this.session.State.GetActivityCount(this.session.CurrentContext);
+        try
+        {
+            await this.session.Connection.BrowsingContext.HandleUserPromptAsync(command, null, cancellationToken).ConfigureAwait(false);
+        }
+        catch (WebDriverBiDiErrorResponseException ex) when (ex.ErrorCode == ErrorCode.NoSuchAlert)
+        {
+            // A navigation can close a prompt just before the command arrives, and the event that says so can come later.
+            _logger.Debug($"The prompt had already closed: {ex.ProtocolErrorMessage}");
+            this.session.State.PromptGone(this.session.CurrentWindow, prompt);
+            if (this.session.BlockedInput is { } blocked)
+            {
+                this.session.BlockedInput = null;
+                PageWaiter.Abandon(blocked);
+            }
+
+            return false;
+        }
+
+        await this.waiter.WaitForStateAsync(() => this.session.State.GetPrompt(this.session.CurrentWindow) != prompt, this.session.CommandTimeout, cancellationToken).ConfigureAwait(false);
+
+        if (this.session.BlockedInput is { } input)
+        {
+            // Let the input that opened the prompt finish, and then anything it led to.
+            this.session.BlockedInput = null;
+            try
+            {
+                if (!await this.waiter.FinishesBeforePromptAsync(input, this.session.Timeouts.PageLoad, WebDriverError.Timeout, cancellationToken).ConfigureAwait(false))
+                {
+                    this.session.BlockedInput = input;
+                    return true;
+                }
+            }
+            catch (WebDriverBiDiErrorResponseException ex)
+            {
+                _logger.Debug($"Input interrupted by a prompt ended with an error: {ex.ProtocolErrorMessage}");
+            }
+
+            if (this.session.State.Exists(this.session.CurrentContext))
+            {
+                await this.settler.SettleAsync(activityBefore, null, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        return true;
+    }
+
+    private BrowserState.Prompt GetOpenPrompt()
+    {
+        this.session.EnsureWindow();
+        return this.session.State.GetPrompt(this.session.CurrentWindow) ?? throw new BiDiCommandException(WebDriverError.NoSuchAlert, "no such alert: no prompt is open");
+    }
+
+    private string GetPromptBehavior(UserPromptType type)
+    {
+        if (this.session.PromptBehavior is IDictionary behaviors)
+        {
+            object? behavior = behaviors[type.ToString().ToLowerInvariant()] ?? behaviors["default"];
+            return behavior?.ToString() ?? BiDiSessionRequest.DefaultPromptBehavior;
+        }
+
+        return (string)this.session.PromptBehavior;
+    }
+}

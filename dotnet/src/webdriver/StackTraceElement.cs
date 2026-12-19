@@ -30,6 +30,7 @@ public class StackTraceElement
     private string fileName = string.Empty;
     private string className = string.Empty;
     private int lineNumber;
+    private int columnNumber;
     private string methodName = string.Empty;
 
     /// <summary>
@@ -73,6 +74,14 @@ public class StackTraceElement
                 }
             }
 
+            if (elementAttributes.TryGetValue("columnNumber", out object? columnNumberObj))
+            {
+                if (int.TryParse(columnNumberObj?.ToString(), out int column))
+                {
+                    this.columnNumber = column;
+                }
+            }
+
             if (elementAttributes.TryGetValue("fileName", out object? fileNameObj))
             {
                 string? fileName = fileNameObj?.ToString();
@@ -112,6 +121,16 @@ public class StackTraceElement
     {
         get { return this.lineNumber; }
         set { this.lineNumber = value; }
+    }
+
+    /// <summary>
+    /// Gets or sets the column number, or 0 if it is not known.
+    /// </summary>
+    [JsonPropertyName("columnNumber")]
+    public int ColumnNumber
+    {
+        get { return this.columnNumber; }
+        set { this.columnNumber = value; }
     }
 
     /// <summary>

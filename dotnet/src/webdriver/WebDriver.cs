@@ -153,6 +153,11 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     internal INetwork Network => this.network ??= new NetworkManager(this);
 
     /// <summary>
+    /// Gets a value indicating whether the session uses WebDriver BiDi.
+    /// </summary>
+    internal bool UsesBiDi => this.CommandExecutor is BiDi.BiDiCommandExecutor { Connection: not null };
+
+    /// <summary>
     /// Gets or sets the factory object used to create instances of <see cref="WebElement"/>
     /// or its subclasses.
     /// </summary>
@@ -798,6 +803,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     protected async Task StartSessionAsync(ICapabilities capabilities, CancellationToken cancellationToken = default)
     {
         Dictionary<string, object?> parameters = new Dictionary<string, object?>();
+        ICommandExecutor httpExecutor = (this.CommandExecutor as BiDi.BiDiCommandExecutor)?.HttpExecutor ?? this.CommandExecutor;
 
         // If the object passed into the RemoteWebDriver constructor is a
         // RemoteSessionSettings object, it is expected that all intermediate
@@ -808,9 +814,9 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
         {
             Dictionary<string, object> matchCapabilities = this.GetCapabilitiesDictionary(capabilities);
 
-            if (this.CommandExecutor is Remote.HttpCommandExecutor httpExecutor)
+            if (httpExecutor is Remote.HttpCommandExecutor remoteHttpExecutor)
             {
-                matchCapabilities["se:remoteUrl"] = httpExecutor.RemoteServerUri.AbsoluteUri;
+                matchCapabilities["se:remoteUrl"] = remoteHttpExecutor.RemoteServerUri.AbsoluteUri;
             }
 
             List<object> firstMatchCapabilitiesList = new List<object>();
@@ -834,7 +840,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
             // value and avoid an alwaysMatch/firstMatch overlap. If only one of several firstMatch
             // alternatives sets it explicitly, injection is suppressed for all of them; that
             // multi-alternative case is intentionally not supported.
-            if (this.CommandExecutor is Remote.HttpCommandExecutor remoteHttpExecutor
+            if (httpExecutor is Remote.HttpCommandExecutor settingsHttpExecutor
                 && !ContainsMatchCapability(remoteSettingsDictionary, "se:remoteUrl"))
             {
                 Dictionary<string, object?> alwaysMatch = new Dictionary<string, object?>();
@@ -847,7 +853,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
                     }
                 }
 
-                alwaysMatch["se:remoteUrl"] = remoteHttpExecutor.RemoteServerUri.AbsoluteUri;
+                alwaysMatch["se:remoteUrl"] = settingsHttpExecutor.RemoteServerUri.AbsoluteUri;
                 remoteSettingsDictionary["alwaysMatch"] = alwaysMatch;
             }
 
@@ -1078,7 +1084,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
                         throw new WebDriverArgumentException(errorMessage);
 
                     case WebDriverResult.UnexpectedJavaScriptError:
-                        throw new JavaScriptException(errorMessage);
+                        throw new JavaScriptException(errorMessage, errorResponseObject.StackTrace);
 
                     case WebDriverResult.MoveTargetOutOfBounds:
                         throw new MoveTargetOutOfBoundsException(errorMessage);
