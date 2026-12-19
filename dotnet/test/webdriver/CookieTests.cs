@@ -32,31 +32,31 @@ public class CookieTests : DriverTestFixture
     private string hostname;
 
     [SetUp]
-    public void GoToSimplePageAndDeleteCookies()
+    public async Task GoToSimplePageAndDeleteCookies()
     {
-        GotoValidDomainAndClearCookies("simpleTest.html");
-        AssertNoCookiesArePresent();
+        await GotoValidDomainAndClearCookies("simpleTest.html");
+        await AssertNoCookiesArePresent();
     }
 
     [Test]
-    public void ShouldGetCookieByName()
+    public async Task ShouldGetCookieByName()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
 
         string key = string.Format("key_{0}", random.Next());
-        ((IJavaScriptExecutor)Driver).ExecuteScript("document.cookie = arguments[0] + '=set';", key);
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("document.cookie = arguments[0] + '=set';", key);
 
-        Cookie cookie = Driver.Manage().Cookies.GetCookieNamed(key);
+        Cookie cookie = await Driver.Manage().Cookies.GetCookieNamedAsync(key);
         Assert.That(cookie.Value, Is.EqualTo("set"));
     }
 
     [Test]
-    public void ShouldBeAbleToAddCookie()
+    public async Task ShouldBeAbleToAddCookie()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -64,18 +64,18 @@ public class CookieTests : DriverTestFixture
         string key = GenerateUniqueKey();
         string value = "foo";
         Cookie cookie = new Cookie(key, value);
-        AssertCookieIsNotPresentWithName(key);
+        await AssertCookieIsNotPresentWithName(key);
 
-        Driver.Manage().Cookies.AddCookie(cookie);
+        await Driver.Manage().Cookies.AddCookieAsync(cookie);
 
-        AssertCookieHasValue(key, value);
-        Assert.That(Driver.Manage().Cookies.AllCookies, Does.Contain(cookie), "Cookie was not added successfully");
+        await AssertCookieHasValue(key, value);
+        Assert.That(await Driver.Manage().Cookies.GetAllCookiesAsync(), Does.Contain(cookie), "Cookie was not added successfully");
     }
 
     [Test]
-    public void GetAllCookies()
+    public async Task GetAllCookies()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -83,20 +83,20 @@ public class CookieTests : DriverTestFixture
         string key1 = GenerateUniqueKey();
         string key2 = GenerateUniqueKey();
 
-        AssertCookieIsNotPresentWithName(key1);
-        AssertCookieIsNotPresentWithName(key2);
+        await AssertCookieIsNotPresentWithName(key1);
+        await AssertCookieIsNotPresentWithName(key2);
 
-        ReadOnlyCollection<Cookie> cookies = Driver.Manage().Cookies.AllCookies;
+        ReadOnlyCollection<Cookie> cookies = await Driver.Manage().Cookies.GetAllCookiesAsync();
         int count = cookies.Count;
 
         Cookie one = new Cookie(key1, "value");
         Cookie two = new Cookie(key2, "value");
 
-        Driver.Manage().Cookies.AddCookie(one);
-        Driver.Manage().Cookies.AddCookie(two);
+        await Driver.Manage().Cookies.AddCookieAsync(one);
+        await Driver.Manage().Cookies.AddCookieAsync(two);
 
-        Driver.Url = Urls.SimpleTestPage;
-        cookies = Driver.Manage().Cookies.AllCookies;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        cookies = await Driver.Manage().Cookies.GetAllCookiesAsync();
         Assert.That(cookies, Has.Count.EqualTo(count + 2));
 
         Assert.That(cookies, Does.Contain(one));
@@ -104,25 +104,25 @@ public class CookieTests : DriverTestFixture
     }
 
     [Test]
-    public void DeleteAllCookies()
+    public async Task DeleteAllCookies()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
 
-        ((IJavaScriptExecutor)Driver).ExecuteScript("document.cookie = 'foo=set';");
-        AssertSomeCookiesArePresent();
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("document.cookie = 'foo=set';");
+        await AssertSomeCookiesArePresent();
 
-        Driver.Manage().Cookies.DeleteAllCookies();
+        await Driver.Manage().Cookies.DeleteAllCookiesAsync();
 
-        AssertNoCookiesArePresent();
+        await AssertNoCookiesArePresent();
     }
 
     [Test]
-    public void DeleteCookieWithName()
+    public async Task DeleteCookieWithName()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -130,22 +130,22 @@ public class CookieTests : DriverTestFixture
         string key1 = GenerateUniqueKey();
         string key2 = GenerateUniqueKey();
 
-        ((IJavaScriptExecutor)Driver).ExecuteScript("document.cookie = arguments[0] + '=set';", key1);
-        ((IJavaScriptExecutor)Driver).ExecuteScript("document.cookie = arguments[0] + '=set';", key2);
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("document.cookie = arguments[0] + '=set';", key1);
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("document.cookie = arguments[0] + '=set';", key2);
 
-        AssertCookieIsPresentWithName(key1);
-        AssertCookieIsPresentWithName(key2);
+        await AssertCookieIsPresentWithName(key1);
+        await AssertCookieIsPresentWithName(key2);
 
-        Driver.Manage().Cookies.DeleteCookieNamed(key1);
+        await Driver.Manage().Cookies.DeleteCookieNamedAsync(key1);
 
-        AssertCookieIsNotPresentWithName(key1);
-        AssertCookieIsPresentWithName(key2);
+        await AssertCookieIsNotPresentWithName(key1);
+        await AssertCookieIsPresentWithName(key2);
     }
 
     [Test]
-    public void ShouldNotDeleteCookiesWithASimilarName()
+    public async Task ShouldNotDeleteCookiesWithASimilarName()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -154,23 +154,23 @@ public class CookieTests : DriverTestFixture
         Cookie cookie1 = new Cookie(cookieOneName, "cod");
         Cookie cookie2 = new Cookie(cookieOneName + "x", "earth");
         IOptions options = Driver.Manage();
-        AssertCookieIsNotPresentWithName(cookie1.Name);
+        await AssertCookieIsNotPresentWithName(cookie1.Name);
 
-        options.Cookies.AddCookie(cookie1);
-        options.Cookies.AddCookie(cookie2);
+        await options.Cookies.AddCookieAsync(cookie1);
+        await options.Cookies.AddCookieAsync(cookie2);
 
-        AssertCookieIsPresentWithName(cookie1.Name);
+        await AssertCookieIsPresentWithName(cookie1.Name);
 
-        options.Cookies.DeleteCookieNamed(cookieOneName);
+        await options.Cookies.DeleteCookieNamedAsync(cookieOneName);
 
-        Assert.That(Driver.Manage().Cookies.AllCookies, Does.Not.Contain(cookie1));
-        Assert.That(Driver.Manage().Cookies.AllCookies, Does.Contain(cookie2));
+        Assert.That(await Driver.Manage().Cookies.GetAllCookiesAsync(), Does.Not.Contain(cookie1));
+        Assert.That(await Driver.Manage().Cookies.GetAllCookiesAsync(), Does.Contain(cookie2));
     }
 
     [Test]
-    public void AddCookiesWithDifferentPathsThatAreRelatedToOurs()
+    public async Task AddCookiesWithDifferentPathsThatAreRelatedToOurs()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -178,71 +178,71 @@ public class CookieTests : DriverTestFixture
         Cookie cookie1 = new Cookie("fish", "cod", "/common/animals");
         Cookie cookie2 = new Cookie("planet", "earth", "/common/");
         IOptions options = Driver.Manage();
-        options.Cookies.AddCookie(cookie1);
-        options.Cookies.AddCookie(cookie2);
+        await options.Cookies.AddCookieAsync(cookie1);
+        await options.Cookies.AddCookieAsync(cookie2);
 
         UrlBuilder builder = Urls;
-        Driver.Url = builder.WhereIs("animals");
+        await Driver.Navigate().GoToUrlAsync(builder.WhereIs("animals"));
 
-        ReadOnlyCollection<Cookie> cookies = options.Cookies.AllCookies;
-        AssertCookieIsPresentWithName(cookie1.Name);
-        AssertCookieIsPresentWithName(cookie2.Name);
+        ReadOnlyCollection<Cookie> cookies = await options.Cookies.GetAllCookiesAsync();
+        await AssertCookieIsPresentWithName(cookie1.Name);
+        await AssertCookieIsPresentWithName(cookie2.Name);
 
-        Driver.Url = builder.WhereIs("simpleTest.html");
-        AssertCookieIsNotPresentWithName(cookie1.Name);
+        await Driver.Navigate().GoToUrlAsync(builder.WhereIs("simpleTest.html"));
+        await AssertCookieIsNotPresentWithName(cookie1.Name);
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/1104")]
-    public void GetCookiesInAFrame()
+    public async Task GetCookiesInAFrame()
     {
-        Driver.Url = Urls.WhereIs("animals");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("animals"));
         Cookie cookie1 = new Cookie("fish", "cod", "/common/animals");
-        Driver.Manage().Cookies.AddCookie(cookie1);
+        await Driver.Manage().Cookies.AddCookieAsync(cookie1);
 
-        Driver.Url = Urls.WhereIs("frameWithAnimals.html");
-        AssertCookieIsNotPresentWithName(cookie1.Name);
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("frameWithAnimals.html"));
+        await AssertCookieIsNotPresentWithName(cookie1.Name);
 
-        Driver.SwitchTo().Frame("iframe1");
-        AssertCookieIsPresentWithName(cookie1.Name);
+        await Driver.SwitchTo().FrameAsync("iframe1");
+        await AssertCookieIsPresentWithName(cookie1.Name);
     }
 
     [Test]
-    public void CannotGetCookiesWithPathDifferingOnlyInCase()
+    public async Task CannotGetCookiesWithPathDifferingOnlyInCase()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
 
         string cookieName = "fish";
-        Driver.Manage().Cookies.AddCookie(new Cookie(cookieName, "cod", "/Common/animals"));
+        await Driver.Manage().Cookies.AddCookieAsync(new Cookie(cookieName, "cod", "/Common/animals"));
 
-        Driver.Url = Urls.WhereIs("animals");
-        Assert.That(Driver.Manage().Cookies.GetCookieNamed(cookieName), Is.Null);
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("animals"));
+        Assert.That(await Driver.Manage().Cookies.GetCookieNamedAsync(cookieName), Is.Null);
     }
 
     [Test]
-    public void ShouldNotGetCookieOnDifferentDomain()
+    public async Task ShouldNotGetCookieOnDifferentDomain()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
 
         string cookieName = "fish";
-        Driver.Manage().Cookies.AddCookie(new Cookie(cookieName, "cod"));
-        AssertCookieIsPresentWithName(cookieName);
+        await Driver.Manage().Cookies.AddCookieAsync(new Cookie(cookieName, "cod"));
+        await AssertCookieIsPresentWithName(cookieName);
 
-        Driver.Url = Urls.WhereElseIs("simpleTest.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereElseIs("simpleTest.html"));
 
-        AssertCookieIsNotPresentWithName(cookieName);
+        await AssertCookieIsNotPresentWithName(cookieName);
     }
 
     [Test]
-    public void ShouldBeAbleToAddToADomainWhichIsRelatedToTheCurrentDomain()
+    public async Task ShouldBeAbleToAddToADomainWhichIsRelatedToTheCurrentDomain()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -256,46 +256,46 @@ public class CookieTests : DriverTestFixture
             Assert.Ignore("Skipping test: Cookies can only be set on fully-qualified domain names.");
         }
 
-        AssertCookieIsNotPresentWithName("name");
+        await AssertCookieIsNotPresentWithName("name");
 
         Regex replaceRegex = new Regex(".*?\\.");
         string shorter = replaceRegex.Replace(this.hostname, ".", 1);
         Cookie cookie = new Cookie("name", "value", shorter, "/", GetTimeInTheFuture());
 
-        Driver.Manage().Cookies.AddCookie(cookie);
+        await Driver.Manage().Cookies.AddCookieAsync(cookie);
 
-        AssertCookieIsPresentWithName("name");
+        await AssertCookieIsPresentWithName("name");
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "IE does not want to set cookie")]
-    public void ShouldNotGetCookiesRelatedToCurrentDomainWithoutLeadingPeriod()
+    public async Task ShouldNotGetCookiesRelatedToCurrentDomainWithoutLeadingPeriod()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
 
         string cookieName = "name";
-        AssertCookieIsNotPresentWithName(cookieName);
+        await AssertCookieIsNotPresentWithName(cookieName);
 
         Regex replaceRegex = new Regex(".*?\\.");
         string subdomain = replaceRegex.Replace(this.hostname, "subdomain.", 1);
         Cookie cookie = new Cookie(cookieName, "value", subdomain, "/", GetTimeInTheFuture());
 
-        string originalUrl = Driver.Url;
+        string originalUrl = await Driver.GetUrlAsync();
         string subdomainUrl = originalUrl.Replace(this.hostname, subdomain);
-        Driver.Url = subdomainUrl;
-        Driver.Manage().Cookies.AddCookie(cookie);
+        await Driver.Navigate().GoToUrlAsync(subdomainUrl);
+        await Driver.Manage().Cookies.AddCookieAsync(cookie);
 
-        Driver.Url = originalUrl;
-        AssertCookieIsNotPresentWithName(cookieName);
+        await Driver.Navigate().GoToUrlAsync(originalUrl);
+        await AssertCookieIsNotPresentWithName(cookieName);
     }
 
     [Test]
-    public void ShouldBeAbleToIncludeLeadingPeriodInDomainName()
+    public async Task ShouldBeAbleToIncludeLeadingPeriodInDomainName()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -309,22 +309,22 @@ public class CookieTests : DriverTestFixture
             Assert.Ignore("Skipping test: Cookies can only be set on fully-qualified domain names.");
         }
 
-        AssertCookieIsNotPresentWithName("name");
+        await AssertCookieIsNotPresentWithName("name");
 
         // Replace the first part of the name with a period
         Regex replaceRegex = new Regex(".*?\\.");
         string shorter = replaceRegex.Replace(this.hostname, ".", 1);
         Cookie cookie = new Cookie("name", "value", shorter, "/", DateTime.Now.AddSeconds(100000));
 
-        Driver.Manage().Cookies.AddCookie(cookie);
+        await Driver.Manage().Cookies.AddCookieAsync(cookie);
 
-        AssertCookieIsPresentWithName("name");
+        await AssertCookieIsPresentWithName("name");
     }
 
     [Test]
-    public void ShouldBeAbleToSetDomainToTheCurrentDomain()
+    public async Task ShouldBeAbleToSetDomainToTheCurrentDomain()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -338,60 +338,60 @@ public class CookieTests : DriverTestFixture
             Assert.Ignore("Skipping test: Cookies can only be set on fully-qualified domain names.");
         }
 
-        Uri url = new Uri(Driver.Url);
+        Uri url = new Uri(await Driver.GetUrlAsync());
         String host = url.Host + ":" + url.Port.ToString();
 
         Cookie cookie1 = new Cookie("fish", "cod", host, "/", null);
         IOptions options = Driver.Manage();
-        options.Cookies.AddCookie(cookie1);
+        await options.Cookies.AddCookieAsync(cookie1);
 
-        Driver.Url = Urls.JavascriptPage;
-        ReadOnlyCollection<Cookie> cookies = options.Cookies.AllCookies;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        ReadOnlyCollection<Cookie> cookies = await options.Cookies.GetAllCookiesAsync();
         Assert.That(cookies, Does.Contain(cookie1));
     }
 
     [Test]
-    public void ShouldWalkThePathToDeleteACookie()
+    public async Task ShouldWalkThePathToDeleteACookie()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
 
         Cookie cookie1 = new Cookie("fish", "cod");
-        Driver.Manage().Cookies.AddCookie(cookie1);
-        int count = Driver.Manage().Cookies.AllCookies.Count;
+        await Driver.Manage().Cookies.AddCookieAsync(cookie1);
+        int count = (await Driver.Manage().Cookies.GetAllCookiesAsync()).Count;
 
-        Driver.Url = Urls.ChildPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.ChildPage);
         Cookie cookie2 = new Cookie("rodent", "hamster", "/common/child");
-        Driver.Manage().Cookies.AddCookie(cookie2);
-        count = Driver.Manage().Cookies.AllCookies.Count;
+        await Driver.Manage().Cookies.AddCookieAsync(cookie2);
+        count = (await Driver.Manage().Cookies.GetAllCookiesAsync()).Count;
 
-        Driver.Url = Urls.GrandchildPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.GrandchildPage);
         Cookie cookie3 = new Cookie("dog", "dalmatian", "/common/child/grandchild/");
-        Driver.Manage().Cookies.AddCookie(cookie3);
-        count = Driver.Manage().Cookies.AllCookies.Count;
+        await Driver.Manage().Cookies.AddCookieAsync(cookie3);
+        count = (await Driver.Manage().Cookies.GetAllCookiesAsync()).Count;
 
-        Driver.Url = Urls.WhereIs("child/grandchild");
-        Driver.Manage().Cookies.DeleteCookieNamed("rodent");
-        count = Driver.Manage().Cookies.AllCookies.Count;
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("child/grandchild"));
+        await Driver.Manage().Cookies.DeleteCookieNamedAsync("rodent");
+        count = (await Driver.Manage().Cookies.GetAllCookiesAsync()).Count;
 
-        Assert.That(Driver.Manage().Cookies.GetCookieNamed("rodent"), Is.Null);
+        Assert.That(await Driver.Manage().Cookies.GetCookieNamedAsync("rodent"), Is.Null);
 
-        ReadOnlyCollection<Cookie> cookies = Driver.Manage().Cookies.AllCookies;
+        ReadOnlyCollection<Cookie> cookies = await Driver.Manage().Cookies.GetAllCookiesAsync();
         Assert.That(cookies, Has.Exactly(2).Items);
         Assert.That(cookies, Does.Contain(cookie1));
         Assert.That(cookies, Does.Contain(cookie3));
 
-        Driver.Manage().Cookies.DeleteAllCookies();
-        Driver.Url = Urls.GrandchildPage;
-        AssertNoCookiesArePresent();
+        await Driver.Manage().Cookies.DeleteAllCookiesAsync();
+        await Driver.Navigate().GoToUrlAsync(Urls.GrandchildPage);
+        await AssertNoCookiesArePresent();
     }
 
     [Test]
-    public void ShouldIgnoreThePortNumberOfTheHostWhenSettingTheCookie()
+    public async Task ShouldIgnoreThePortNumberOfTheHostWhenSettingTheCookie()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -405,19 +405,19 @@ public class CookieTests : DriverTestFixture
             Assert.Ignore("Skipping test: Cookies can only be set on fully-qualified domain names.");
         }
 
-        Uri uri = new Uri(Driver.Url);
+        Uri uri = new Uri(await Driver.GetUrlAsync());
         string host = string.Format("{0}:{1}", uri.Host, uri.Port);
         string cookieName = "name";
-        AssertCookieIsNotPresentWithName(cookieName);
+        await AssertCookieIsNotPresentWithName(cookieName);
         Cookie cookie = new Cookie(cookieName, "value", host, "/", null);
-        Driver.Manage().Cookies.AddCookie(cookie);
-        AssertCookieIsPresentWithName(cookieName);
+        await Driver.Manage().Cookies.AddCookieAsync(cookie);
+        await AssertCookieIsPresentWithName(cookieName);
     }
 
     [Test]
-    public void CookieEqualityAfterSetAndGet()
+    public async Task CookieEqualityAfterSetAndGet()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -425,9 +425,9 @@ public class CookieTests : DriverTestFixture
         DateTime time = DateTime.Now.AddDays(1);
         Cookie cookie1 = new Cookie("fish", "cod", null, "/common/animals", time);
         IOptions options = Driver.Manage();
-        options.Cookies.AddCookie(cookie1);
+        await options.Cookies.AddCookieAsync(cookie1);
 
-        ReadOnlyCollection<Cookie> cookies = options.Cookies.AllCookies;
+        ReadOnlyCollection<Cookie> cookies = await options.Cookies.GetAllCookiesAsync();
         Cookie retrievedCookie = null;
         foreach (Cookie tempCookie in cookies)
         {
@@ -444,9 +444,9 @@ public class CookieTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldRetainCookieExpiry()
+    public async Task ShouldRetainCookieExpiry()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -458,9 +458,9 @@ public class CookieTests : DriverTestFixture
 
         Cookie addCookie = new Cookie("fish", "cod", "/common/animals", expireDate);
         IOptions options = Driver.Manage();
-        options.Cookies.AddCookie(addCookie);
+        await options.Cookies.AddCookieAsync(addCookie);
 
-        Cookie retrieved = options.Cookies.GetCookieNamed("fish");
+        Cookie retrieved = await options.Cookies.GetCookieNamedAsync("fish");
         Assert.That(retrieved, Is.Not.Null);
         Assert.That(retrieved.Expiry, Is.EqualTo(addCookie.Expiry), "Cookies are not equal");
     }
@@ -468,39 +468,39 @@ public class CookieTests : DriverTestFixture
     [Test]
     [Ignore("Unable to open secure url")]
     [IgnoreBrowser(Browser.IE, "Browser does not handle untrusted SSL certificates.")]
-    public void CanHandleSecureCookie()
+    public async Task CanHandleSecureCookie()
     {
-        Driver.Url = Urls.WhereIsSecure("animals");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIsSecure("animals"));
 
         Cookie addedCookie = new ReturnedCookie("fish", "cod", null, "/common/animals", null, true, false, null);
-        Driver.Manage().Cookies.AddCookie(addedCookie);
+        await Driver.Manage().Cookies.AddCookieAsync(addedCookie);
 
-        Driver.Navigate().Refresh();
+        await Driver.Navigate().RefreshAsync();
 
-        Cookie retrieved = Driver.Manage().Cookies.GetCookieNamed("fish");
+        Cookie retrieved = await Driver.Manage().Cookies.GetCookieNamedAsync("fish");
         Assert.That(retrieved, Is.Not.Null);
     }
 
     [Test]
     [Ignore("Unable to open secure url")]
     [IgnoreBrowser(Browser.IE, "Browser does not handle untrusted SSL certificates.")]
-    public void ShouldRetainCookieSecure()
+    public async Task ShouldRetainCookieSecure()
     {
-        Driver.Url = Urls.WhereIsSecure("animals");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIsSecure("animals"));
 
         ReturnedCookie addedCookie = new ReturnedCookie("fish", "cod", string.Empty, "/common/animals", null, true, false, null);
 
-        Driver.Manage().Cookies.AddCookie(addedCookie);
+        await Driver.Manage().Cookies.AddCookieAsync(addedCookie);
 
-        Driver.Navigate().Refresh();
+        await Driver.Navigate().RefreshAsync();
 
-        Cookie retrieved = Driver.Manage().Cookies.GetCookieNamed("fish");
+        Cookie retrieved = await Driver.Manage().Cookies.GetCookieNamedAsync("fish");
         Assert.That(retrieved, Is.Not.Null);
         Assert.That(retrieved.Secure, "Secure attribute not set to true");
     }
 
     [Test]
-    public void CanHandleHttpOnlyCookie()
+    public async Task CanHandleHttpOnlyCookie()
     {
         StringBuilder url = new StringBuilder(Urls.WhereIs("cookie"));
         url.Append("?action=add");
@@ -509,15 +509,15 @@ public class CookieTests : DriverTestFixture
         url.Append("&path=").Append("/common/animals");
         url.Append("&httpOnly=").Append("true");
 
-        Driver.Url = url.ToString();
+        await Driver.Navigate().GoToUrlAsync(url.ToString());
 
-        Driver.Url = Urls.WhereIs("animals");
-        Cookie retrieved = Driver.Manage().Cookies.GetCookieNamed("fish");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("animals"));
+        Cookie retrieved = await Driver.Manage().Cookies.GetCookieNamedAsync("fish");
         Assert.That(retrieved, Is.Not.Null);
     }
 
     [Test]
-    public void ShouldRetainHttpOnlyFlag()
+    public async Task ShouldRetainHttpOnlyFlag()
     {
         StringBuilder url = new StringBuilder(Urls.WhereElseIs("cookie"));
         url.Append("?action=add");
@@ -526,31 +526,31 @@ public class CookieTests : DriverTestFixture
         url.Append("&path=").Append("/common/animals");
         url.Append("&httpOnly=").Append("true");
 
-        Driver.Url = url.ToString();
+        await Driver.Navigate().GoToUrlAsync(url.ToString());
 
-        Driver.Url = Urls.WhereElseIs("animals");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereElseIs("animals"));
 
-        Cookie retrieved = Driver.Manage().Cookies.GetCookieNamed("fish");
+        Cookie retrieved = await Driver.Manage().Cookies.GetCookieNamedAsync("fish");
         Assert.That(retrieved, Is.Not.Null);
         Assert.That(retrieved.IsHttpOnly, "HttpOnly attribute not set to true");
     }
 
     [Test]
-    public void SettingACookieThatExpiredInThePast()
+    public async Task SettingACookieThatExpiredInThePast()
     {
         DateTime expires = DateTime.Now.AddSeconds(-1000);
         Cookie cookie = new Cookie("expired", "yes", "/common/animals", expires);
         IOptions options = Driver.Manage();
-        options.Cookies.AddCookie(cookie);
+        await options.Cookies.AddCookieAsync(cookie);
 
-        cookie = options.Cookies.GetCookieNamed("expired");
+        cookie = await options.Cookies.GetCookieNamedAsync("expired");
         Assert.That(cookie, Is.Null, "Cookie expired before it was set, so nothing should be returned: " + cookie);
     }
 
     [Test]
-    public void CanSetCookieWithoutOptionalFieldsSet()
+    public async Task CanSetCookieWithoutOptionalFieldsSet()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -558,27 +558,27 @@ public class CookieTests : DriverTestFixture
         string key = GenerateUniqueKey();
         string value = "foo";
         Cookie cookie = new Cookie(key, value);
-        AssertCookieIsNotPresentWithName(key);
+        await AssertCookieIsNotPresentWithName(key);
 
-        Driver.Manage().Cookies.AddCookie(cookie);
+        await Driver.Manage().Cookies.AddCookieAsync(cookie);
 
-        AssertCookieHasValue(key, value);
+        await AssertCookieHasValue(key, value);
     }
 
     [Test]
-    public void DeleteNotExistedCookie()
+    public async Task DeleteNotExistedCookie()
     {
         String key = GenerateUniqueKey();
-        AssertCookieIsNotPresentWithName(key);
+        await AssertCookieIsNotPresentWithName(key);
 
-        Driver.Manage().Cookies.DeleteCookieNamed(key);
+        await Driver.Manage().Cookies.DeleteCookieNamedAsync(key);
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "IE does not want to set cookie")]
-    public void DeleteAllCookiesDifferentUrls()
+    public async Task DeleteAllCookiesDifferentUrls()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -591,23 +591,23 @@ public class CookieTests : DriverTestFixture
 
         IOptions options = Driver.Manage();
 
-        options.Cookies.AddCookie(cookie1);
-        AssertCookieIsPresentWithName(cookie1.Name);
+        await options.Cookies.AddCookieAsync(cookie1);
+        await AssertCookieIsPresentWithName(cookie1.Name);
 
-        Driver.Url = url2;
-        options.Cookies.AddCookie(cookie2);
-        AssertCookieIsNotPresentWithName(cookie1.Name);
-        AssertCookieIsPresentWithName(cookie2.Name);
+        await Driver.Navigate().GoToUrlAsync(url2);
+        await options.Cookies.AddCookieAsync(cookie2);
+        await AssertCookieIsNotPresentWithName(cookie1.Name);
+        await AssertCookieIsPresentWithName(cookie2.Name);
 
-        Driver.Url = url1;
-        AssertCookieIsPresentWithName(cookie1.Name);
-        AssertCookieIsNotPresentWithName(cookie2.Name);
+        await Driver.Navigate().GoToUrlAsync(url1);
+        await AssertCookieIsPresentWithName(cookie1.Name);
+        await AssertCookieIsNotPresentWithName(cookie2.Name);
 
-        options.Cookies.DeleteAllCookies();
-        AssertCookieIsNotPresentWithName(cookie1.Name);
+        await options.Cookies.DeleteAllCookiesAsync();
+        await AssertCookieIsNotPresentWithName(cookie1.Name);
 
-        Driver.Url = url2;
-        AssertCookieIsPresentWithName(cookie2.Name);
+        await Driver.Navigate().GoToUrlAsync(url2);
+        await AssertCookieIsPresentWithName(cookie2.Name);
     }
 
     [Test]
@@ -616,7 +616,7 @@ public class CookieTests : DriverTestFixture
     [TestCase("   ")]
     public void ShouldThrowWhenGetInvalidCookieByName(string cookieName)
     {
-        var getCookieAction = () => Driver.Manage().Cookies.GetCookieNamed(cookieName);
+        var getCookieAction = async () => await Driver.Manage().Cookies.GetCookieNamedAsync(cookieName);
 
         Assert.That(getCookieAction, Throws.ArgumentException);
     }
@@ -627,7 +627,7 @@ public class CookieTests : DriverTestFixture
     [TestCase("   ")]
     public void ShouldThrowWhenDeleteInvalidCookieByName(string cookieName)
     {
-        var deleteCookieAction = () => Driver.Manage().Cookies.DeleteCookieNamed(cookieName);
+        var deleteCookieAction = async () => await Driver.Manage().Cookies.DeleteCookieNamedAsync(cookieName);
 
         Assert.That(deleteCookieAction, Throws.ArgumentException);
     }
@@ -636,9 +636,9 @@ public class CookieTests : DriverTestFixture
     // Tests below here are not included in the Java test suite
     //------------------------------------------------------------------
     [Test]
-    public void CanSetCookiesOnADifferentPathOfTheSameHost()
+    public async Task CanSetCookiesOnADifferentPathOfTheSameHost()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -647,65 +647,65 @@ public class CookieTests : DriverTestFixture
         Cookie cookie2 = new Cookie("planet", "earth", "/common/galaxy");
 
         IOptions options = Driver.Manage();
-        ReadOnlyCollection<Cookie> count = options.Cookies.AllCookies;
+        ReadOnlyCollection<Cookie> count = await options.Cookies.GetAllCookiesAsync();
 
-        options.Cookies.AddCookie(cookie1);
-        options.Cookies.AddCookie(cookie2);
+        await options.Cookies.AddCookieAsync(cookie1);
+        await options.Cookies.AddCookieAsync(cookie2);
 
         string url = Urls.WhereIs("animals");
-        Driver.Url = url;
-        ReadOnlyCollection<Cookie> cookies = options.Cookies.AllCookies;
+        await Driver.Navigate().GoToUrlAsync(url);
+        ReadOnlyCollection<Cookie> cookies = await options.Cookies.GetAllCookiesAsync();
 
         Assert.That(cookies, Does.Contain(cookie1));
         Assert.That(cookies, Does.Not.Contain(cookie2));
 
-        Driver.Url = Urls.WhereIs("galaxy");
-        cookies = options.Cookies.AllCookies;
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("galaxy"));
+        cookies = await options.Cookies.GetAllCookiesAsync();
         Assert.That(cookies, Does.Not.Contain(cookie1));
         Assert.That(cookies, Does.Contain(cookie2));
     }
 
     [Test]
-    public void ShouldNotBeAbleToSetDomainToSomethingThatIsUnrelatedToTheCurrentDomain()
+    public async Task ShouldNotBeAbleToSetDomainToSomethingThatIsUnrelatedToTheCurrentDomain()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
 
         Cookie cookie1 = new Cookie("fish", "cod");
         IOptions options = Driver.Manage();
-        options.Cookies.AddCookie(cookie1);
+        await options.Cookies.AddCookieAsync(cookie1);
 
         string url = Urls.WhereElseIs("simpleTest.html");
-        Driver.Url = url;
+        await Driver.Navigate().GoToUrlAsync(url);
 
-        Assert.That(options.Cookies.GetCookieNamed("fish"), Is.Null);
+        Assert.That(await options.Cookies.GetCookieNamedAsync("fish"), Is.Null);
     }
 
     [Test]
-    public void GetCookieDoesNotRetrieveBeyondCurrentDomain()
+    public async Task GetCookieDoesNotRetrieveBeyondCurrentDomain()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
 
         Cookie cookie1 = new Cookie("fish", "cod");
         IOptions options = Driver.Manage();
-        options.Cookies.AddCookie(cookie1);
+        await options.Cookies.AddCookieAsync(cookie1);
 
         String url = Urls.WhereElseIs("");
-        Driver.Url = url;
+        await Driver.Navigate().GoToUrlAsync(url);
 
-        ReadOnlyCollection<Cookie> cookies = options.Cookies.AllCookies;
+        ReadOnlyCollection<Cookie> cookies = await options.Cookies.GetAllCookiesAsync();
         Assert.That(cookies, Does.Not.Contain(cookie1));
     }
 
     [Test]
-    public void ShouldAddCookieToCurrentDomainAndPath()
+    public async Task ShouldAddCookieToCurrentDomainAndPath()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -719,37 +719,37 @@ public class CookieTests : DriverTestFixture
             Assert.Ignore("Skipping test: Cookies can only be set on fully-qualified domain names.");
         }
 
-        Driver.Url = Urls.MacbethPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.MacbethPage);
         IOptions options = Driver.Manage();
         Cookie cookie = new Cookie("Homer", "Simpson", this.hostname, "/common", null);
-        options.Cookies.AddCookie(cookie);
-        ReadOnlyCollection<Cookie> cookies = options.Cookies.AllCookies;
+        await options.Cookies.AddCookieAsync(cookie);
+        ReadOnlyCollection<Cookie> cookies = await options.Cookies.GetAllCookiesAsync();
         Assert.That(cookies, Does.Contain(cookie), "Valid cookie was not returned");
     }
 
     [Test]
-    public void ShouldNotShowCookieAddedToDifferentDomain()
+    public async Task ShouldNotShowCookieAddedToDifferentDomain()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             Assert.Ignore("Not on a standard domain for cookies (localhost doesn't count).");
         }
 
-        Driver.Url = Urls.MacbethPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.MacbethPage);
         IOptions options = Driver.Manage();
         Cookie cookie = new Cookie("Bart", "Simpson", Urls.HostName + ".com", "/common", null);
         Assert.That(
-            () => options.Cookies.AddCookie(cookie),
+            async () => await options.Cookies.AddCookieAsync(cookie),
             Throws.InstanceOf<WebDriverException>().Or.InstanceOf<InvalidOperationException>());
 
-        ReadOnlyCollection<Cookie> cookies = options.Cookies.AllCookies;
+        ReadOnlyCollection<Cookie> cookies = await options.Cookies.GetAllCookiesAsync();
         Assert.That(cookies, Does.Not.Contain(cookie), "Invalid cookie was returned");
     }
 
     [Test]
-    public void ShouldNotShowCookieAddedToDifferentPath()
+    public async Task ShouldNotShowCookieAddedToDifferentPath()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
@@ -763,82 +763,82 @@ public class CookieTests : DriverTestFixture
             Assert.Ignore("Skipping test: Cookies can only be set on fully-qualified domain names.");
         }
 
-        Driver.Url = Urls.MacbethPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.MacbethPage);
         IOptions options = Driver.Manage();
         Cookie cookie = new Cookie("Lisa", "Simpson", Urls.HostName, "/commonIDoNotExist", null);
-        options.Cookies.AddCookie(cookie);
-        ReadOnlyCollection<Cookie> cookies = options.Cookies.AllCookies;
+        await options.Cookies.AddCookieAsync(cookie);
+        ReadOnlyCollection<Cookie> cookies = await options.Cookies.GetAllCookiesAsync();
         Assert.That(cookies, Does.Not.Contain(cookie), "Invalid cookie was returned");
     }
 
     [Test]
-    public void ShouldThrowExceptionWhenAddingCookieToCookieAverseDocument()
+    public async Task ShouldThrowExceptionWhenAddingCookieToCookieAverseDocument()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
 
         // URLs using a non-network scheme (like "about:" or "data:") are
         // averse to cookies, and should throw an InvalidCookieDomainException.
-        Driver.Url = "about:blank";
+        await Driver.Navigate().GoToUrlAsync("about:blank");
 
         IOptions options = Driver.Manage();
         Cookie cookie = new Cookie("question", "dunno");
         Assert.That(
-            () => options.Cookies.AddCookie(cookie),
+            async () => await options.Cookies.AddCookieAsync(cookie),
             Throws.InstanceOf<InvalidCookieDomainException>().Or.InstanceOf<InvalidOperationException>());
     }
 
     [Test]
-    public void ShouldReturnNullBecauseCookieRetainsExpiry()
+    public async Task ShouldReturnNullBecauseCookieRetainsExpiry()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
 
         Cookie addCookie = new Cookie("fish", "cod", "/common/animals", DateTime.Now.AddHours(-1));
         IOptions options = Driver.Manage();
-        options.Cookies.AddCookie(addCookie);
+        await options.Cookies.AddCookieAsync(addCookie);
 
-        Cookie retrieved = options.Cookies.GetCookieNamed("fish");
+        Cookie retrieved = await options.Cookies.GetCookieNamedAsync("fish");
         Assert.That(retrieved, Is.Null);
     }
 
     [Test]
-    public void ShouldAddCookieToCurrentDomain()
+    public async Task ShouldAddCookieToCurrentDomain()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
 
-        Driver.Url = Urls.MacbethPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.MacbethPage);
         IOptions options = Driver.Manage();
         Cookie cookie = new Cookie("Marge", "Simpson", "/");
-        options.Cookies.AddCookie(cookie);
-        ReadOnlyCollection<Cookie> cookies = options.Cookies.AllCookies;
+        await options.Cookies.AddCookieAsync(cookie);
+        ReadOnlyCollection<Cookie> cookies = await options.Cookies.GetAllCookiesAsync();
         Assert.That(cookies, Does.Contain(cookie), "Valid cookie was not returned");
     }
 
     [Test]
-    public void ShouldDeleteCookie()
+    public async Task ShouldDeleteCookie()
     {
-        if (!CheckIsOnValidHostNameForCookieTests())
+        if (!await CheckIsOnValidHostNameForCookieTests())
         {
             return;
         }
 
-        Driver.Url = Urls.MacbethPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.MacbethPage);
         IOptions options = Driver.Manage();
         Cookie cookieToDelete = new Cookie("answer", "42");
         Cookie cookieToKeep = new Cookie("canIHaz", "Cheeseburguer");
-        options.Cookies.AddCookie(cookieToDelete);
-        options.Cookies.AddCookie(cookieToKeep);
-        ReadOnlyCollection<Cookie> cookies = options.Cookies.AllCookies;
-        options.Cookies.DeleteCookie(cookieToDelete);
-        ReadOnlyCollection<Cookie> cookies2 = options.Cookies.AllCookies;
+        await options.Cookies.AddCookieAsync(cookieToDelete);
+        await options.Cookies.AddCookieAsync(cookieToKeep);
+        ReadOnlyCollection<Cookie> cookies = await options.Cookies.GetAllCookiesAsync();
+        await options.Cookies.DeleteCookieAsync(cookieToDelete);
+        ReadOnlyCollection<Cookie> cookies2 = await options.Cookies.GetAllCookiesAsync();
         Assert.That(cookies2, Does.Not.Contain(cookieToDelete), "Cookie was not deleted successfully");
         Assert.That(cookies2, Does.Contain(cookieToKeep), "Valid cookie was not returned");
     }
@@ -847,40 +847,40 @@ public class CookieTests : DriverTestFixture
     // Support functions
     //////////////////////////////////////////////
 
-    private void GotoValidDomainAndClearCookies(string page)
+    private async Task GotoValidDomainAndClearCookies(string page)
     {
         this.hostname = null;
         String hostname = Urls.HostName;
-        if (IsValidHostNameForCookieTests(hostname))
+        if (await IsValidHostNameForCookieTests(hostname))
         {
             this.isOnAlternativeHostName = false;
             this.hostname = hostname;
         }
 
         hostname = Urls.AlternateHostName;
-        if (this.hostname == null && IsValidHostNameForCookieTests(hostname))
+        if (this.hostname == null && await IsValidHostNameForCookieTests(hostname))
         {
             this.isOnAlternativeHostName = true;
             this.hostname = hostname;
         }
 
-        GoToPage(page);
+        await GoToPage(page);
 
-        Driver.Manage().Cookies.DeleteAllCookies();
-        if (Driver.Manage().Cookies.AllCookies.Count != 0)
+        await Driver.Manage().Cookies.DeleteAllCookiesAsync();
+        if ((await Driver.Manage().Cookies.GetAllCookiesAsync()).Count != 0)
         {
             // If cookies are still present, restart the driver and try again.
             // This may mask some errors, where DeleteAllCookies doesn't fully
             // delete all it should, but that's a tradeoff we need to be willing
             // to make.
-            CreateFreshDriver();
-            GoToPage(page);
+            await CreateFreshDriverAsync();
+            await GoToPage(page);
         }
     }
 
-    private bool CheckIsOnValidHostNameForCookieTests()
+    private async Task<bool> CheckIsOnValidHostNameForCookieTests()
     {
-        bool correct = this.hostname != null && IsValidHostNameForCookieTests(this.hostname);
+        bool correct = this.hostname != null && await IsValidHostNameForCookieTests(this.hostname);
         if (!correct)
         {
             Console.WriteLine("Skipping test: unable to find domain name to use");
@@ -889,24 +889,24 @@ public class CookieTests : DriverTestFixture
         return correct;
     }
 
-    private void GoToPage(String pageName)
+    private async Task GoToPage(String pageName)
     {
-        Driver.Url = this.isOnAlternativeHostName ? Urls.WhereElseIs(pageName) : Urls.WhereIs(pageName);
+        await Driver.Navigate().GoToUrlAsync(this.isOnAlternativeHostName ? Urls.WhereElseIs(pageName) : Urls.WhereIs(pageName));
     }
 
-    private void GoToOtherPage(String pageName)
+    private async Task GoToOtherPage(String pageName)
     {
-        Driver.Url = this.isOnAlternativeHostName ? Urls.WhereIs(pageName) : Urls.WhereElseIs(pageName);
+        await Driver.Navigate().GoToUrlAsync(this.isOnAlternativeHostName ? Urls.WhereIs(pageName) : Urls.WhereElseIs(pageName));
     }
 
-    private bool IsValidHostNameForCookieTests(string hostname)
+    private async Task<bool> IsValidHostNameForCookieTests(string hostname)
     {
         // TODO(JimEvan): Some coverage is better than none, so we
         // need to ignore the fact that localhost cookies are problematic.
         // Re-enable this when we have a better solution per DanielWagnerHall.
         // ChromeDriver2 has trouble with localhost. IE and Firefox don't.
         // return !IsIpv4Address(hostname) && "localhost" != hostname;
-        bool isLocalHostOkay = !("localhost" == hostname && !TestUtilities.IsInternetExplorer(Driver));
+        bool isLocalHostOkay = !("localhost" == hostname && !await TestUtilities.IsInternetExplorer(Driver));
 
         return !IsIpv4Address(hostname) && isLocalHostOkay;
     }
@@ -921,7 +921,7 @@ public class CookieTests : DriverTestFixture
         return string.Format("key_{0}", random.Next());
     }
 
-    private string GetDocumentCookieOrNull()
+    private async Task<string> GetDocumentCookieOrNull()
     {
         if (Driver is not IJavaScriptExecutor jsDriver)
         {
@@ -929,7 +929,7 @@ public class CookieTests : DriverTestFixture
         }
         try
         {
-            return (string)jsDriver.ExecuteScript("return document.cookie");
+            return (string)await jsDriver.ExecuteScriptAsync("return document.cookie");
         }
         catch (InvalidOperationException)
         {
@@ -937,50 +937,50 @@ public class CookieTests : DriverTestFixture
         }
     }
 
-    private void AssertNoCookiesArePresent()
+    private async Task AssertNoCookiesArePresent()
     {
-        Assert.That(Driver.Manage().Cookies.AllCookies, Is.Empty, "Cookies were not empty");
-        string documentCookie = GetDocumentCookieOrNull();
+        Assert.That(await Driver.Manage().Cookies.GetAllCookiesAsync(), Is.Empty, "Cookies were not empty");
+        string documentCookie = await GetDocumentCookieOrNull();
         if (documentCookie != null)
         {
             Assert.That(documentCookie, Is.Empty, "Cookies were not empty");
         }
     }
 
-    private void AssertSomeCookiesArePresent()
+    private async Task AssertSomeCookiesArePresent()
     {
-        Assert.That(Driver.Manage().Cookies.AllCookies, Is.Not.Empty, "Cookies were empty");
-        String documentCookie = GetDocumentCookieOrNull();
+        Assert.That(await Driver.Manage().Cookies.GetAllCookiesAsync(), Is.Not.Empty, "Cookies were empty");
+        String documentCookie = await GetDocumentCookieOrNull();
         if (documentCookie != null)
         {
             Assert.That(documentCookie, Is.Not.Empty, "Cookies were empty");
         }
     }
 
-    private void AssertCookieIsNotPresentWithName(string key)
+    private async Task AssertCookieIsNotPresentWithName(string key)
     {
-        Assert.That(Driver.Manage().Cookies.GetCookieNamed(key), Is.Null, "Cookie was present with name " + key);
-        string documentCookie = GetDocumentCookieOrNull();
+        Assert.That(await Driver.Manage().Cookies.GetCookieNamedAsync(key), Is.Null, "Cookie was present with name " + key);
+        string documentCookie = await GetDocumentCookieOrNull();
         if (documentCookie != null)
         {
             Assert.That(documentCookie, Does.Not.Contain(key + "="));
         }
     }
 
-    private void AssertCookieIsPresentWithName(string key)
+    private async Task AssertCookieIsPresentWithName(string key)
     {
-        Assert.That(Driver.Manage().Cookies.GetCookieNamed(key), Is.Not.Null, "Cookie was present with name " + key);
-        string documentCookie = GetDocumentCookieOrNull();
+        Assert.That(await Driver.Manage().Cookies.GetCookieNamedAsync(key), Is.Not.Null, "Cookie was present with name " + key);
+        string documentCookie = await GetDocumentCookieOrNull();
         if (documentCookie != null)
         {
             Assert.That(documentCookie, Does.Contain(key + "="));
         }
     }
 
-    private void AssertCookieHasValue(string key, string value)
+    private async Task AssertCookieHasValue(string key, string value)
     {
-        Assert.That(Driver.Manage().Cookies.GetCookieNamed(key).Value, Is.EqualTo(value), "Cookie had wrong value");
-        string documentCookie = GetDocumentCookieOrNull();
+        Assert.That((await Driver.Manage().Cookies.GetCookieNamedAsync(key)).Value, Is.EqualTo(value), "Cookie had wrong value");
+        string documentCookie = await GetDocumentCookieOrNull();
         if (documentCookie != null)
         {
             Assert.That(documentCookie, Does.Contain(key + "=" + value));

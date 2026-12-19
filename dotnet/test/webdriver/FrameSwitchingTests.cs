@@ -29,38 +29,38 @@ public class FrameSwitchingTests : DriverTestFixture
     // ----------------------------------------------------------------------------------------------
 
     [Test]
-    public void ShouldAlwaysFocusOnTheTopMostFrameAfterANavigationEvent()
+    public async Task ShouldAlwaysFocusOnTheTopMostFrameAfterANavigationEvent()
     {
-        Driver.Url = Urls.FramesetPage;
-        IWebElement element = Driver.FindElement(By.TagName("frameset"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        IWebElement element = await Driver.FindElementAsync(By.TagName("frameset"));
         Assert.That(element, Is.Not.Null);
     }
 
     [Test]
-    public void ShouldNotAutomaticallySwitchFocusToAnIFrameWhenAPageContainingThemIsLoaded()
+    public async Task ShouldNotAutomaticallySwitchFocusToAnIFrameWhenAPageContainingThemIsLoaded()
     {
-        Driver.Url = Urls.IframesPage;
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(1);
-        IWebElement element = Driver.FindElement(By.Id("iframe_page_heading"));
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(0);
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromSeconds(1));
+        IWebElement element = await Driver.FindElementAsync(By.Id("iframe_page_heading"));
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromSeconds(0));
         Assert.That(element, Is.Not.Null);
     }
 
     [Test]
-    public void ShouldOpenPageWithBrokenFrameset()
+    public async Task ShouldOpenPageWithBrokenFrameset()
     {
-        Driver.Url = Urls.WhereIs("framesetPage3.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("framesetPage3.html"));
 
-        IWebElement frame1 = Driver.FindElement(By.Id("first"));
-        Driver.SwitchTo().Frame(frame1);
+        IWebElement frame1 = await Driver.FindElementAsync(By.Id("first"));
+        await Driver.SwitchTo().FrameAsync(frame1);
 
-        Driver.SwitchTo().DefaultContent();
+        await Driver.SwitchTo().DefaultContentAsync();
 
-        IWebElement frame2 = Driver.FindElement(By.Id("second"));
+        IWebElement frame2 = await Driver.FindElementAsync(By.Id("second"));
 
         try
         {
-            Driver.SwitchTo().Frame(frame2);
+            await Driver.SwitchTo().FrameAsync(frame2);
         }
         catch (WebDriverException)
         {
@@ -75,56 +75,56 @@ public class FrameSwitchingTests : DriverTestFixture
     // ----------------------------------------------------------------------------------------------
 
     [Test]
-    public void ShouldBeAbleToSwitchToAFrameByItsIndex()
+    public async Task ShouldBeAbleToSwitchToAFrameByItsIndex()
     {
-        Driver.Url = Urls.FramesetPage;
-        Driver.SwitchTo().Frame(1);
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        await Driver.SwitchTo().FrameAsync(1);
 
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("2"));
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("2"));
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToAnIframeByItsIndex()
+    public async Task ShouldBeAbleToSwitchToAnIframeByItsIndex()
     {
-        Driver.Url = Urls.IframesPage;
-        Driver.SwitchTo().Frame(0);
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        await Driver.SwitchTo().FrameAsync(0);
 
-        Assert.That(Driver.FindElement(By.Name("id-name1")).GetAttribute("value"), Is.EqualTo("name"));
+        Assert.That(await (await Driver.FindElementAsync(By.Name("id-name1"))).GetAttributeAsync("value"), Is.EqualTo("name"));
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToAFrameByItsName()
+    public async Task ShouldBeAbleToSwitchToAFrameByItsName()
     {
-        Driver.Url = Urls.FramesetPage;
-        Driver.SwitchTo().Frame("fourth");
-        Assert.That(Driver.FindElement(By.TagName("frame")).GetAttribute("name"), Is.EqualTo("child1"));
-
-    }
-
-    [Test]
-    public void ShouldBeAbleToSwitchToAnIframeByItsName()
-    {
-        Driver.Url = Urls.IframesPage;
-        Driver.SwitchTo().Frame("iframe1-name");
-        Assert.That(Driver.FindElement(By.Name("id-name1")).GetAttribute("value"), Is.EqualTo("name"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        await Driver.SwitchTo().FrameAsync("fourth");
+        Assert.That(await (await Driver.FindElementAsync(By.TagName("frame"))).GetAttributeAsync("name"), Is.EqualTo("child1"));
 
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToAFrameByItsID()
+    public async Task ShouldBeAbleToSwitchToAnIframeByItsName()
     {
-        Driver.Url = Urls.FramesetPage;
-        Driver.SwitchTo().Frame("fifth");
-        Assert.That(Driver.FindElement(By.Name("windowOne")).Text, Is.EqualTo("Open new window"));
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        await Driver.SwitchTo().FrameAsync("iframe1-name");
+        Assert.That(await (await Driver.FindElementAsync(By.Name("id-name1"))).GetAttributeAsync("value"), Is.EqualTo("name"));
 
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToAnIframeByItsID()
+    public async Task ShouldBeAbleToSwitchToAFrameByItsID()
     {
-        Driver.Url = Urls.IframesPage;
-        Driver.SwitchTo().Frame("iframe1");
-        Assert.That(Driver.FindElement(By.Name("id-name1")).GetAttribute("value"), Is.EqualTo("name"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        await Driver.SwitchTo().FrameAsync("fifth");
+        Assert.That(await (await Driver.FindElementAsync(By.Name("windowOne"))).GetTextAsync(), Is.EqualTo("Open new window"));
+
+    }
+
+    [Test]
+    public async Task ShouldBeAbleToSwitchToAnIframeByItsID()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        await Driver.SwitchTo().FrameAsync("iframe1");
+        Assert.That(await (await Driver.FindElementAsync(By.Name("id-name1"))).GetAttributeAsync("value"), Is.EqualTo("name"));
     }
 
     [TestCase("id", "1")]
@@ -134,163 +134,163 @@ public class FrameSwitchingTests : DriverTestFixture
     [TestCase("id", "O'Brien")]
     [TestCase("name", "a\nb")]
     [TestCase("id", "a\nb")]
-    public void ShouldBeAbleToSwitchToAnInlineFrameByNameOrId(string attribute, string frameName)
+    public async Task ShouldBeAbleToSwitchToAnInlineFrameByNameOrId(string attribute, string frameName)
     {
         string inner = Urls.CreateInlinePage(new InlinePage()
             .WithBody("<p id='inside'>inside</p>"));
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
-            .WithBody(string.Format("<iframe {0}=\"{1}\" src='{2}'></iframe>", attribute, frameName, inner)));
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
+            .WithBody(string.Format("<iframe {0}=\"{1}\" src='{2}'></iframe>", attribute, frameName, inner))));
 
-        Driver.SwitchTo().Frame(frameName);
+        await Driver.SwitchTo().FrameAsync(frameName);
 
-        Assert.That(Driver.FindElement(By.Id("inside")).Text, Is.EqualTo("inside"));
+        Assert.That(await (await Driver.FindElementAsync(By.Id("inside"))).GetTextAsync(), Is.EqualTo("inside"));
     }
 
     [Test]
-    public void ShouldMatchAFrameIdIgnoringCaseInAQuirksModePage()
+    public async Task ShouldMatchAFrameIdIgnoringCaseInAQuirksModePage()
     {
         string inner = Urls.CreateInlinePage(new InlinePage()
             .WithBody("<p id='inside'>inside</p>"));
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
-            .WithBody(string.Format("<iframe id='quirky' src='{0}'></iframe>", inner)));
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
+            .WithBody(string.Format("<iframe id='quirky' src='{0}'></iframe>", inner))));
 
-        Driver.SwitchTo().Frame("QUIRKY");
+        await Driver.SwitchTo().FrameAsync("QUIRKY");
 
-        Assert.That(Driver.FindElement(By.Id("inside")).Text, Is.EqualTo("inside"));
+        Assert.That(await (await Driver.FindElementAsync(By.Id("inside"))).GetTextAsync(), Is.EqualTo("inside"));
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToFrameWithNameContainingDot()
+    public async Task ShouldBeAbleToSwitchToFrameWithNameContainingDot()
     {
-        Driver.Url = Urls.FramesetPage;
-        Driver.SwitchTo().Frame("sixth.iframe1");
-        Assert.That(Driver.FindElement(By.TagName("body")).Text, Does.Contain("Page number 3"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        await Driver.SwitchTo().FrameAsync("sixth.iframe1");
+        Assert.That(await (await Driver.FindElementAsync(By.TagName("body"))).GetTextAsync(), Does.Contain("Page number 3"));
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToAFrameUsingAPreviouslyLocatedWebElement()
+    public async Task ShouldBeAbleToSwitchToAFrameUsingAPreviouslyLocatedWebElement()
     {
-        Driver.Url = Urls.FramesetPage;
-        IWebElement frame = Driver.FindElement(By.TagName("frame"));
-        Driver.SwitchTo().Frame(frame);
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("1"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        IWebElement frame = await Driver.FindElementAsync(By.TagName("frame"));
+        await Driver.SwitchTo().FrameAsync(frame);
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("1"));
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToAnIFrameUsingAPreviouslyLocatedWebElement()
+    public async Task ShouldBeAbleToSwitchToAnIFrameUsingAPreviouslyLocatedWebElement()
     {
-        Driver.Url = Urls.IframesPage;
-        IWebElement frame = Driver.FindElement(By.TagName("iframe"));
-        Driver.SwitchTo().Frame(frame);
-        Assert.That(Driver.FindElement(By.Name("id-name1")).GetAttribute("value"), Is.EqualTo("name"));
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        IWebElement frame = await Driver.FindElementAsync(By.TagName("iframe"));
+        await Driver.SwitchTo().FrameAsync(frame);
+        Assert.That(await (await Driver.FindElementAsync(By.Name("id-name1"))).GetAttributeAsync("value"), Is.EqualTo("name"));
 
     }
 
     [Test]
-    public void ShouldEnsureElementIsAFrameBeforeSwitching()
+    public async Task ShouldEnsureElementIsAFrameBeforeSwitching()
     {
-        Driver.Url = Urls.FramesetPage;
-        IWebElement frame = Driver.FindElement(By.TagName("frameset"));
-        Assert.That(() => Driver.SwitchTo().Frame(frame), Throws.InstanceOf<NoSuchFrameException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        IWebElement frame = await Driver.FindElementAsync(By.TagName("frameset"));
+        Assert.That(async () => await Driver.SwitchTo().FrameAsync(frame), Throws.InstanceOf<NoSuchFrameException>());
     }
 
     [Test]
-    public void FrameSearchesShouldBeRelativeToTheCurrentlySelectedFrame()
+    public async Task FrameSearchesShouldBeRelativeToTheCurrentlySelectedFrame()
     {
-        Driver.Url = Urls.FramesetPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
 
-        IWebElement frameElement = WaitFor(() => Driver.FindElement(By.Name("second")), "did not find frame");
-        Driver.SwitchTo().Frame(frameElement);
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("2"));
+        IWebElement frameElement = await WaitForAsync(async () => await Driver.FindElementAsync(By.Name("second")), "did not find frame");
+        await Driver.SwitchTo().FrameAsync(frameElement);
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("2"));
 
         Assert.That(
-            () => Driver.SwitchTo().Frame("third"),
+            async () => await Driver.SwitchTo().FrameAsync("third"),
             Throws.TypeOf<NoSuchFrameException>());
 
-        Driver.SwitchTo().DefaultContent();
-        Driver.SwitchTo().Frame("third");
+        await Driver.SwitchTo().DefaultContentAsync();
+        await Driver.SwitchTo().FrameAsync("third");
 
         Assert.That(
-            () => Driver.SwitchTo().Frame("second"),
+            async () => await Driver.SwitchTo().FrameAsync("second"),
             Throws.TypeOf<NoSuchFrameException>());
 
-        Driver.SwitchTo().DefaultContent();
-        Driver.SwitchTo().Frame("second");
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("2"));
+        await Driver.SwitchTo().DefaultContentAsync();
+        await Driver.SwitchTo().FrameAsync("second");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("2"));
     }
 
     [Test]
-    public void ShouldSelectChildFramesByChainedCalls()
+    public async Task ShouldSelectChildFramesByChainedCalls()
     {
-        Driver.Url = Urls.FramesetPage;
-        Driver.SwitchTo().Frame("fourth").SwitchTo().Frame("child2");
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("11"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        await (await Driver.SwitchTo().FrameAsync("fourth")).SwitchTo().FrameAsync("child2");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("11"));
     }
 
     [Test]
-    public void ShouldThrowFrameNotFoundExceptionLookingUpSubFramesWithSuperFrameNames()
+    public async Task ShouldThrowFrameNotFoundExceptionLookingUpSubFramesWithSuperFrameNames()
     {
-        Driver.Url = Urls.FramesetPage;
-        Driver.SwitchTo().Frame("fourth");
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        await Driver.SwitchTo().FrameAsync("fourth");
         Assert.That(
-            () => Driver.SwitchTo().Frame("second"),
+            async () => await Driver.SwitchTo().FrameAsync("second"),
             Throws.TypeOf<NoSuchFrameException>());
 
     }
 
     [Test]
-    public void ShouldThrowAnExceptionWhenAFrameCannotBeFound()
+    public async Task ShouldThrowAnExceptionWhenAFrameCannotBeFound()
     {
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
         Assert.That(
-            () => Driver.SwitchTo().Frame("Nothing here"),
-            Throws.TypeOf<NoSuchFrameException>());
-    }
-
-    [Test]
-    public void ShouldThrowAnExceptionWhenAFrameCannotBeFoundByIndex()
-    {
-        Driver.Url = Urls.XhtmlTestPage;
-
-        Assert.That(
-            () => Driver.SwitchTo().Frame(27),
+            async () => await Driver.SwitchTo().FrameAsync("Nothing here"),
             Throws.TypeOf<NoSuchFrameException>());
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToParentFrame()
+    public async Task ShouldThrowAnExceptionWhenAFrameCannotBeFoundByIndex()
     {
-        Driver.Url = Urls.FramesetPage;
-        Driver.SwitchTo().Frame("fourth").SwitchTo().ParentFrame().SwitchTo().Frame("first");
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("1"));
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+
+        Assert.That(
+            async () => await Driver.SwitchTo().FrameAsync(27),
+            Throws.TypeOf<NoSuchFrameException>());
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToParentFrameFromASecondLevelFrame()
+    public async Task ShouldBeAbleToSwitchToParentFrame()
     {
-        Driver.Url = Urls.FramesetPage;
-
-        Driver.SwitchTo().Frame("fourth").SwitchTo().Frame("child1").SwitchTo().ParentFrame().SwitchTo().Frame("child2");
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("11"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        await (await (await Driver.SwitchTo().FrameAsync("fourth")).SwitchTo().ParentFrameAsync()).SwitchTo().FrameAsync("first");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("1"));
     }
 
     [Test]
-    public void SwitchingToParentFrameFromDefaultContextIsNoOp()
+    public async Task ShouldBeAbleToSwitchToParentFrameFromASecondLevelFrame()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        Driver.SwitchTo().ParentFrame();
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+
+        await (await (await (await Driver.SwitchTo().FrameAsync("fourth")).SwitchTo().FrameAsync("child1")).SwitchTo().ParentFrameAsync()).SwitchTo().FrameAsync("child2");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("11"));
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToParentFromAnIframe()
+    public async Task SwitchingToParentFrameFromDefaultContextIsNoOp()
     {
-        Driver.Url = Urls.IframesPage;
-        Driver.SwitchTo().Frame(0);
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await Driver.SwitchTo().ParentFrameAsync();
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
+    }
 
-        Driver.SwitchTo().ParentFrame();
-        Driver.FindElement(By.Id("iframe_page_heading"));
+    [Test]
+    public async Task ShouldBeAbleToSwitchToParentFromAnIframe()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        await Driver.SwitchTo().FrameAsync(0);
+
+        await Driver.SwitchTo().ParentFrameAsync();
+        await Driver.FindElementAsync(By.Id("iframe_page_heading"));
     }
 
     // ----------------------------------------------------------------------------------------------
@@ -299,246 +299,246 @@ public class FrameSwitchingTests : DriverTestFixture
     //
     // ----------------------------------------------------------------------------------------------
     [Test]
-    public void ShouldContinueToReferToTheSameFrameOnceItHasBeenSelected()
+    public async Task ShouldContinueToReferToTheSameFrameOnceItHasBeenSelected()
     {
-        Driver.Url = Urls.FramesetPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
 
-        Driver.SwitchTo().Frame(2);
-        IWebElement checkbox = Driver.FindElement(By.XPath("//input[@name='checky']"));
-        checkbox.Click();
-        checkbox.Submit();
-        WaitFor(() => Driver.FindElement(By.XPath("//p")).Text == "Success!", "result element not found");
+        await Driver.SwitchTo().FrameAsync(2);
+        IWebElement checkbox = await Driver.FindElementAsync(By.XPath("//input[@name='checky']"));
+        await checkbox.ClickAsync();
+        await checkbox.SubmitAsync();
+        await WaitForAsync(async () => await (await Driver.FindElementAsync(By.XPath("//p"))).GetTextAsync() == "Success!", "result element not found");
     }
 
     [Test]
-    public void ShouldFocusOnTheReplacementWhenAFrameFollowsALinkToA_TopTargettedPage()
+    public async Task ShouldFocusOnTheReplacementWhenAFrameFollowsALinkToA_TopTargettedPage()
     {
-        Driver.Url = Urls.FramesetPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
 
-        Driver.SwitchTo().Frame(0);
-        Driver.FindElement(By.LinkText("top")).Click();
+        await Driver.SwitchTo().FrameAsync(0);
+        await (await Driver.FindElementAsync(By.LinkText("top"))).ClickAsync();
 
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
     }
 
     [Test]
-    public void ShouldAllowAUserToSwitchFromAnIframeBackToTheMainContentOfThePage()
+    public async Task ShouldAllowAUserToSwitchFromAnIframeBackToTheMainContentOfThePage()
     {
-        Driver.Url = Urls.IframesPage;
-        Driver.SwitchTo().Frame(0);
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        await Driver.SwitchTo().FrameAsync(0);
 
-        Driver.SwitchTo().DefaultContent();
-        Driver.FindElement(By.Id("iframe_page_heading"));
+        await Driver.SwitchTo().DefaultContentAsync();
+        await Driver.FindElementAsync(By.Id("iframe_page_heading"));
     }
 
     [Test]
-    public void ShouldAllowTheUserToSwitchToAnIFrameAndRemainFocusedOnIt()
+    public async Task ShouldAllowTheUserToSwitchToAnIFrameAndRemainFocusedOnIt()
     {
-        Driver.Url = Urls.IframesPage;
-        Driver.SwitchTo().Frame(0);
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        await Driver.SwitchTo().FrameAsync(0);
 
-        Driver.FindElement(By.Id("submitButton")).Click();
+        await (await Driver.FindElementAsync(By.Id("submitButton"))).ClickAsync();
 
-        string hello = GetTextOfGreetingElement();
+        string hello = await GetTextOfGreetingElement();
         Assert.That(hello, Is.EqualTo("Success!"));
     }
 
     [Test]
-    public void ShouldBeAbleToClickInAFrame()
+    public async Task ShouldBeAbleToClickInAFrame()
     {
-        Driver.Url = Urls.FramesetPage;
-        Driver.SwitchTo().Frame("third");
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        await Driver.SwitchTo().FrameAsync("third");
 
         // This should replace frame "third" ...
-        Driver.FindElement(By.Id("submitButton")).Click();
+        await (await Driver.FindElementAsync(By.Id("submitButton"))).ClickAsync();
 
         // driver should still be focused on frame "third" ...
-        Assert.That(GetTextOfGreetingElement(), Is.EqualTo("Success!"));
+        Assert.That(await GetTextOfGreetingElement(), Is.EqualTo("Success!"));
 
         // Make sure it was really frame "third" which was replaced ...
-        Driver.SwitchTo().DefaultContent().SwitchTo().Frame("third");
-        Assert.That(GetTextOfGreetingElement(), Is.EqualTo("Success!"));
+        await (await Driver.SwitchTo().DefaultContentAsync()).SwitchTo().FrameAsync("third");
+        Assert.That(await GetTextOfGreetingElement(), Is.EqualTo("Success!"));
     }
 
     [Test]
-    public void ShouldBeAbleToClickInAFrameThatRewritesTopWindowLocation()
+    public async Task ShouldBeAbleToClickInAFrameThatRewritesTopWindowLocation()
     {
-        Driver.Url = Urls.WhereIs("click_tests/issue5237.html");
-        Driver.SwitchTo().Frame("search");
-        Driver.FindElement(By.Id("submit")).Click();
-        Driver.SwitchTo().DefaultContent();
-        WaitFor(() => { return Driver.Title == "Target page for issue 5237"; }, "Browser title was not 'Target page for issue 5237'");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("click_tests/issue5237.html"));
+        await Driver.SwitchTo().FrameAsync("search");
+        await (await Driver.FindElementAsync(By.Id("submit"))).ClickAsync();
+        await Driver.SwitchTo().DefaultContentAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "Target page for issue 5237"; }, "Browser title was not 'Target page for issue 5237'");
     }
 
     [Test]
-    public void ShouldBeAbleToClickInASubFrame()
+    public async Task ShouldBeAbleToClickInASubFrame()
     {
-        Driver.Url = Urls.FramesetPage;
-        Driver.SwitchTo().Frame("sixth").SwitchTo().Frame("iframe1");
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        await (await Driver.SwitchTo().FrameAsync("sixth")).SwitchTo().FrameAsync("iframe1");
 
         // This should replaxe frame "iframe1" inside frame "sixth" ...
-        Driver.FindElement(By.Id("submitButton")).Click();
+        await (await Driver.FindElementAsync(By.Id("submitButton"))).ClickAsync();
 
         // driver should still be focused on frame "iframe1" inside frame "sixth" ...
-        Assert.That(GetTextOfGreetingElement(), Is.EqualTo("Success!"));
+        Assert.That(await GetTextOfGreetingElement(), Is.EqualTo("Success!"));
 
         // Make sure it was really frame "iframe1" inside frame "sixth" which was replaced ...
-        Driver.SwitchTo().DefaultContent().SwitchTo().Frame("sixth").SwitchTo().Frame("iframe1");
-        Assert.That(Driver.FindElement(By.Id("greeting")).Text, Is.EqualTo("Success!"));
+        await (await (await Driver.SwitchTo().DefaultContentAsync()).SwitchTo().FrameAsync("sixth")).SwitchTo().FrameAsync("iframe1");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("greeting"))).GetTextAsync(), Is.EqualTo("Success!"));
     }
 
     [Test]
-    public void ShouldBeAbleToFindElementsInIframesByXPath()
+    public async Task ShouldBeAbleToFindElementsInIframesByXPath()
     {
-        Driver.Url = Urls.IframesPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
 
-        Driver.SwitchTo().Frame("iframe1");
+        await Driver.SwitchTo().FrameAsync("iframe1");
 
-        IWebElement element = Driver.FindElement(By.XPath("//*[@id = 'changeme']"));
+        IWebElement element = await Driver.FindElementAsync(By.XPath("//*[@id = 'changeme']"));
 
         Assert.That(element, Is.Not.Null);
     }
 
     [Test]
-    public void GetCurrentUrlShouldReturnTopLevelBrowsingContextUrl()
+    public async Task GetCurrentUrlShouldReturnTopLevelBrowsingContextUrl()
     {
-        Driver.Url = Urls.FramesetPage;
-        Assert.That(Driver.Url, Is.EqualTo(Urls.FramesetPage));
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        Assert.That(await Driver.GetUrlAsync(), Is.EqualTo(Urls.FramesetPage));
 
-        Driver.SwitchTo().Frame("second");
-        Assert.That(Driver.Url, Is.EqualTo(Urls.FramesetPage));
+        await Driver.SwitchTo().FrameAsync("second");
+        Assert.That(await Driver.GetUrlAsync(), Is.EqualTo(Urls.FramesetPage));
     }
 
     [Test]
-    public void GetCurrentUrlShouldReturnTopLevelBrowsingContextUrlForIframes()
+    public async Task GetCurrentUrlShouldReturnTopLevelBrowsingContextUrlForIframes()
     {
-        Driver.Url = Urls.IframesPage;
-        Assert.That(Driver.Url, Is.EqualTo(Urls.IframesPage));
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        Assert.That(await Driver.GetUrlAsync(), Is.EqualTo(Urls.IframesPage));
 
-        Driver.SwitchTo().Frame("iframe1");
-        Assert.That(Driver.Url, Is.EqualTo(Urls.IframesPage));
+        await Driver.SwitchTo().FrameAsync("iframe1");
+        Assert.That(await Driver.GetUrlAsync(), Is.EqualTo(Urls.IframesPage));
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToTheTopIfTheFrameIsDeletedFromUnderUs()
+    public async Task ShouldBeAbleToSwitchToTheTopIfTheFrameIsDeletedFromUnderUs()
     {
-        Driver.Url = Urls.DeletingFrame;
-        Driver.SwitchTo().Frame("iframe1");
+        await Driver.Navigate().GoToUrlAsync(Urls.DeletingFrame);
+        await Driver.SwitchTo().FrameAsync("iframe1");
 
-        IWebElement killIframe = Driver.FindElement(By.Id("killIframe"));
-        killIframe.Click();
-        Driver.SwitchTo().DefaultContent();
+        IWebElement killIframe = await Driver.FindElementAsync(By.Id("killIframe"));
+        await killIframe.ClickAsync();
+        await Driver.SwitchTo().DefaultContentAsync();
 
-        AssertFrameNotPresent("iframe1");
+        await AssertFrameNotPresent("iframe1");
 
-        IWebElement addIFrame = Driver.FindElement(By.Id("addBackFrame"));
-        addIFrame.Click();
+        IWebElement addIFrame = await Driver.FindElementAsync(By.Id("addBackFrame"));
+        await addIFrame.ClickAsync();
 
-        WaitFor(() => Driver.FindElement(By.Id("iframe1")), "Did not find frame element");
+        await WaitForAsync(async () => await Driver.FindElementAsync(By.Id("iframe1")), "Did not find frame element");
 
-        Driver.SwitchTo().Frame("iframe1");
-        WaitFor(() => Driver.FindElement(By.Id("success")), "Did not find element in frame");
+        await Driver.SwitchTo().FrameAsync("iframe1");
+        await WaitForAsync(async () => await Driver.FindElementAsync(By.Id("success")), "Did not find element in frame");
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToTheTopIfTheFrameIsDeletedFromUnderUsWithFrameIndex()
+    public async Task ShouldBeAbleToSwitchToTheTopIfTheFrameIsDeletedFromUnderUsWithFrameIndex()
     {
-        Driver.Url = Urls.DeletingFrame;
+        await Driver.Navigate().GoToUrlAsync(Urls.DeletingFrame);
         int iframe = 0;
-        WaitFor(() => FrameExistsAndSwitchedTo(iframe), "Did not switch to frame");
+        await WaitForAsync(async () => await FrameExistsAndSwitchedTo(iframe), "Did not switch to frame");
 
         // we should be in the frame now
-        IWebElement killIframe = Driver.FindElement(By.Id("killIframe"));
-        killIframe.Click();
-        Driver.SwitchTo().DefaultContent();
+        IWebElement killIframe = await Driver.FindElementAsync(By.Id("killIframe"));
+        await killIframe.ClickAsync();
+        await Driver.SwitchTo().DefaultContentAsync();
 
-        IWebElement addIFrame = Driver.FindElement(By.Id("addBackFrame"));
-        addIFrame.Click();
-        WaitFor(() => FrameExistsAndSwitchedTo(iframe), "Did not switch to frame");
+        IWebElement addIFrame = await Driver.FindElementAsync(By.Id("addBackFrame"));
+        await addIFrame.ClickAsync();
+        await WaitForAsync(async () => await FrameExistsAndSwitchedTo(iframe), "Did not switch to frame");
 
-        WaitFor(() => Driver.FindElement(By.Id("success")), "Did not find element in frame");
+        await WaitForAsync(async () => await Driver.FindElementAsync(By.Id("success")), "Did not find element in frame");
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToTheTopIfTheFrameIsDeletedFromUnderUsWithWebelement()
+    public async Task ShouldBeAbleToSwitchToTheTopIfTheFrameIsDeletedFromUnderUsWithWebelement()
     {
-        Driver.Url = Urls.DeletingFrame;
-        IWebElement iframe = Driver.FindElement(By.Id("iframe1"));
-        WaitFor(() => FrameExistsAndSwitchedTo(iframe), "Did not switch to frame");
+        await Driver.Navigate().GoToUrlAsync(Urls.DeletingFrame);
+        IWebElement iframe = await Driver.FindElementAsync(By.Id("iframe1"));
+        await WaitForAsync(async () => await FrameExistsAndSwitchedTo(iframe), "Did not switch to frame");
 
         // we should be in the frame now
-        IWebElement killIframe = Driver.FindElement(By.Id("killIframe"));
-        killIframe.Click();
-        Driver.SwitchTo().DefaultContent();
+        IWebElement killIframe = await Driver.FindElementAsync(By.Id("killIframe"));
+        await killIframe.ClickAsync();
+        await Driver.SwitchTo().DefaultContentAsync();
 
-        IWebElement addIFrame = Driver.FindElement(By.Id("addBackFrame"));
-        addIFrame.Click();
+        IWebElement addIFrame = await Driver.FindElementAsync(By.Id("addBackFrame"));
+        await addIFrame.ClickAsync();
 
-        iframe = Driver.FindElement(By.Id("iframe1"));
-        WaitFor(() => FrameExistsAndSwitchedTo(iframe), "Did not switch to frame");
-        WaitFor(() => Driver.FindElement(By.Id("success")), "Did not find element in frame");
+        iframe = await Driver.FindElementAsync(By.Id("iframe1"));
+        await WaitForAsync(async () => await FrameExistsAndSwitchedTo(iframe), "Did not switch to frame");
+        await WaitForAsync(async () => await Driver.FindElementAsync(By.Id("success")), "Did not find element in frame");
     }
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Chrome driver throws NoSuchElementException")]
     [IgnoreBrowser(Browser.Edge, "Edge driver throws NoSuchElementException")]
     [IgnoreBrowser(Browser.IE, "IE driver throws NoSuchElementException")]
-    public void ShouldNotBeAbleToDoAnythingTheFrameIsDeletedFromUnderUs()
+    public async Task ShouldNotBeAbleToDoAnythingTheFrameIsDeletedFromUnderUs()
     {
-        Driver.Url = Urls.DeletingFrame;
-        Driver.SwitchTo().Frame("iframe1");
+        await Driver.Navigate().GoToUrlAsync(Urls.DeletingFrame);
+        await Driver.SwitchTo().FrameAsync("iframe1");
 
-        IWebElement killIframe = Driver.FindElement(By.Id("killIframe"));
-        killIframe.Click();
+        IWebElement killIframe = await Driver.FindElementAsync(By.Id("killIframe"));
+        await killIframe.ClickAsync();
 
         Assert.That(
-            () => Driver.FindElement(By.Id("killIframe")),
+            async () => await Driver.FindElementAsync(By.Id("killIframe")),
             Throws.TypeOf<NoSuchWindowException>());
     }
 
     [Test]
-    public void ShouldReturnWindowTitleInAFrameset()
+    public async Task ShouldReturnWindowTitleInAFrameset()
     {
-        Driver.Url = Urls.FramesetPage;
-        Driver.SwitchTo().Frame("third");
-        Assert.That(Driver.Title, Is.EqualTo("Unique title"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        await Driver.SwitchTo().FrameAsync("third");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Unique title"));
     }
 
     [Test]
-    public void JavaScriptShouldExecuteInTheContextOfTheCurrentFrame()
+    public async Task JavaScriptShouldExecuteInTheContextOfTheCurrentFrame()
     {
         IJavaScriptExecutor executor = Driver as IJavaScriptExecutor;
 
-        Driver.Url = Urls.FramesetPage;
-        Assert.That((bool)executor.ExecuteScript("return window == window.top"), Is.True);
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        Assert.That((bool)await executor.ExecuteScriptAsync("return window == window.top"), Is.True);
 
-        Driver.SwitchTo().Frame("third");
-        Assert.That((bool)executor.ExecuteScript("return window != window.top"), Is.True);
+        await Driver.SwitchTo().FrameAsync("third");
+        Assert.That((bool)await executor.ExecuteScriptAsync("return window != window.top"), Is.True);
     }
 
     [Test]
-    public void ShouldNotSwitchMagicallyToTheTopWindow()
+    public async Task ShouldNotSwitchMagicallyToTheTopWindow()
     {
         string baseUrl = Urls.WhereIs("frame_switching_tests/");
-        Driver.Url = baseUrl + "bug4876.html";
-        Driver.SwitchTo().Frame(0);
-        WaitFor(() => Driver.FindElement(By.Id("inputText")), "Could not find element");
+        await Driver.Navigate().GoToUrlAsync(baseUrl + "bug4876.html");
+        await Driver.SwitchTo().FrameAsync(0);
+        await WaitForAsync(async () => await Driver.FindElementAsync(By.Id("inputText")), "Could not find element");
 
         for (int i = 0; i < 20; i++)
         {
             try
             {
-                IWebElement input = WaitFor(() => Driver.FindElement(By.Id("inputText")), "Did not find element");
-                IWebElement submit = WaitFor(() => Driver.FindElement(By.Id("submitButton")), "Did not find input element");
-                input.Clear();
-                input.SendKeys("rand" + new Random().Next());
-                submit.Click();
+                IWebElement input = await WaitForAsync(async () => await Driver.FindElementAsync(By.Id("inputText")), "Did not find element");
+                IWebElement submit = await WaitForAsync(async () => await Driver.FindElementAsync(By.Id("submitButton")), "Did not find input element");
+                await input.ClearAsync();
+                await input.SendKeysAsync("rand" + new Random().Next());
+                await submit.ClickAsync();
             }
             finally
             {
                 Thread.Sleep(100);
-                string url = (string)((IJavaScriptExecutor)Driver).ExecuteScript("return window.location.href");
+                string url = (string)await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return window.location.href");
                 // IE6 and Chrome add "?"-symbol to the end of the URL
                 if (url.EndsWith("?"))
                 {
@@ -551,14 +551,14 @@ public class FrameSwitchingTests : DriverTestFixture
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    public void GetShouldSwitchToDefaultContext()
+    public async Task GetShouldSwitchToDefaultContext()
     {
-        Driver.Url = Urls.IframesPage;
-        Driver.SwitchTo().Frame(Driver.FindElement(By.Id("iframe1")));
-        Driver.FindElement(By.Id("cheese")); // Found on formPage.html but not on iframes.html.
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        await Driver.SwitchTo().FrameAsync(await Driver.FindElementAsync(By.Id("iframe1")));
+        await Driver.FindElementAsync(By.Id("cheese")); // Found on formPage.html but not on iframes.html.
 
-        Driver.Url = Urls.IframesPage; // This must effectively switchTo().defaultContent(), too.
-        Driver.FindElement(By.Id("iframe1"));
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage); // This must effectively switchTo().defaultContent(), too.
+        await Driver.FindElementAsync(By.Id("iframe1"));
     }
 
     // ----------------------------------------------------------------------------------------------
@@ -568,42 +568,42 @@ public class FrameSwitchingTests : DriverTestFixture
     // ----------------------------------------------------------------------------------------------
 
     [Test]
-    public void ShouldBeAbleToFlipToAFrameIdentifiedByItsId()
+    public async Task ShouldBeAbleToFlipToAFrameIdentifiedByItsId()
     {
-        Driver.Url = Urls.FramesetPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
 
-        Driver.SwitchTo().Frame("fifth");
-        Driver.FindElement(By.Id("username"));
+        await Driver.SwitchTo().FrameAsync("fifth");
+        await Driver.FindElementAsync(By.Id("username"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox)]
-    public void ShouldBeAbleToSelectAFrameByName()
+    public async Task ShouldBeAbleToSelectAFrameByName()
     {
-        Driver.Url = Urls.FramesetPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
 
-        Driver.SwitchTo().Frame("second");
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("2"));
+        await Driver.SwitchTo().FrameAsync("second");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("2"));
 
-        Driver.SwitchTo().DefaultContent().SwitchTo().Frame("third");
-        Driver.FindElement(By.Id("changeme")).Click();
+        await (await Driver.SwitchTo().DefaultContentAsync()).SwitchTo().FrameAsync("third");
+        await (await Driver.FindElementAsync(By.Id("changeme"))).ClickAsync();
 
-        Driver.SwitchTo().DefaultContent().SwitchTo().Frame("second");
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("2"));
+        await (await Driver.SwitchTo().DefaultContentAsync()).SwitchTo().FrameAsync("second");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("2"));
     }
 
     [Test]
-    public void ShouldBeAbleToFindElementsInIframesByName()
+    public async Task ShouldBeAbleToFindElementsInIframesByName()
     {
-        Driver.Url = Urls.IframesPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
 
-        Driver.SwitchTo().Frame("iframe1");
-        IWebElement element = Driver.FindElement(By.Name("id-name1"));
+        await Driver.SwitchTo().FrameAsync("iframe1");
+        IWebElement element = await Driver.FindElementAsync(By.Name("id-name1"));
 
         Assert.That(element, Is.Not.Null);
     }
 
-    private string GetTextOfGreetingElement()
+    private async Task<string> GetTextOfGreetingElement()
     {
         string text = string.Empty;
         DateTime end = DateTime.Now.Add(TimeSpan.FromMilliseconds(3000));
@@ -611,8 +611,8 @@ public class FrameSwitchingTests : DriverTestFixture
         {
             try
             {
-                IWebElement element = Driver.FindElement(By.Id("greeting"));
-                text = element.Text;
+                IWebElement element = await Driver.FindElementAsync(By.Id("greeting"));
+                text = await element.GetTextAsync();
                 break;
             }
             catch (NoSuchElementException)
@@ -623,18 +623,18 @@ public class FrameSwitchingTests : DriverTestFixture
         return text;
     }
 
-    private void AssertFrameNotPresent(string locator)
+    private async Task AssertFrameNotPresent(string locator)
     {
-        Driver.SwitchTo().DefaultContent();
-        WaitFor(() => !FrameExistsAndSwitchedTo(locator), "Frame still present after timeout");
-        Driver.SwitchTo().DefaultContent();
+        await Driver.SwitchTo().DefaultContentAsync();
+        await WaitForAsync(async () => !await FrameExistsAndSwitchedTo(locator), "Frame still present after timeout");
+        await Driver.SwitchTo().DefaultContentAsync();
     }
 
-    private bool FrameExistsAndSwitchedTo(string locator)
+    private async Task<bool> FrameExistsAndSwitchedTo(string locator)
     {
         try
         {
-            Driver.SwitchTo().Frame(locator);
+            await Driver.SwitchTo().FrameAsync(locator);
             return true;
         }
         catch (NoSuchFrameException)
@@ -643,11 +643,11 @@ public class FrameSwitchingTests : DriverTestFixture
         }
     }
 
-    private bool FrameExistsAndSwitchedTo(int index)
+    private async Task<bool> FrameExistsAndSwitchedTo(int index)
     {
         try
         {
-            Driver.SwitchTo().Frame(index);
+            await Driver.SwitchTo().FrameAsync(index);
             return true;
         }
         catch (NoSuchFrameException)
@@ -656,11 +656,11 @@ public class FrameSwitchingTests : DriverTestFixture
         }
     }
 
-    private bool FrameExistsAndSwitchedTo(IWebElement frameElement)
+    private async Task<bool> FrameExistsAndSwitchedTo(IWebElement frameElement)
     {
         try
         {
-            Driver.SwitchTo().Frame(frameElement);
+            await Driver.SwitchTo().FrameAsync(frameElement);
             return true;
         }
         catch (NoSuchFrameException)

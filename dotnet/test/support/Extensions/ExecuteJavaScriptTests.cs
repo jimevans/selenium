@@ -54,10 +54,10 @@ public class ExecuteJavaScriptTests
     {
         var expected = new ReadOnlyCollection<object>(new List<object>());
 
-        driver.Setup(_ => _.ExecuteScript(It.IsAny<string>(), It.IsAny<object[]>())).Returns(expected);
+        driver.Setup(_ => _.ExecuteScriptAsync(It.IsAny<string>(), It.IsAny<object[]>(), It.IsAny<CancellationToken>())).ReturnsAsync(expected);
 
         Assert.That(
-            () => driver.Object.ExecuteJavaScript<IEnumerable>(JavaScript, JavaScriptParameters),
+            async () => await driver.Object.ExecuteJavaScriptAsync<IEnumerable>(JavaScript, JavaScriptParameters),
             Throws.Nothing);
     }
 
@@ -66,10 +66,10 @@ public class ExecuteJavaScriptTests
     {
         var expected = new ReadOnlyCollection<object>(new List<object>());
 
-        driver.Setup(_ => _.ExecuteScript(It.IsAny<string>(), It.IsAny<object[]>())).Returns(expected);
+        driver.Setup(_ => _.ExecuteScriptAsync(It.IsAny<string>(), It.IsAny<object[]>(), It.IsAny<CancellationToken>())).ReturnsAsync(expected);
 
         Assert.That(
-            () => driver.Object.ExecuteJavaScript<IEnumerable<object>>(JavaScript, JavaScriptParameters),
+            async () => await driver.Object.ExecuteJavaScriptAsync<IEnumerable<object>>(JavaScript, JavaScriptParameters),
             Throws.Nothing);
     }
 
@@ -78,10 +78,10 @@ public class ExecuteJavaScriptTests
     {
         var expected = new ReadOnlyCollection<object>(new List<object>());
 
-        driver.Setup(_ => _.ExecuteScript(It.IsAny<string>(), It.IsAny<object[]>())).Returns(expected);
+        driver.Setup(_ => _.ExecuteScriptAsync(It.IsAny<string>(), It.IsAny<object[]>(), It.IsAny<CancellationToken>())).ReturnsAsync(expected);
 
         Assert.That(
-            () => driver.Object.ExecuteJavaScript<IEnumerable<int>>(JavaScript, JavaScriptParameters),
+            async () => await driver.Object.ExecuteJavaScriptAsync<IEnumerable<int>>(JavaScript, JavaScriptParameters),
             Throws.TypeOf<WebDriverException>());
     }
 
@@ -90,10 +90,10 @@ public class ExecuteJavaScriptTests
     {
         var expected = new ReadOnlyCollection<object>(new List<object>());
 
-        driver.Setup(_ => _.ExecuteScript(It.IsAny<string>(), It.IsAny<object[]>())).Returns(expected);
+        driver.Setup(_ => _.ExecuteScriptAsync(It.IsAny<string>(), It.IsAny<object[]>(), It.IsAny<CancellationToken>())).ReturnsAsync(expected);
 
         Assert.That(
-            () => driver.Object.ExecuteJavaScript<ReadOnlyCollection<object>>(JavaScript, JavaScriptParameters),
+            async () => await driver.Object.ExecuteJavaScriptAsync<ReadOnlyCollection<object>>(JavaScript, JavaScriptParameters),
             Throws.Nothing);
     }
 
@@ -102,50 +102,50 @@ public class ExecuteJavaScriptTests
     {
         var expected = new ReadOnlyCollection<object>(new List<object>());
 
-        driver.Setup(_ => _.ExecuteScript(It.IsAny<string>(), It.IsAny<object[]>())).Returns(expected);
+        driver.Setup(_ => _.ExecuteScriptAsync(It.IsAny<string>(), It.IsAny<object[]>(), It.IsAny<CancellationToken>())).ReturnsAsync(expected);
 
         Assert.That(
-            () => driver.Object.ExecuteJavaScript<SubClassOfReadOnlyCollectionOfObject>(JavaScript, JavaScriptParameters),
+            async () => await driver.Object.ExecuteJavaScriptAsync<SubClassOfReadOnlyCollectionOfObject>(JavaScript, JavaScriptParameters),
             Throws.TypeOf<WebDriverException>());
     }
 
     [Test]
     public void ShouldNotThrowWhenNullIsReturned()
     {
-        driver.Setup(_ => _.ExecuteScript(It.IsAny<string>(), It.IsAny<object[]>())).Returns(null);
+        driver.Setup(_ => _.ExecuteScriptAsync(It.IsAny<string>(), It.IsAny<object[]>(), It.IsAny<CancellationToken>())).ReturnsAsync(null);
 
         Assert.That(
-            () => driver.Object.ExecuteJavaScript<string>(JavaScript, JavaScriptParameters),
+            async () => await driver.Object.ExecuteJavaScriptAsync<string>(JavaScript, JavaScriptParameters),
             Throws.Nothing);
     }
 
     [Test]
     public void ShouldNotThrowWhenNullIsReturnedForNullableValueType()
     {
-        driver.Setup(_ => _.ExecuteScript(It.IsAny<string>(), It.IsAny<object[]>())).Returns(null);
+        driver.Setup(_ => _.ExecuteScriptAsync(It.IsAny<string>(), It.IsAny<object[]>(), It.IsAny<CancellationToken>())).ReturnsAsync(null);
 
         Assert.That(
-            () => driver.Object.ExecuteJavaScript<int?>(JavaScript, JavaScriptParameters),
+            async () => await driver.Object.ExecuteJavaScriptAsync<int?>(JavaScript, JavaScriptParameters),
             Throws.Nothing);
     }
 
     [Test]
     public void ShouldThrowWhenNullIsReturnedForValueType()
     {
-        driver.Setup(_ => _.ExecuteScript(It.IsAny<string>(), It.IsAny<object[]>())).Returns(null);
+        driver.Setup(_ => _.ExecuteScriptAsync(It.IsAny<string>(), It.IsAny<object[]>(), It.IsAny<CancellationToken>())).ReturnsAsync(null);
 
         Assert.That(
-            () => driver.Object.ExecuteJavaScript<int>(JavaScript, JavaScriptParameters),
+            async () => await driver.Object.ExecuteJavaScriptAsync<int>(JavaScript, JavaScriptParameters),
             Throws.TypeOf<WebDriverException>());
     }
 
     [Test]
     public void ShouldAllowExecutingJavaScriptWithoutReturningResult()
     {
-        driver.Setup(_ => _.ExecuteScript(It.IsAny<string>(), It.IsAny<object[]>())).Returns(null);
+        driver.Setup(_ => _.ExecuteScriptAsync(It.IsAny<string>(), It.IsAny<object[]>(), It.IsAny<CancellationToken>())).ReturnsAsync(null);
 
         Assert.That(
-            () => driver.Object.ExecuteJavaScript(JavaScript, JavaScriptParameters),
+            async () => await driver.Object.ExecuteJavaScriptAsync(JavaScript, JavaScriptParameters),
             Throws.Nothing);
     }
 }

@@ -25,369 +25,369 @@ namespace OpenQA.Selenium.Tests;
 public class ChildrenFindingTests : DriverTestFixture
 {
     [Test]
-    public void FindElementByXPath()
+    public async Task FindElementByXPath()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Name("form2"));
-        IWebElement child = element.FindElement(By.XPath("select"));
-        Assert.That(child.GetAttribute("id"), Is.EqualTo("2"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Name("form2"));
+        IWebElement child = await element.FindElementAsync(By.XPath("select"));
+        Assert.That(await child.GetAttributeAsync("id"), Is.EqualTo("2"));
     }
 
     [Test]
-    public void FindingElementsOnElementByXPathShouldFindTopLevelElements()
+    public async Task FindingElementsOnElementByXPathShouldFindTopLevelElements()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement parent = Driver.FindElement(By.Id("multiline"));
-        ReadOnlyCollection<IWebElement> allParaElements = Driver.FindElements(By.XPath("//p"));
-        ReadOnlyCollection<IWebElement> children = parent.FindElements(By.XPath("//p"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Id("multiline"));
+        ReadOnlyCollection<IWebElement> allParaElements = await Driver.FindElementsAsync(By.XPath("//p"));
+        ReadOnlyCollection<IWebElement> children = await parent.FindElementsAsync(By.XPath("//p"));
         Assert.That(children, Has.Exactly(allParaElements.Count).Items);
     }
 
     [Test]
-    public void FindingDotSlashElementsOnElementByXPathShouldFindNotTopLevelElements()
+    public async Task FindingDotSlashElementsOnElementByXPathShouldFindNotTopLevelElements()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement parent = Driver.FindElement(By.Id("multiline"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Id("multiline"));
 
-        ReadOnlyCollection<IWebElement> children = parent.FindElements(By.XPath("./p"));
+        ReadOnlyCollection<IWebElement> children = await parent.FindElementsAsync(By.XPath("./p"));
         Assert.That(children, Has.One.Items);
-        Assert.That(children[0].Text, Is.EqualTo("A div containing"));
+        Assert.That(await children[0].GetTextAsync(), Is.EqualTo("A div containing"));
     }
 
     [Test]
-    public void FindElementByXPathWhenNoMatch()
+    public async Task FindElementByXPathWhenNoMatch()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Name("form2"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Name("form2"));
 
         Assert.That(
-            () => element.FindElement(By.XPath("select/x")),
+            async () => await element.FindElementAsync(By.XPath("select/x")),
             Throws.InstanceOf<NoSuchElementException>());
     }
 
     [Test]
-    public void FindElementsByXPath()
+    public async Task FindElementsByXPath()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Name("form2"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Name("form2"));
 
-        ReadOnlyCollection<IWebElement> children = element.FindElements(By.XPath("select/option"));
+        ReadOnlyCollection<IWebElement> children = await element.FindElementsAsync(By.XPath("select/option"));
         Assert.That(children, Has.Exactly(8).Items);
-        Assert.That(children[0].Text, Is.EqualTo("One"));
-        Assert.That(children[1].Text, Is.EqualTo("Two"));
+        Assert.That(await children[0].GetTextAsync(), Is.EqualTo("One"));
+        Assert.That(await children[1].GetTextAsync(), Is.EqualTo("Two"));
     }
 
     [Test]
-    public void FindElementsByXPathWhenNoMatch()
+    public async Task FindElementsByXPathWhenNoMatch()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Name("form2"));
-        ReadOnlyCollection<IWebElement> children = element.FindElements(By.XPath("select/x"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Name("form2"));
+        ReadOnlyCollection<IWebElement> children = await element.FindElementsAsync(By.XPath("select/x"));
         Assert.That(children, Is.Empty);
     }
 
     [Test]
-    public void FindElementByName()
+    public async Task FindElementByName()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Name("form2"));
-        IWebElement child = element.FindElement(By.Name("selectomatic"));
-        Assert.That(child.GetAttribute("id"), Is.EqualTo("2"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Name("form2"));
+        IWebElement child = await element.FindElementAsync(By.Name("selectomatic"));
+        Assert.That(await child.GetAttributeAsync("id"), Is.EqualTo("2"));
     }
 
     [Test]
-    public void FindElementsByName()
+    public async Task FindElementsByName()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Name("form2"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Name("form2"));
 
-        ReadOnlyCollection<IWebElement> children = element.FindElements(By.Name("selectomatic"));
+        ReadOnlyCollection<IWebElement> children = await element.FindElementsAsync(By.Name("selectomatic"));
         Assert.That(children, Has.Exactly(2).Items);
     }
 
     [Test]
-    public void FindElementById()
+    public async Task FindElementById()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Name("form2"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Name("form2"));
 
-        IWebElement child = element.FindElement(By.Id("2"));
-        Assert.That(child.GetAttribute("name"), Is.EqualTo("selectomatic"));
+        IWebElement child = await element.FindElementAsync(By.Id("2"));
+        Assert.That(await child.GetAttributeAsync("name"), Is.EqualTo("selectomatic"));
     }
 
     [Test]
-    public void FindElementByIdWhenMultipleMatchesExist()
+    public async Task FindElementByIdWhenMultipleMatchesExist()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Id("test_id_div"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("test_id_div"));
 
-        IWebElement child = element.FindElement(By.Id("test_id"));
-        Assert.That(child.Text, Is.EqualTo("inside"));
+        IWebElement child = await element.FindElementAsync(By.Id("test_id"));
+        Assert.That(await child.GetTextAsync(), Is.EqualTo("inside"));
     }
 
     [Test]
-    public void FindElementByIdWhenIdContainsNonAlphanumericCharacters()
+    public async Task FindElementByIdWhenIdContainsNonAlphanumericCharacters()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Id("test_special_chars"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("test_special_chars"));
 
-        IWebElement childWithSpaces = element.FindElement(By.Id("white space"));
-        Assert.That(childWithSpaces.Text, Does.Contain("space"));
-        IWebElement childWithCssChars = element.FindElement(By.Id("css#.chars"));
-        Assert.That(childWithCssChars.Text, Is.EqualTo("css escapes"));
+        IWebElement childWithSpaces = await element.FindElementAsync(By.Id("white space"));
+        Assert.That(await childWithSpaces.GetTextAsync(), Does.Contain("space"));
+        IWebElement childWithCssChars = await element.FindElementAsync(By.Id("css#.chars"));
+        Assert.That(await childWithCssChars.GetTextAsync(), Is.EqualTo("css escapes"));
     }
 
     [Test]
-    public void FindElementByIdWhenNoMatchInContext()
+    public async Task FindElementByIdWhenNoMatchInContext()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Id("test_id_div"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("test_id_div"));
 
         Assert.That(
-            () => element.FindElement(By.Id("test_id_out")),
+            async () => await element.FindElementAsync(By.Id("test_id_out")),
             Throws.InstanceOf<NoSuchElementException>());
     }
 
     [Test]
-    public void FindElementsById()
+    public async Task FindElementsById()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Name("form2"));
-        ReadOnlyCollection<IWebElement> children = element.FindElements(By.Id("2"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Name("form2"));
+        ReadOnlyCollection<IWebElement> children = await element.FindElementsAsync(By.Id("2"));
         Assert.That(children, Has.Exactly(2).Items);
     }
 
     [Test]
-    public void FindElementsByIdWithNonAlphanumericCharacters()
+    public async Task FindElementsByIdWithNonAlphanumericCharacters()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Id("test_special_chars"));
-        ReadOnlyCollection<IWebElement> children = element.FindElements(By.Id("white space"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("test_special_chars"));
+        ReadOnlyCollection<IWebElement> children = await element.FindElementsAsync(By.Id("white space"));
         Assert.That(children, Has.One.Items);
-        ReadOnlyCollection<IWebElement> children2 = element.FindElements(By.Id("css#.chars"));
+        ReadOnlyCollection<IWebElement> children2 = await element.FindElementsAsync(By.Id("css#.chars"));
         Assert.That(children2, Has.One.Items);
     }
 
     [Test]
-    public void FindElementByLinkText()
+    public async Task FindElementByLinkText()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Name("div1"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Name("div1"));
 
-        IWebElement child = element.FindElement(By.LinkText("hello world"));
-        Assert.That(child.GetAttribute("name"), Is.EqualTo("link1"));
+        IWebElement child = await element.FindElementAsync(By.LinkText("hello world"));
+        Assert.That(await child.GetAttributeAsync("name"), Is.EqualTo("link1"));
     }
 
     [Test]
-    public void FindElementsByLinkText()
+    public async Task FindElementsByLinkText()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement element = Driver.FindElement(By.Name("div1"));
-        ReadOnlyCollection<IWebElement> elements = element.FindElements(By.LinkText("hello world"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement element = await Driver.FindElementAsync(By.Name("div1"));
+        ReadOnlyCollection<IWebElement> elements = await element.FindElementsAsync(By.LinkText("hello world"));
 
         Assert.That(elements, Has.Exactly(2).Items);
-        Assert.That(elements[0].GetAttribute("name"), Is.EqualTo("link1"));
-        Assert.That(elements[1].GetAttribute("name"), Is.EqualTo("link2"));
+        Assert.That(await elements[0].GetAttributeAsync("name"), Is.EqualTo("link1"));
+        Assert.That(await elements[1].GetAttributeAsync("name"), Is.EqualTo("link2"));
     }
 
     [Test]
-    public void ShouldFindChildElementsById()
+    public async Task ShouldFindChildElementsById()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Id("test_id_div"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Id("test_id_div"));
 
-        IWebElement element = parent.FindElement(By.Id("test_id"));
-        Assert.That(element.Text, Is.EqualTo("inside"));
+        IWebElement element = await parent.FindElementAsync(By.Id("test_id"));
+        Assert.That(await element.GetTextAsync(), Is.EqualTo("inside"));
     }
 
     [Test]
-    public void ShouldNotReturnRootElementWhenFindingChildrenById()
+    public async Task ShouldNotReturnRootElementWhenFindingChildrenById()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Id("test_id"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Id("test_id"));
 
-        Assert.That(parent.FindElements(By.Id("test_id")), Is.Empty);
+        Assert.That(await parent.FindElementsAsync(By.Id("test_id")), Is.Empty);
         Assert.That(
-            () => parent.FindElement(By.Id("test_id")),
+            async () => await parent.FindElementAsync(By.Id("test_id")),
             Throws.InstanceOf<NoSuchElementException>());
     }
 
     [Test]
-    public void ShouldFindChildElementsByClassName()
+    public async Task ShouldFindChildElementsByClassName()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("classes"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("classes"));
 
-        IWebElement element = parent.FindElement(By.ClassName("one"));
+        IWebElement element = await parent.FindElementAsync(By.ClassName("one"));
 
-        Assert.That(element.Text, Is.EqualTo("Find me"));
+        Assert.That(await element.GetTextAsync(), Is.EqualTo("Find me"));
     }
 
     [Test]
-    public void ShouldFindChildrenByClassName()
+    public async Task ShouldFindChildrenByClassName()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("classes"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("classes"));
 
-        ReadOnlyCollection<IWebElement> elements = parent.FindElements(By.ClassName("one"));
+        ReadOnlyCollection<IWebElement> elements = await parent.FindElementsAsync(By.ClassName("one"));
 
         Assert.That(elements, Has.Exactly(2).Items);
     }
 
     [Test]
-    public void ShouldFindChildElementsByTagName()
+    public async Task ShouldFindChildElementsByTagName()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("div1"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("div1"));
 
-        IWebElement element = parent.FindElement(By.TagName("a"));
+        IWebElement element = await parent.FindElementAsync(By.TagName("a"));
 
-        Assert.That(element.GetAttribute("name"), Is.EqualTo("link1"));
+        Assert.That(await element.GetAttributeAsync("name"), Is.EqualTo("link1"));
     }
 
     [Test]
-    public void ShouldFindChildrenByTagName()
+    public async Task ShouldFindChildrenByTagName()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("div1"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("div1"));
 
-        ReadOnlyCollection<IWebElement> elements = parent.FindElements(By.TagName("a"));
+        ReadOnlyCollection<IWebElement> elements = await parent.FindElementsAsync(By.TagName("a"));
 
         Assert.That(elements, Has.Exactly(2).Items);
     }
 
     [Test]
-    public void ShouldBeAbleToFindAnElementByCssSelector()
+    public async Task ShouldBeAbleToFindAnElementByCssSelector()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("form2"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("form2"));
 
-        IWebElement element = parent.FindElement(By.CssSelector("*[name=\"selectomatic\"]"));
+        IWebElement element = await parent.FindElementAsync(By.CssSelector("*[name=\"selectomatic\"]"));
 
-        Assert.That(element.GetAttribute("id"), Is.EqualTo("2"));
+        Assert.That(await element.GetAttributeAsync("id"), Is.EqualTo("2"));
     }
 
     [Test]
-    public void ShouldBeAbleToFindAnElementByCss3Selector()
+    public async Task ShouldBeAbleToFindAnElementByCss3Selector()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("form2"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("form2"));
 
-        IWebElement element = parent.FindElement(By.CssSelector("*[name^=\"selecto\"]"));
+        IWebElement element = await parent.FindElementAsync(By.CssSelector("*[name^=\"selecto\"]"));
 
-        Assert.That(element.GetAttribute("id"), Is.EqualTo("2"));
+        Assert.That(await element.GetAttributeAsync("id"), Is.EqualTo("2"));
     }
 
     [Test]
-    public void ShouldBeAbleToFindElementsByCssSelector()
+    public async Task ShouldBeAbleToFindElementsByCssSelector()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("form2"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("form2"));
 
-        ReadOnlyCollection<IWebElement> elements = parent.FindElements(By.CssSelector("*[name=\"selectomatic\"]"));
+        ReadOnlyCollection<IWebElement> elements = await parent.FindElementsAsync(By.CssSelector("*[name=\"selectomatic\"]"));
 
         Assert.That(elements, Has.Exactly(2).Items);
     }
 
     [Test]
-    public void ShouldBeAbleToFindChildrenOfANode()
+    public async Task ShouldBeAbleToFindChildrenOfANode()
     {
-        Driver.Url = Urls.SelectableItemsPage;
-        ReadOnlyCollection<IWebElement> elements = Driver.FindElements(By.XPath("/html/head"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectableItemsPage);
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(By.XPath("/html/head"));
         IWebElement head = elements[0];
 
-        ReadOnlyCollection<IWebElement> importedScripts = head.FindElements(By.TagName("script"));
+        ReadOnlyCollection<IWebElement> importedScripts = await head.FindElementsAsync(By.TagName("script"));
         Assert.That(importedScripts, Has.Exactly(3).Items);
     }
 
     [Test]
-    public void ReturnAnEmptyListWhenThereAreNoChildrenOfANode()
+    public async Task ReturnAnEmptyListWhenThereAreNoChildrenOfANode()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        IWebElement table = Driver.FindElement(By.Id("table"));
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        IWebElement table = await Driver.FindElementAsync(By.Id("table"));
 
-        ReadOnlyCollection<IWebElement> rows = table.FindElements(By.TagName("tr"));
+        ReadOnlyCollection<IWebElement> rows = await table.FindElementsAsync(By.TagName("tr"));
         Assert.That(rows, Is.Empty);
     }
 
     [Test]
-    public void ShouldFindGrandChildren()
+    public async Task ShouldFindGrandChildren()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement form = Driver.FindElement(By.Id("nested_form"));
-        form.FindElement(By.Name("x"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement form = await Driver.FindElementAsync(By.Id("nested_form"));
+        await form.FindElementAsync(By.Name("x"));
     }
 
     [Test]
-    public void ShouldNotFindElementOutSideTree()
+    public async Task ShouldNotFindElementOutSideTree()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement element = Driver.FindElement(By.Name("login"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Name("login"));
         Assert.That(
-            () => element.FindElement(By.Name("x")),
+            async () => await element.FindElementAsync(By.Name("x")),
             Throws.InstanceOf<NoSuchElementException>());
     }
 
     [Test]
-    public void FindingByTagNameShouldNotIncludeParentElementIfSameTagType()
+    public async Task FindingByTagNameShouldNotIncludeParentElementIfSameTagType()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        IWebElement parent = Driver.FindElement(By.Id("my_span"));
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Id("my_span"));
 
-        Assert.That(parent.FindElements(By.TagName("div")), Has.Exactly(2).Items);
-        Assert.That(parent.FindElements(By.TagName("span")), Has.Exactly(2).Items);
+        Assert.That(await parent.FindElementsAsync(By.TagName("div")), Has.Exactly(2).Items);
+        Assert.That(await parent.FindElementsAsync(By.TagName("span")), Has.Exactly(2).Items);
     }
 
     [Test]
-    public void FindingByCssShouldNotIncludeParentElementIfSameTagType()
+    public async Task FindingByCssShouldNotIncludeParentElementIfSameTagType()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        IWebElement parent = Driver.FindElement(By.CssSelector("div#parent"));
-        IWebElement child = parent.FindElement(By.CssSelector("div"));
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        IWebElement parent = await Driver.FindElementAsync(By.CssSelector("div#parent"));
+        IWebElement child = await parent.FindElementAsync(By.CssSelector("div"));
 
-        Assert.That(child.GetAttribute("id"), Is.EqualTo("child"));
+        Assert.That(await child.GetAttributeAsync("id"), Is.EqualTo("child"));
     }
 
     [Test]
-    public void FindMultipleElements()
+    public async Task FindMultipleElements()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement elem = Driver.FindElement(By.Id("links"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement elem = await Driver.FindElementAsync(By.Id("links"));
 
-        ReadOnlyCollection<IWebElement> elements = elem.FindElements(By.PartialLinkText("link"));
+        ReadOnlyCollection<IWebElement> elements = await elem.FindElementsAsync(By.PartialLinkText("link"));
         Assert.That(elements, Is.Not.Null);
         Assert.That(elements, Has.Exactly(6).Items);
     }
 
     [Test]
     [IgnoreBrowser(Browser.Safari, "Safari does not trim")]
-    public void LinkWithLeadingSpaces()
+    public async Task LinkWithLeadingSpaces()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement elem = Driver.FindElement(By.Id("links"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement elem = await Driver.FindElementAsync(By.Id("links"));
 
-        IWebElement res = elem.FindElement(By.PartialLinkText("link with leading space"));
-        Assert.That(res.Text, Is.EqualTo("link with leading space"));
+        IWebElement res = await elem.FindElementAsync(By.PartialLinkText("link with leading space"));
+        Assert.That(await res.GetTextAsync(), Is.EqualTo("link with leading space"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Safari, "Safari does not trim")]
-    public void LinkWithTrailingSpace()
+    public async Task LinkWithTrailingSpace()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement elem = Driver.FindElement(By.Id("links"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement elem = await Driver.FindElementAsync(By.Id("links"));
 
-        IWebElement res = elem.FindElement(By.PartialLinkText("link with trailing space"));
-        Assert.That(res.Text, Is.EqualTo("link with trailing space"));
+        IWebElement res = await elem.FindElementAsync(By.PartialLinkText("link with trailing space"));
+        Assert.That(await res.GetTextAsync(), Is.EqualTo("link with trailing space"));
     }
 
     [Test]
-    public void ElementCanGetLinkByLinkTestIgnoringTrailingWhitespace()
+    public async Task ElementCanGetLinkByLinkTestIgnoringTrailingWhitespace()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement elem = Driver.FindElement(By.Id("links"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement elem = await Driver.FindElementAsync(By.Id("links"));
 
-        IWebElement link = elem.FindElement(By.LinkText("link with trailing space"));
-        Assert.That(link.GetAttribute("id"), Is.EqualTo("linkWithTrailingSpace"));
+        IWebElement link = await elem.FindElementAsync(By.LinkText("link with trailing space"));
+        Assert.That(await link.GetAttributeAsync("id"), Is.EqualTo("linkWithTrailingSpace"));
     }
 }

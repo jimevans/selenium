@@ -32,46 +32,46 @@ public class I18Tests : DriverTestFixture
     private readonly string linkText = "\u4E2D\u56FD\u4E4B\u58F0";
 
     [Test]
-    public void ShouldBeAbleToReadChinese()
+    public async Task ShouldBeAbleToReadChinese()
     {
-        Driver.Url = Urls.ChinesePage;
-        Driver.FindElement(By.LinkText(linkText)).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.ChinesePage);
+        await (await Driver.FindElementAsync(By.LinkText(linkText))).ClickAsync();
     }
 
     [Test]
-    public void ShouldBeAbleToEnterHebrewTextFromLeftToRight()
+    public async Task ShouldBeAbleToEnterHebrewTextFromLeftToRight()
     {
-        Driver.Url = Urls.ChinesePage;
-        IWebElement input = Driver.FindElement(By.Name("i18n"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ChinesePage);
+        IWebElement input = await Driver.FindElementAsync(By.Name("i18n"));
 
-        input.SendKeys(shalom);
+        await input.SendKeysAsync(shalom);
 
-        Assert.That(input.GetAttribute("value"), Is.EqualTo(shalom));
+        Assert.That(await input.GetAttributeAsync("value"), Is.EqualTo(shalom));
     }
 
     [Test]
-    public void ShouldBeAbleToEnterHebrewTextFromRightToLeft()
+    public async Task ShouldBeAbleToEnterHebrewTextFromRightToLeft()
     {
-        Driver.Url = Urls.ChinesePage;
-        IWebElement input = Driver.FindElement(By.Name("i18n"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ChinesePage);
+        IWebElement input = await Driver.FindElementAsync(By.Name("i18n"));
 
-        input.SendKeys(tmunot);
+        await input.SendKeysAsync(tmunot);
 
-        Assert.That(input.GetAttribute("value"), Is.EqualTo(tmunot));
+        Assert.That(await input.GetAttributeAsync("value"), Is.EqualTo(tmunot));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "ChromeDriver only supports characters in the BMP")]
     [IgnoreBrowser(Browser.Edge, "EdgeDriver only supports characters in the BMP")]
-    public void ShouldBeAbleToEnterSupplementaryCharacters()
+    public async Task ShouldBeAbleToEnterSupplementaryCharacters()
     {
-        if (TestUtilities.IsOldIE(Driver))
+        if (await TestUtilities.IsOldIE(Driver))
         {
             // IE: versions less thank 10 have issue 5069
             return;
         }
 
-        Driver.Url = Urls.ChinesePage;
+        await Driver.Navigate().GoToUrlAsync(Urls.ChinesePage);
 
         string input = string.Empty;
         input += char.ConvertFromUtf32(0x20000);
@@ -80,20 +80,20 @@ public class I18Tests : DriverTestFixture
         input += char.ConvertFromUtf32(0x2A190);
         input += char.ConvertFromUtf32(0x2A6B2);
 
-        IWebElement el = Driver.FindElement(By.Name("i18n"));
-        el.SendKeys(input);
+        IWebElement el = await Driver.FindElementAsync(By.Name("i18n"));
+        await el.SendKeysAsync(input);
 
-        Assert.That(el.GetAttribute("value"), Is.EqualTo(input));
+        Assert.That(await el.GetAttributeAsync("value"), Is.EqualTo(input));
     }
 
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true)]
-    public void ShouldBeAbleToReturnTheTextInAPage()
+    public async Task ShouldBeAbleToReturnTheTextInAPage()
     {
         string url = Urls.WhereIs("encoding");
-        Driver.Url = url;
+        await Driver.Navigate().GoToUrlAsync(url);
 
-        string text = Driver.FindElement(By.TagName("body")).Text;
+        string text = await (await Driver.FindElementAsync(By.TagName("body"))).GetTextAsync();
 
         Assert.That(text, Is.EqualTo(shalom));
     }

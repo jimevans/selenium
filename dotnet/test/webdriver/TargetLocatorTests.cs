@@ -24,111 +24,111 @@ public class TargetLocatorTests : DriverTestFixture
 {
 
     [Test]
-    public void ShouldThrowExceptionAfterSwitchingToNonExistingFrameIndex()
+    public async Task ShouldThrowExceptionAfterSwitchingToNonExistingFrameIndex()
     {
-        Driver.Url = Urls.FramesPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesPage);
 
         Assert.That(
-            () => Driver.SwitchTo().Frame(10),
+            async () => await Driver.SwitchTo().FrameAsync(10),
             Throws.TypeOf<NoSuchFrameException>());
     }
 
     [Test]
-    public void ShouldThrowExceptionAfterSwitchingToNonExistingFrameName()
+    public async Task ShouldThrowExceptionAfterSwitchingToNonExistingFrameName()
     {
-        Driver.Url = Urls.FramesPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesPage);
 
         Assert.That(
-            () => Driver.SwitchTo().Frame("æ©ñµøöíúüþ®éåä²doesnotexist"),
+            async () => await Driver.SwitchTo().FrameAsync("æ©ñµøöíúüþ®éåä²doesnotexist"),
             Throws.TypeOf<NoSuchFrameException>());
     }
 
     [Test]
-    public void ShouldThrowExceptionAfterSwitchingToNullFrameName()
+    public async Task ShouldThrowExceptionAfterSwitchingToNullFrameName()
     {
         string frameName = null;
-        Driver.Url = Urls.FramesPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesPage);
 
         Assert.That(
-            () => Driver.SwitchTo().Frame(frameName),
+            async () => await Driver.SwitchTo().FrameAsync(frameName),
             Throws.TypeOf<ArgumentNullException>());
     }
 
     [Test]
-    public void ShouldSwitchToIframeByNameAndBackToDefaultContent()
+    public async Task ShouldSwitchToIframeByNameAndBackToDefaultContent()
     {
-        Driver.Url = Urls.IframesPage;
-        Driver.SwitchTo().Frame("iframe1");
-        IWebElement element = Driver.FindElement(By.Name("id-name1"));
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        await Driver.SwitchTo().FrameAsync("iframe1");
+        IWebElement element = await Driver.FindElementAsync(By.Name("id-name1"));
         Assert.That(element, Is.Not.Null);
 
-        Driver.SwitchTo().DefaultContent();
-        element = Driver.FindElement(By.Id("iframe_page_heading"));
-        Assert.That(element, Is.Not.Null);
-    }
-
-    [Test]
-    public void ShouldSwitchToIframeByIndexAndBackToDefaultContent()
-    {
-        Driver.Url = Urls.IframesPage;
-        Driver.SwitchTo().Frame(0);
-        IWebElement element = Driver.FindElement(By.Name("id-name1"));
-        Assert.That(element, Is.Not.Null);
-
-        Driver.SwitchTo().DefaultContent();
-        element = Driver.FindElement(By.Id("iframe_page_heading"));
+        await Driver.SwitchTo().DefaultContentAsync();
+        element = await Driver.FindElementAsync(By.Id("iframe_page_heading"));
         Assert.That(element, Is.Not.Null);
     }
 
     [Test]
-    public void ShouldSwitchToFrameByNameAndBackToDefaultContent()
+    public async Task ShouldSwitchToIframeByIndexAndBackToDefaultContent()
     {
-        Driver.Url = Urls.FramesPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        await Driver.SwitchTo().FrameAsync(0);
+        IWebElement element = await Driver.FindElementAsync(By.Name("id-name1"));
+        Assert.That(element, Is.Not.Null);
 
-        Driver.SwitchTo().Frame("first");
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("1"));
+        await Driver.SwitchTo().DefaultContentAsync();
+        element = await Driver.FindElementAsync(By.Id("iframe_page_heading"));
+        Assert.That(element, Is.Not.Null);
+    }
 
-        Driver.SwitchTo().DefaultContent();
+    [Test]
+    public async Task ShouldSwitchToFrameByNameAndBackToDefaultContent()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesPage);
+
+        await Driver.SwitchTo().FrameAsync("first");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("1"));
+
+        await Driver.SwitchTo().DefaultContentAsync();
 
         // DefaultContent should not have the element in it.
         Assert.That(
-            () => Driver.FindElement(By.Id("pageNumber")),
+            async () => await Driver.FindElementAsync(By.Id("pageNumber")),
             Throws.TypeOf<NoSuchElementException>());
 
-        Driver.SwitchTo().Frame("second");
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("2"));
+        await Driver.SwitchTo().FrameAsync("second");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("2"));
 
-        Driver.SwitchTo().DefaultContent();
+        await Driver.SwitchTo().DefaultContentAsync();
 
         // DefaultContent should not have the element in it.
         Assert.That(
-            () => Driver.FindElement(By.Id("pageNumber")),
+            async () => await Driver.FindElementAsync(By.Id("pageNumber")),
             Throws.TypeOf<NoSuchElementException>());
     }
 
     [Test]
-    public void ShouldSwitchToFrameByIndexAndBackToDefaultContent()
+    public async Task ShouldSwitchToFrameByIndexAndBackToDefaultContent()
     {
-        Driver.Url = Urls.FramesPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesPage);
 
-        Driver.SwitchTo().Frame(0);
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("1"));
+        await Driver.SwitchTo().FrameAsync(0);
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("1"));
 
-        Driver.SwitchTo().DefaultContent();
+        await Driver.SwitchTo().DefaultContentAsync();
 
         // DefaultContent should not have the element in it.
         Assert.That(
-            () => Driver.FindElement(By.Id("pageNumber")),
+            async () => await Driver.FindElementAsync(By.Id("pageNumber")),
             Throws.TypeOf<NoSuchElementException>());
 
-        Driver.SwitchTo().Frame(1);
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("2"));
+        await Driver.SwitchTo().FrameAsync(1);
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("2"));
 
-        Driver.SwitchTo().DefaultContent();
+        await Driver.SwitchTo().DefaultContentAsync();
 
         // DefaultContent should not have the element in it.
         Assert.That(
-            () => Driver.FindElement(By.Id("pageNumber")).Text,
+            async () => await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(),
             Throws.TypeOf<NoSuchElementException>());
     }
 

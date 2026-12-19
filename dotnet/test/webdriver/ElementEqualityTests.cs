@@ -25,54 +25,54 @@ namespace OpenQA.Selenium.Tests;
 public class ElementEqualityTests : DriverTestFixture
 {
     [Test]
-    public void SameElementLookedUpDifferentWaysShouldBeEqual()
+    public async Task SameElementLookedUpDifferentWaysShouldBeEqual()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        IWebElement body = Driver.FindElement(By.TagName("body"));
-        IWebElement xbody = Driver.FindElement(By.XPath("//body"));
+        IWebElement body = await Driver.FindElementAsync(By.TagName("body"));
+        IWebElement xbody = await Driver.FindElementAsync(By.XPath("//body"));
 
         Assert.That(xbody, Is.EqualTo(body));
     }
 
     [Test]
-    public void DifferentElementsShouldNotBeEqual()
+    public async Task DifferentElementsShouldNotBeEqual()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        ReadOnlyCollection<IWebElement> ps = Driver.FindElements(By.TagName("p"));
+        ReadOnlyCollection<IWebElement> ps = await Driver.FindElementsAsync(By.TagName("p"));
 
         Assert.That(ps[1], Is.Not.EqualTo(ps[0]));
     }
 
     [Test]
-    public void SameElementLookedUpDifferentWaysUsingFindElementShouldHaveSameHashCode()
+    public async Task SameElementLookedUpDifferentWaysUsingFindElementShouldHaveSameHashCode()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement body = Driver.FindElement(By.TagName("body"));
-        IWebElement xbody = Driver.FindElement(By.XPath("//body"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement body = await Driver.FindElementAsync(By.TagName("body"));
+        IWebElement xbody = await Driver.FindElementAsync(By.XPath("//body"));
 
         Assert.That(xbody.GetHashCode(), Is.EqualTo(body.GetHashCode()));
     }
 
-    public void SameElementLookedUpDifferentWaysUsingFindElementsShouldHaveSameHashCode()
+    public async Task SameElementLookedUpDifferentWaysUsingFindElementsShouldHaveSameHashCode()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        ReadOnlyCollection<IWebElement> body = Driver.FindElements(By.TagName("body"));
-        ReadOnlyCollection<IWebElement> xbody = Driver.FindElements(By.XPath("//body"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        ReadOnlyCollection<IWebElement> body = await Driver.FindElementsAsync(By.TagName("body"));
+        ReadOnlyCollection<IWebElement> xbody = await Driver.FindElementsAsync(By.XPath("//body"));
 
         Assert.That(xbody[0].GetHashCode(), Is.EqualTo(body[0].GetHashCode()));
     }
 
     [Test]
-    public void AnElementFoundInViaJsShouldHaveSameId()
+    public async Task AnElementFoundInViaJsShouldHaveSameId()
     {
-        Driver.Url = Urls.MissedJsReferencePage;
+        await Driver.Navigate().GoToUrlAsync(Urls.MissedJsReferencePage);
 
-        Driver.SwitchTo().Frame("inner");
-        IWebElement first = Driver.FindElement(By.Id("oneline"));
+        await Driver.SwitchTo().FrameAsync("inner");
+        IWebElement first = await Driver.FindElementAsync(By.Id("oneline"));
 
-        IWebElement element = (IWebElement)((IJavaScriptExecutor)Driver).ExecuteScript("return document.getElementById('oneline');");
+        IWebElement element = (IWebElement)await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return document.getElementById('oneline');");
 
         Assert.That(element, Is.EqualTo(first));
     }

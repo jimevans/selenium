@@ -25,7 +25,7 @@ namespace OpenQA.Selenium.Tests;
 public class ClickScrollingTests : DriverTestFixture
 {
     [Test]
-    public void ClickingOnAnchorScrollsPage()
+    public async Task ClickingOnAnchorScrollsPage()
     {
         string scrollScript = "var pageY;";
         scrollScript += "if (typeof(window.pageYOffset) == 'number') {";
@@ -35,12 +35,12 @@ public class ClickScrollingTests : DriverTestFixture
         scrollScript += "}";
         scrollScript += "return pageY;";
 
-        Driver.Url = Urls.MacbethPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.MacbethPage);
 
-        Driver.FindElement(By.PartialLinkText("last speech")).Click();
+        await (await Driver.FindElementAsync(By.PartialLinkText("last speech"))).ClickAsync();
 
         // Sometimes JS is returning a double
-        object result = ((IJavaScriptExecutor)Driver).ExecuteScript(scrollScript);
+        object result = await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(scrollScript);
         var yOffset = Convert.ToInt64(result);
 
         //Focusing on to click, but not actually following,
@@ -49,204 +49,204 @@ public class ClickScrollingTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldScrollToClickOnAnElementHiddenByOverflow()
+    public async Task ShouldScrollToClickOnAnElementHiddenByOverflow()
     {
         string url = Urls.WhereIs("click_out_of_bounds_overflow.html");
-        Driver.Url = url;
+        await Driver.Navigate().GoToUrlAsync(url);
 
-        IWebElement link = Driver.FindElement(By.Id("link"));
-        link.Click();
+        IWebElement link = await Driver.FindElementAsync(By.Id("link"));
+        await link.ClickAsync();
     }
 
     [Test]
-    public void ShouldBeAbleToClickOnAnElementHiddenByOverflow()
+    public async Task ShouldBeAbleToClickOnAnElementHiddenByOverflow()
     {
-        Driver.Url = Urls.WhereIs("scroll.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scroll.html"));
 
-        IWebElement link = Driver.FindElement(By.Id("line8"));
+        IWebElement link = await Driver.FindElementAsync(By.Id("line8"));
         // This used to throw a MoveTargetOutOfBoundsException - we don't expect it to
-        link.Click();
+        await link.ClickAsync();
 
-        Assert.That(Driver.FindElement(By.Id("clicked")).Text, Is.EqualTo("line8"));
+        Assert.That(await (await Driver.FindElementAsync(By.Id("clicked"))).GetTextAsync(), Is.EqualTo("line8"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013")]
-    public void ShouldBeAbleToClickOnAnElementHiddenByDoubleOverflow()
+    public async Task ShouldBeAbleToClickOnAnElementHiddenByDoubleOverflow()
     {
-        Driver.Url = Urls.WhereIs("scrolling_tests/page_with_double_overflow_auto.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scrolling_tests/page_with_double_overflow_auto.html"));
 
-        Driver.FindElement(By.Id("link")).Click();
-        WaitFor(TitleToBe("Clicked Successfully!"), "Browser title was not 'Clicked Successfully'");
+        await (await Driver.FindElementAsync(By.Id("link"))).ClickAsync();
+        await WaitForAsync(TitleToBe("Clicked Successfully!"), "Browser title was not 'Clicked Successfully'");
     }
 
     [Test]
-    public void ShouldBeAbleToClickOnAnElementHiddenByYOverflow()
+    public async Task ShouldBeAbleToClickOnAnElementHiddenByYOverflow()
     {
-        Driver.Url = Urls.WhereIs("scrolling_tests/page_with_y_overflow_auto.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scrolling_tests/page_with_y_overflow_auto.html"));
 
-        Driver.FindElement(By.Id("link")).Click();
-        WaitFor(TitleToBe("Clicked Successfully!"), "Browser title was not 'Clicked Successfully'");
+        await (await Driver.FindElementAsync(By.Id("link"))).ClickAsync();
+        await WaitForAsync(TitleToBe("Clicked Successfully!"), "Browser title was not 'Clicked Successfully'");
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Scroll bar gets in they way of clicking center element")]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013")]
-    public void ShouldBeAbleToClickOnAnElementPartiallyHiddenByOverflow()
+    public async Task ShouldBeAbleToClickOnAnElementPartiallyHiddenByOverflow()
     {
-        Driver.Url = Urls.WhereIs("scrolling_tests/page_with_partially_hidden_element.html");
-        Driver.FindElement(By.Id("btn")).Click();
-        WaitFor(TitleToBe("Clicked Successfully!"), "Browser title was not 'Clicked Successfully'");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scrolling_tests/page_with_partially_hidden_element.html"));
+        await (await Driver.FindElementAsync(By.Id("btn"))).ClickAsync();
+        await WaitForAsync(TitleToBe("Clicked Successfully!"), "Browser title was not 'Clicked Successfully'");
     }
 
     [Test]
-    public void ShouldNotScrollOverflowElementsWhichAreVisible()
+    public async Task ShouldNotScrollOverflowElementsWhichAreVisible()
     {
-        Driver.Url = Urls.WhereIs("scroll2.html");
-        IWebElement list = Driver.FindElement(By.TagName("ul"));
-        IWebElement item = list.FindElement(By.Id("desired"));
-        item.Click();
-        long yOffset = (long)((IJavaScriptExecutor)Driver).ExecuteScript("return arguments[0].scrollTop;", list);
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scroll2.html"));
+        IWebElement list = await Driver.FindElementAsync(By.TagName("ul"));
+        IWebElement item = await list.FindElementAsync(By.Id("desired"));
+        await item.ClickAsync();
+        long yOffset = (long)await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return arguments[0].scrollTop;", list);
         Assert.That(yOffset, Is.Zero, "Should not have scrolled");
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "IE is scrolling Button2 to top of screen instead of bottom of screen as per spec")]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013")]
-    public void ShouldNotScrollIfAlreadyScrolledAndElementIsInView()
+    public async Task ShouldNotScrollIfAlreadyScrolledAndElementIsInView()
     {
-        Driver.Url = Urls.WhereIs("scroll3.html");
-        Driver.FindElement(By.Id("button2")).Click();
-        double scrollTop = GetScrollTop();
-        Driver.FindElement(By.Id("button1")).Click();
-        Assert.That(GetScrollTop(), Is.EqualTo(scrollTop));
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scroll3.html"));
+        await (await Driver.FindElementAsync(By.Id("button2"))).ClickAsync();
+        double scrollTop = await GetScrollTop();
+        await (await Driver.FindElementAsync(By.Id("button1"))).ClickAsync();
+        Assert.That(await GetScrollTop(), Is.EqualTo(scrollTop));
     }
 
     [Test]
-    public void ShouldBeAbleToClickRadioButtonScrolledIntoView()
+    public async Task ShouldBeAbleToClickRadioButtonScrolledIntoView()
     {
-        Driver.Url = Urls.WhereIs("scroll4.html");
-        Driver.FindElement(By.Id("radio")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scroll4.html"));
+        await (await Driver.FindElementAsync(By.Id("radio"))).ClickAsync();
         // If we don't throw, we're good
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "IE has special overflow handling")]
-    public void ShouldScrollOverflowElementsIfClickPointIsOutOfViewButElementIsInView()
+    public async Task ShouldScrollOverflowElementsIfClickPointIsOutOfViewButElementIsInView()
     {
-        Driver.Url = Urls.WhereIs("scroll5.html");
-        Driver.FindElement(By.Id("inner")).Click();
-        Assert.That(Driver.FindElement(By.Id("clicked")).Text, Is.EqualTo("clicked"));
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scroll5.html"));
+        await (await Driver.FindElementAsync(By.Id("inner"))).ClickAsync();
+        Assert.That(await (await Driver.FindElementAsync(By.Id("clicked"))).GetTextAsync(), Is.EqualTo("clicked"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1314462")]
-    public void ShouldBeAbleToClickElementInAFrameThatIsOutOfView()
+    public async Task ShouldBeAbleToClickElementInAFrameThatIsOutOfView()
     {
         try
         {
-            Driver.Url = Urls.WhereIs("scrolling_tests/page_with_frame_out_of_view.html");
-            Driver.SwitchTo().Frame("frame");
-            IWebElement element = Driver.FindElement(By.Name("checkbox"));
-            element.Click();
-            Assert.That(element.Selected, "Element is not selected");
+            await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scrolling_tests/page_with_frame_out_of_view.html"));
+            await Driver.SwitchTo().FrameAsync("frame");
+            IWebElement element = await Driver.FindElementAsync(By.Name("checkbox"));
+            await element.ClickAsync();
+            Assert.That(await element.IsSelectedAsync(), "Element is not selected");
         }
         finally
         {
-            Driver.SwitchTo().DefaultContent();
+            await Driver.SwitchTo().DefaultContentAsync();
         }
     }
 
     [Test]
-    public void ShouldBeAbleToClickElementThatIsOutOfViewInAFrame()
+    public async Task ShouldBeAbleToClickElementThatIsOutOfViewInAFrame()
     {
         try
         {
-            Driver.Url = Urls.WhereIs("scrolling_tests/page_with_scrolling_frame.html");
-            Driver.SwitchTo().Frame("scrolling_frame");
-            IWebElement element = Driver.FindElement(By.Name("scroll_checkbox"));
-            element.Click();
-            Assert.That(element.Selected, "Element is not selected");
+            await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scrolling_tests/page_with_scrolling_frame.html"));
+            await Driver.SwitchTo().FrameAsync("scrolling_frame");
+            IWebElement element = await Driver.FindElementAsync(By.Name("scroll_checkbox"));
+            await element.ClickAsync();
+            Assert.That(await element.IsSelectedAsync(), "Element is not selected");
         }
         finally
         {
-            Driver.SwitchTo().DefaultContent();
+            await Driver.SwitchTo().DefaultContentAsync();
         }
     }
 
     [Test]
-    public void ShouldBeAbleToClickElementThatIsOutOfViewInAFrameThatIsOutOfView()
+    public async Task ShouldBeAbleToClickElementThatIsOutOfViewInAFrameThatIsOutOfView()
     {
         try
         {
-            Driver.Url = Urls.WhereIs("scrolling_tests/page_with_scrolling_frame_out_of_view.html");
-            Driver.SwitchTo().Frame("scrolling_frame");
-            IWebElement element = Driver.FindElement(By.Name("scroll_checkbox"));
-            element.Click();
-            Assert.That(element.Selected, "Element is not selected");
+            await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scrolling_tests/page_with_scrolling_frame_out_of_view.html"));
+            await Driver.SwitchTo().FrameAsync("scrolling_frame");
+            IWebElement element = await Driver.FindElementAsync(By.Name("scroll_checkbox"));
+            await element.ClickAsync();
+            Assert.That(await element.IsSelectedAsync(), "Element is not selected");
         }
         finally
         {
-            Driver.SwitchTo().DefaultContent();
+            await Driver.SwitchTo().DefaultContentAsync();
         }
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013")]
-    public void ShouldBeAbleToClickElementThatIsOutOfViewInANestedFrame()
+    public async Task ShouldBeAbleToClickElementThatIsOutOfViewInANestedFrame()
     {
         try
         {
-            Driver.Url = Urls.WhereIs("scrolling_tests/page_with_nested_scrolling_frames.html");
-            Driver.SwitchTo().Frame("scrolling_frame");
-            Driver.SwitchTo().Frame("nested_scrolling_frame");
-            IWebElement element = Driver.FindElement(By.Name("scroll_checkbox"));
-            element.Click();
-            Assert.That(element.Selected, "Element is not selected");
+            await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scrolling_tests/page_with_nested_scrolling_frames.html"));
+            await Driver.SwitchTo().FrameAsync("scrolling_frame");
+            await Driver.SwitchTo().FrameAsync("nested_scrolling_frame");
+            IWebElement element = await Driver.FindElementAsync(By.Name("scroll_checkbox"));
+            await element.ClickAsync();
+            Assert.That(await element.IsSelectedAsync(), "Element is not selected");
         }
         finally
         {
-            Driver.SwitchTo().DefaultContent();
+            await Driver.SwitchTo().DefaultContentAsync();
         }
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013")]
-    public void ShouldBeAbleToClickElementThatIsOutOfViewInANestedFrameThatIsOutOfView()
+    public async Task ShouldBeAbleToClickElementThatIsOutOfViewInANestedFrameThatIsOutOfView()
     {
         try
         {
-            Driver.Url = Urls.WhereIs("scrolling_tests/page_with_nested_scrolling_frames_out_of_view.html");
-            Driver.SwitchTo().Frame("scrolling_frame");
-            Driver.SwitchTo().Frame("nested_scrolling_frame");
-            IWebElement element = Driver.FindElement(By.Name("scroll_checkbox"));
-            element.Click();
-            Assert.That(element.Selected, "Element is not selected");
+            await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scrolling_tests/page_with_nested_scrolling_frames_out_of_view.html"));
+            await Driver.SwitchTo().FrameAsync("scrolling_frame");
+            await Driver.SwitchTo().FrameAsync("nested_scrolling_frame");
+            IWebElement element = await Driver.FindElementAsync(By.Name("scroll_checkbox"));
+            await element.ClickAsync();
+            Assert.That(await element.IsSelectedAsync(), "Element is not selected");
         }
         finally
         {
-            Driver.SwitchTo().DefaultContent();
+            await Driver.SwitchTo().DefaultContentAsync();
         }
     }
 
     [Test]
-    public void ShouldNotScrollWhenGettingElementSize()
+    public async Task ShouldNotScrollWhenGettingElementSize()
     {
-        Driver.Url = Urls.WhereIs("scroll3.html");
-        double scrollTop = GetScrollTop();
-        Size ignoredSize = Driver.FindElement(By.Id("button1")).Size;
-        Assert.That(GetScrollTop(), Is.EqualTo(scrollTop));
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scroll3.html"));
+        double scrollTop = await GetScrollTop();
+        Size ignoredSize = await (await Driver.FindElementAsync(By.Id("button1"))).GetSizeAsync();
+        Assert.That(await GetScrollTop(), Is.EqualTo(scrollTop));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1314462")]
-    public void ShouldBeAbleToClickElementInATallFrame()
+    public async Task ShouldBeAbleToClickElementInATallFrame()
     {
-        Driver.Url = Urls.WhereIs("scrolling_tests/page_with_tall_frame.html");
-        Driver.SwitchTo().Frame("tall_frame");
-        IWebElement element = Driver.FindElement(By.Name("checkbox"));
-        element.Click();
-        Assert.That(element.Selected, "Element is not selected");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scrolling_tests/page_with_tall_frame.html"));
+        await Driver.SwitchTo().FrameAsync("tall_frame");
+        IWebElement element = await Driver.FindElementAsync(By.Name("checkbox"));
+        await element.ClickAsync();
+        Assert.That(await element.IsSelectedAsync(), "Element is not selected");
     }
 
     //------------------------------------------------------------------
@@ -255,27 +255,27 @@ public class ClickScrollingTests : DriverTestFixture
     [Test]
     [IgnoreBrowser(Browser.IE, "Clicking label is not changing checkbox")]
     [IgnoreTarget("net48", "Cannot create inline page with UrlBuilder")]
-    public void ShouldBeAbleToClickInlineTextElementWithChildElementAfterScrolling()
+    public async Task ShouldBeAbleToClickInlineTextElementWithChildElementAfterScrolling()
     {
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
             .WithBody(
-                "<div style='height: 2000px;'>Force scroll needed</div><label id='wrapper'>wraps a checkbox <input id='check' type='checkbox' checked='checked'/></label>"));
-        IWebElement label = Driver.FindElement(By.Id("wrapper"));
-        label.Click();
-        IWebElement checkbox = Driver.FindElement(By.Id("check"));
-        Assert.That(checkbox.Selected, Is.False, "Checkbox should not be selected after click");
+                "<div style='height: 2000px;'>Force scroll needed</div><label id='wrapper'>wraps a checkbox <input id='check' type='checkbox' checked='checked'/></label>")));
+        IWebElement label = await Driver.FindElementAsync(By.Id("wrapper"));
+        await label.ClickAsync();
+        IWebElement checkbox = await Driver.FindElementAsync(By.Id("check"));
+        Assert.That(await checkbox.IsSelectedAsync(), Is.False, "Checkbox should not be selected after click");
     }
 
-    private double GetScrollTop()
+    private async Task<double> GetScrollTop()
     {
-        return double.Parse(((IJavaScriptExecutor)Driver).ExecuteScript("return document.body.scrollTop;").ToString());
+        return double.Parse((await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return document.body.scrollTop;")).ToString());
     }
 
-    private Func<bool> TitleToBe(string desiredTitle)
+    private Func<Task<bool>> TitleToBe(string desiredTitle)
     {
-        return () =>
+        return async () =>
         {
-            return Driver.Title == desiredTitle;
+            return await Driver.GetTitleAsync() == desiredTitle;
         };
     }
 }

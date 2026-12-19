@@ -17,17 +17,18 @@
 // under the License.
 // </copyright>
 
+using System.Threading.Tasks;
 using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Testing.NUnit.Environment;
 
 namespace OpenQA.Selenium.Remote;
 
 // This is a simple wrapper class to create a RemoteWebDriver that
-// has no parameters in the constructor.
-public class ChromeRemoteWebDriver : RemoteWebDriver
+// needs no parameters.
+public static class ChromeRemoteWebDriver
 {
-    public ChromeRemoteWebDriver()
-        : base(RemoteSeleniumServer.ServerUri, new ChromeOptions())
+    public static Task<RemoteWebDriver> CreateAsync()
     {
+        return RemoteWebDriver.CreateAsync(RemoteSeleniumServer.ServerUri, new ChromeOptions());
     }
 }

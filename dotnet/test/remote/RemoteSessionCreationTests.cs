@@ -20,6 +20,7 @@
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using OpenQA.Selenium.Testing.NUnit;
 
@@ -29,47 +30,47 @@ namespace OpenQA.Selenium.Remote;
 public class RemoteSessionCreationTests : DriverTestFixture
 {
     [Test]
-    public void CreateChromeRemoteSession()
+    public async Task CreateChromeRemoteSession()
     {
-        IWebDriver chrome = new ChromeRemoteWebDriver();
-        chrome.Url = Urls.XhtmlTestPage;
+        IWebDriver chrome = await ChromeRemoteWebDriver.CreateAsync();
+        await chrome.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
         try
         {
-            Assert.That(chrome.Title, Is.EqualTo("XHTML Test Page"));
+            Assert.That(await chrome.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
         }
         finally
         {
-            chrome.Quit();
+            await chrome.QuitAsync();
         }
     }
 
     [Test]
-    public void CreateFirefoxRemoteSession()
+    public async Task CreateFirefoxRemoteSession()
     {
-        IWebDriver firefox = new FirefoxRemoteWebDriver();
-        firefox.Url = Urls.XhtmlTestPage;
+        IWebDriver firefox = await FirefoxRemoteWebDriver.CreateAsync();
+        await firefox.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
         try
         {
-            Assert.That(firefox.Title, Is.EqualTo("XHTML Test Page"));
+            Assert.That(await firefox.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
         }
         finally
         {
-            firefox.Quit();
+            await firefox.QuitAsync();
         }
     }
 
     [Test]
-    public void CreateEdgeRemoteSession()
+    public async Task CreateEdgeRemoteSession()
     {
-        IWebDriver edge = new EdgeRemoteWebDriver();
-        edge.Url = Urls.XhtmlTestPage;
+        IWebDriver edge = await EdgeRemoteWebDriver.CreateAsync();
+        await edge.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
         try
         {
-            Assert.That(edge.Title, Is.EqualTo("XHTML Test Page"));
+            Assert.That(await edge.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
         }
         finally
         {
-            edge.Quit();
+            await edge.QuitAsync();
         }
     }
 

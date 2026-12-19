@@ -28,113 +28,113 @@ namespace OpenQA.Selenium.Tests;
 public class CorrectEventFiringTests : DriverTestFixture
 {
     [Test]
-    public void ShouldFireFocusEventWhenClicking()
+    public async Task ShouldFireFocusEventWhenClicking()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        ClickOnElementWhichRecordsEvents(Driver);
+        await ClickOnElementWhichRecordsEvents(Driver);
 
-        AssertEventFired("focus", Driver);
+        await AssertEventFired("focus", Driver);
     }
 
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.Safari, "Safari driver does not support multiple instances")]
-    public void ShouldFireFocusEventInNonTopmostWindow()
+    public async Task ShouldFireFocusEventInNonTopmostWindow()
     {
-        IWebDriver driver2 = CreateDriverInstance();
+        IWebDriver driver2 = await CreateDriverInstanceAsync();
         try
         {
             // topmost
-            driver2.Url = Urls.JavascriptPage;
-            ClickOnElementWhichRecordsEvents(driver2);
-            AssertEventFired("focus", driver2);
+            await driver2.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+            await ClickOnElementWhichRecordsEvents(driver2);
+            await AssertEventFired("focus", driver2);
 
             // non-topmost
-            Driver.Url = Urls.JavascriptPage;
-            ClickOnElementWhichRecordsEvents(Driver);
-            AssertEventFired("focus", Driver);
+            await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+            await ClickOnElementWhichRecordsEvents(Driver);
+            await AssertEventFired("focus", Driver);
 
         }
         finally
         {
-            driver2.Quit();
+            await driver2.QuitAsync();
         }
     }
 
     [Test]
-    public void ShouldFireClickEventWhenClicking()
+    public async Task ShouldFireClickEventWhenClicking()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        ClickOnElementWhichRecordsEvents(Driver);
+        await ClickOnElementWhichRecordsEvents(Driver);
 
-        AssertEventFired("click", Driver);
+        await AssertEventFired("click", Driver);
     }
 
     [Test]
-    public void ShouldFireMouseDownEventWhenClicking()
+    public async Task ShouldFireMouseDownEventWhenClicking()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        ClickOnElementWhichRecordsEvents(Driver);
+        await ClickOnElementWhichRecordsEvents(Driver);
 
-        AssertEventFired("mousedown", Driver);
+        await AssertEventFired("mousedown", Driver);
     }
 
     [Test]
-    public void ShouldFireMouseUpEventWhenClicking()
+    public async Task ShouldFireMouseUpEventWhenClicking()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        ClickOnElementWhichRecordsEvents(Driver);
+        await ClickOnElementWhichRecordsEvents(Driver);
 
-        AssertEventFired("mouseup", Driver);
+        await AssertEventFired("mouseup", Driver);
     }
 
     [Test]
-    public void ShouldFireMouseOverEventWhenClicking()
+    public async Task ShouldFireMouseOverEventWhenClicking()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        ClickOnElementWhichRecordsEvents(Driver);
+        await ClickOnElementWhichRecordsEvents(Driver);
 
-        AssertEventFired("mouseover", Driver);
+        await AssertEventFired("mouseover", Driver);
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not report mouse move event when clicking")]
-    public void ShouldFireMouseMoveEventWhenClicking()
+    public async Task ShouldFireMouseMoveEventWhenClicking()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
         // This bears some explanation. In certain cases, if the prior test
         // leaves the mouse cursor immediately over the wrong element, then
         // the mousemove event may not get fired, because the mouse does not
         // actually move. Prevent this situation by forcing the mouse to move
         // to the origin.
-        new Actions(Driver).MoveToElement(Driver.FindElement(By.TagName("body"))).Perform();
+        await new Actions(Driver).MoveToElement(await Driver.FindElementAsync(By.TagName("body"))).PerformAsync();
 
-        ClickOnElementWhichRecordsEvents(Driver);
+        await ClickOnElementWhichRecordsEvents(Driver);
 
-        AssertEventFired("mousemove", Driver);
+        await AssertEventFired("mousemove", Driver);
     }
 
     [Test]
-    public void ShouldNotThrowIfEventHandlerThrows()
+    public async Task ShouldNotThrowIfEventHandlerThrows()
     {
-        Driver.Url = Urls.JavascriptPage;
-        Driver.FindElement(By.Id("throwing-mouseover")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        await (await Driver.FindElementAsync(By.Id("throwing-mouseover"))).ClickAsync();
     }
 
     [Test]
-    public void ShouldFireEventsInTheRightOrder()
+    public async Task ShouldFireEventsInTheRightOrder()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        ClickOnElementWhichRecordsEvents(Driver);
+        await ClickOnElementWhichRecordsEvents(Driver);
 
-        string text = Driver.FindElement(By.Id("result")).Text;
+        string text = await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync();
 
         int lastIndex = -1;
         List<string> eventList = new List<string>() { "mousedown", "focus", "mouseup", "click" };
@@ -149,196 +149,196 @@ public class CorrectEventFiringTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldIssueMouseDownEvents()
+    public async Task ShouldIssueMouseDownEvents()
     {
-        Driver.Url = Urls.JavascriptPage;
-        Driver.FindElement(By.Id("mousedown")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        await (await Driver.FindElementAsync(By.Id("mousedown"))).ClickAsync();
 
-        String result = Driver.FindElement(By.Id("result")).Text;
+        String result = await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync();
         Assert.That(result, Is.EqualTo("mouse down"));
     }
 
     [Test]
-    public void ShouldIssueClickEvents()
+    public async Task ShouldIssueClickEvents()
     {
-        Driver.Url = Urls.JavascriptPage;
-        Driver.FindElement(By.Id("mouseclick")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        await (await Driver.FindElementAsync(By.Id("mouseclick"))).ClickAsync();
 
-        String result = Driver.FindElement(By.Id("result")).Text;
+        String result = await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync();
         Assert.That(result, Is.EqualTo("mouse click"));
     }
 
     [Test]
-    public void ShouldIssueMouseUpEvents()
+    public async Task ShouldIssueMouseUpEvents()
     {
-        Driver.Url = Urls.JavascriptPage;
-        Driver.FindElement(By.Id("mouseup")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        await (await Driver.FindElementAsync(By.Id("mouseup"))).ClickAsync();
 
-        String result = Driver.FindElement(By.Id("result")).Text;
+        String result = await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync();
         Assert.That(result, Is.EqualTo("mouse up"));
     }
 
     [Test]
-    public void MouseEventsShouldBubbleUpToContainingElements()
+    public async Task MouseEventsShouldBubbleUpToContainingElements()
     {
-        Driver.Url = Urls.JavascriptPage;
-        Driver.FindElement(By.Id("child")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        await (await Driver.FindElementAsync(By.Id("child"))).ClickAsync();
 
-        String result = Driver.FindElement(By.Id("result")).Text;
+        String result = await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync();
         Assert.That(result, Is.EqualTo("mouse down"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox)]
-    public void ShouldEmitOnChangeEventsWhenSelectingElements()
+    public async Task ShouldEmitOnChangeEventsWhenSelectingElements()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
         //Intentionally not looking up the select tag.  See selenium r7937 for details.
-        ReadOnlyCollection<IWebElement> allOptions = Driver.FindElements(By.XPath("//select[@id='selector']//option"));
+        ReadOnlyCollection<IWebElement> allOptions = await Driver.FindElementsAsync(By.XPath("//select[@id='selector']//option"));
 
-        String initialTextValue = Driver.FindElement(By.Id("result")).Text;
+        String initialTextValue = await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync();
 
         IWebElement foo = allOptions[0];
         IWebElement bar = allOptions[1];
 
-        foo.Click();
-        Assert.That(Driver.FindElement(By.Id("result")).Text, Is.EqualTo(initialTextValue));
-        bar.Click();
-        Assert.That(Driver.FindElement(By.Id("result")).Text, Is.EqualTo("bar"));
+        await foo.ClickAsync();
+        Assert.That(await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync(), Is.EqualTo(initialTextValue));
+        await bar.ClickAsync();
+        Assert.That(await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync(), Is.EqualTo("bar"));
     }
 
     [Test]
-    public void ShouldEmitOnClickEventsWhenSelectingElements()
+    public async Task ShouldEmitOnClickEventsWhenSelectingElements()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
         // Intentionally not looking up the select tag. See selenium r7937 for details.
-        ReadOnlyCollection<IWebElement> allOptions = Driver.FindElements(By.XPath("//select[@id='selector2']//option"));
+        ReadOnlyCollection<IWebElement> allOptions = await Driver.FindElementsAsync(By.XPath("//select[@id='selector2']//option"));
 
         IWebElement foo = allOptions[0];
         IWebElement bar = allOptions[1];
 
-        foo.Click();
-        Assert.That(Driver.FindElement(By.Id("result")).Text, Is.EqualTo("foo"));
-        bar.Click();
-        Assert.That(Driver.FindElement(By.Id("result")).Text, Is.EqualTo("bar"));
+        await foo.ClickAsync();
+        Assert.That(await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync(), Is.EqualTo("foo"));
+        await bar.ClickAsync();
+        Assert.That(await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync(), Is.EqualTo("bar"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "IE does not fire change event when clicking on checkbox")]
-    public void ShouldEmitOnChangeEventsWhenChangingTheStateOfACheckbox()
+    public async Task ShouldEmitOnChangeEventsWhenChangingTheStateOfACheckbox()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement checkbox = Driver.FindElement(By.Id("checkbox"));
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement checkbox = await Driver.FindElementAsync(By.Id("checkbox"));
 
-        checkbox.Click();
-        Assert.That(Driver.FindElement(By.Id("result")).Text, Is.EqualTo("checkbox thing"));
+        await checkbox.ClickAsync();
+        Assert.That(await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync(), Is.EqualTo("checkbox thing"));
     }
 
     [Test]
-    public void ShouldEmitClickEventWhenClickingOnATextInputElement()
+    public async Task ShouldEmitClickEventWhenClickingOnATextInputElement()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement clicker = Driver.FindElement(By.Id("clickField"));
-        clicker.Click();
+        IWebElement clicker = await Driver.FindElementAsync(By.Id("clickField"));
+        await clicker.ClickAsync();
 
-        Assert.That(clicker.GetAttribute("value"), Is.EqualTo("Clicked"));
+        Assert.That(await clicker.GetAttributeAsync("value"), Is.EqualTo("Clicked"));
     }
 
     [Test]
-    public void ShouldFireTwoClickEventsWhenClickingOnALabel()
+    public async Task ShouldFireTwoClickEventsWhenClickingOnALabel()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        Driver.FindElement(By.Id("labelForCheckbox")).Click();
+        await (await Driver.FindElementAsync(By.Id("labelForCheckbox"))).ClickAsync();
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        Assert.That(() => WaitFor(() => { return result.Text.Contains("labelclick chboxclick"); }, "Did not find text: " + result.Text), Throws.Nothing);
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        Assert.That(async () => await WaitForAsync(async () => { return (await result.GetTextAsync()).Contains("labelclick chboxclick"); }, "Did not find text: " + await result.GetTextAsync()), Throws.Nothing);
     }
 
     [Test]
-    public void ClearingAnElementShouldCauseTheOnChangeHandlerToFire()
+    public async Task ClearingAnElementShouldCauseTheOnChangeHandlerToFire()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("clearMe"));
-        element.Clear();
+        IWebElement element = await Driver.FindElementAsync(By.Id("clearMe"));
+        await element.ClearAsync();
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        Assert.That(result.Text.Trim(), Is.EqualTo("Cleared"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        Assert.That((await result.GetTextAsync()).Trim(), Is.EqualTo("Cleared"));
     }
 
     [Test]
-    public void SendingKeysToAnotherElementShouldCauseTheBlurEventToFire()
+    public async Task SendingKeysToAnotherElementShouldCauseTheBlurEventToFire()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement element = Driver.FindElement(By.Id("theworks"));
-        element.SendKeys("foo");
-        IWebElement element2 = Driver.FindElement(By.Id("changeable"));
-        element2.SendKeys("bar");
-        AssertEventFired("blur", Driver);
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("theworks"));
+        await element.SendKeysAsync("foo");
+        IWebElement element2 = await Driver.FindElementAsync(By.Id("changeable"));
+        await element2.SendKeysAsync("bar");
+        await AssertEventFired("blur", Driver);
     }
 
     [Test]
     [IgnoreBrowser(Browser.Safari, "Safari driver does not support multiple instances")]
-    public void SendingKeysToAnotherElementShouldCauseTheBlurEventToFireInNonTopmostWindow()
+    public async Task SendingKeysToAnotherElementShouldCauseTheBlurEventToFireInNonTopmostWindow()
     {
-        IWebDriver driver2 = CreateDriverInstance();
+        IWebDriver driver2 = await CreateDriverInstanceAsync();
         IWebElement element;
         IWebElement element2;
         try
         {
             // topmost
-            driver2.Url = Urls.JavascriptPage;
-            element = driver2.FindElement(By.Id("theworks"));
-            element.SendKeys("foo");
-            element2 = driver2.FindElement(By.Id("changeable"));
-            element2.SendKeys("bar");
-            AssertEventFired("blur", driver2);
+            await driver2.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+            element = await driver2.FindElementAsync(By.Id("theworks"));
+            await element.SendKeysAsync("foo");
+            element2 = await driver2.FindElementAsync(By.Id("changeable"));
+            await element2.SendKeysAsync("bar");
+            await AssertEventFired("blur", driver2);
 
             // non-topmost
-            Driver.Url = Urls.JavascriptPage;
-            element = Driver.FindElement(By.Id("theworks"));
-            element.SendKeys("foo");
-            element2 = Driver.FindElement(By.Id("changeable"));
-            element2.SendKeys("bar");
-            AssertEventFired("blur", Driver);
+            await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+            element = await Driver.FindElementAsync(By.Id("theworks"));
+            await element.SendKeysAsync("foo");
+            element2 = await Driver.FindElementAsync(By.Id("changeable"));
+            await element2.SendKeysAsync("bar");
+            await AssertEventFired("blur", Driver);
         }
         finally
         {
-            driver2.Quit();
+            await driver2.QuitAsync();
         }
 
-        Driver.Url = Urls.JavascriptPage;
-        element = Driver.FindElement(By.Id("theworks"));
-        element.SendKeys("foo");
-        element2 = Driver.FindElement(By.Id("changeable"));
-        element2.SendKeys("bar");
-        AssertEventFired("blur", Driver);
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        element = await Driver.FindElementAsync(By.Id("theworks"));
+        await element.SendKeysAsync("foo");
+        element2 = await Driver.FindElementAsync(By.Id("changeable"));
+        await element2.SendKeysAsync("bar");
+        await AssertEventFired("blur", Driver);
     }
 
     [Test]
-    public void SendingKeysToAnElementShouldCauseTheFocusEventToFire()
+    public async Task SendingKeysToAnElementShouldCauseTheFocusEventToFire()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement element = Driver.FindElement(By.Id("theworks"));
-        element.SendKeys("foo");
-        AssertEventFired("focus", Driver);
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("theworks"));
+        await element.SendKeysAsync("foo");
+        await AssertEventFired("focus", Driver);
     }
 
     [Test]
-    public void SendingKeysToAFocusedElementShouldNotBlurThatElement()
+    public async Task SendingKeysToAFocusedElementShouldNotBlurThatElement()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement element = Driver.FindElement(By.Id("theworks"));
-        element.Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("theworks"));
+        await element.ClickAsync();
 
         //Wait until focused
         bool focused = false;
-        IWebElement result = Driver.FindElement(By.Id("result"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
         for (int i = 0; i < 5; ++i)
         {
-            string fired = result.Text;
+            string fired = await result.GetTextAsync();
             if (fired.Contains("focus"))
             {
                 focused = true;
@@ -350,69 +350,69 @@ public class CorrectEventFiringTests : DriverTestFixture
 
         Assert.That(focused, Is.True, "Clicking on element didn't focus it in time - can't proceed so failing");
 
-        element.SendKeys("a");
-        AssertEventNotFired("blur");
+        await element.SendKeysAsync("a");
+        await AssertEventNotFired("blur");
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Clicking on child does blur parent, whether focused or not.")]
-    public void ClickingAnUnfocusableChildShouldNotBlurTheParent()
+    public async Task ClickingAnUnfocusableChildShouldNotBlurTheParent()
     {
-        if (TestUtilities.IsOldIE(Driver))
+        if (await TestUtilities.IsOldIE(Driver))
         {
             return;
         }
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
         // Click on parent, giving it the focus.
-        IWebElement parent = Driver.FindElement(By.Id("hideOnBlur"));
-        parent.Click();
-        AssertEventNotFired("blur");
+        IWebElement parent = await Driver.FindElementAsync(By.Id("hideOnBlur"));
+        await parent.ClickAsync();
+        await AssertEventNotFired("blur");
         // Click on child. It is not focusable, so focus should stay on the parent.
-        Driver.FindElement(By.Id("hideOnBlurChild")).Click();
+        await (await Driver.FindElementAsync(By.Id("hideOnBlurChild"))).ClickAsync();
         Thread.Sleep(2000);
-        Assert.That(parent.Displayed, Is.True, "#hideOnBlur should still be displayed after click");
-        AssertEventNotFired("blur");
+        Assert.That(await parent.IsDisplayedAsync(), Is.True, "#hideOnBlur should still be displayed after click");
+        await AssertEventNotFired("blur");
         // Click elsewhere, and let the element disappear.
-        Driver.FindElement(By.Id("result")).Click();
-        AssertEventFired("blur", Driver);
+        await (await Driver.FindElementAsync(By.Id("result"))).ClickAsync();
+        await AssertEventFired("blur", Driver);
     }
 
     [Test]
-    public void SubmittingFormFromFormElementShouldFireOnSubmitForThatForm()
+    public async Task SubmittingFormFromFormElementShouldFireOnSubmitForThatForm()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement formElement = Driver.FindElement(By.Id("submitListeningForm"));
-        formElement.Submit();
-        AssertEventFired("form-onsubmit", Driver);
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement formElement = await Driver.FindElementAsync(By.Id("submitListeningForm"));
+        await formElement.SubmitAsync();
+        await AssertEventFired("form-onsubmit", Driver);
     }
 
     [Test]
-    public void SubmittingFormFromFormInputSubmitElementShouldFireOnSubmitForThatForm()
+    public async Task SubmittingFormFromFormInputSubmitElementShouldFireOnSubmitForThatForm()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement submit = Driver.FindElement(By.Id("submitListeningForm-submit"));
-        submit.Submit();
-        AssertEventFired("form-onsubmit", Driver);
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement submit = await Driver.FindElementAsync(By.Id("submitListeningForm-submit"));
+        await submit.SubmitAsync();
+        await AssertEventFired("form-onsubmit", Driver);
     }
 
     [Test]
-    public void SubmittingFormFromFormInputTextElementShouldFireOnSubmitForThatFormAndNotClickOnThatInput()
+    public async Task SubmittingFormFromFormInputTextElementShouldFireOnSubmitForThatFormAndNotClickOnThatInput()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement submit = Driver.FindElement(By.Id("submitListeningForm-submit"));
-        submit.Submit();
-        AssertEventFired("form-onsubmit", Driver);
-        AssertEventNotFired("text-onclick");
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement submit = await Driver.FindElementAsync(By.Id("submitListeningForm-submit"));
+        await submit.SubmitAsync();
+        await AssertEventFired("form-onsubmit", Driver);
+        await AssertEventNotFired("text-onclick");
     }
 
     [Test]
-    public void UploadingFileShouldFireOnChangeEvent()
+    public async Task UploadingFileShouldFireOnChangeEvent()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement uploadElement = Driver.FindElement(By.Id("upload"));
-        IWebElement result = Driver.FindElement(By.Id("fileResults"));
-        Assert.That(result.Text, Is.Empty);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement uploadElement = await Driver.FindElementAsync(By.Id("upload"));
+        IWebElement result = await Driver.FindElementAsync(By.Id("fileResults"));
+        Assert.That(await result.GetTextAsync(), Is.Empty);
 
         string filePath = System.IO.Path.Combine(EnvironmentManager.Instance.CurrentDirectory, "test.txt");
         System.IO.FileInfo inputFile = new System.IO.FileInfo(filePath);
@@ -420,56 +420,56 @@ public class CorrectEventFiringTests : DriverTestFixture
         inputFileWriter.WriteLine("Hello world");
         inputFileWriter.Close();
 
-        uploadElement.SendKeys(inputFile.FullName);
+        await uploadElement.SendKeysAsync(inputFile.FullName);
         // Shift focus to something else because send key doesn't make the focus leave
-        Driver.FindElement(By.Id("id-name1")).Click();
+        await (await Driver.FindElementAsync(By.Id("id-name1"))).ClickAsync();
 
         inputFile.Delete();
-        Assert.That(result.Text, Is.EqualTo("changed"));
+        Assert.That(await result.GetTextAsync(), Is.EqualTo("changed"));
     }
 
     [Test]
-    public void ShouldReportTheXAndYCoordinatesWhenClicking()
+    public async Task ShouldReportTheXAndYCoordinatesWhenClicking()
     {
-        Driver.Url = Urls.ClickEventPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.ClickEventPage);
 
-        IWebElement element = Driver.FindElement(By.Id("eventish"));
-        element.Click();
+        IWebElement element = await Driver.FindElementAsync(By.Id("eventish"));
+        await element.ClickAsync();
 
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(2);
-        string clientX = Driver.FindElement(By.Id("clientX")).Text;
-        string clientY = Driver.FindElement(By.Id("clientY")).Text;
-        Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(0);
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromSeconds(2));
+        string clientX = await (await Driver.FindElementAsync(By.Id("clientX"))).GetTextAsync();
+        string clientY = await (await Driver.FindElementAsync(By.Id("clientY"))).GetTextAsync();
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromSeconds(0));
 
         Assert.That(clientX, Is.Not.EqualTo("0"));
         Assert.That(clientY, Is.Not.EqualTo("0"));
     }
 
     [Test]
-    public void ClickEventsShouldBubble()
+    public async Task ClickEventsShouldBubble()
     {
-        Driver.Url = Urls.ClicksPage;
-        Driver.FindElement(By.Id("bubblesFrom")).Click();
-        bool eventBubbled = (bool)((IJavaScriptExecutor)Driver).ExecuteScript("return !!window.bubbledClick;");
+        await Driver.Navigate().GoToUrlAsync(Urls.ClicksPage);
+        await (await Driver.FindElementAsync(By.Id("bubblesFrom"))).ClickAsync();
+        bool eventBubbled = (bool)await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return !!window.bubbledClick;");
         Assert.That(eventBubbled, Is.True, "Event didn't bubble up");
     }
 
     [Test]
-    public void ClickOverlappingElements()
+    public async Task ClickOverlappingElements()
     {
-        if (TestUtilities.IsOldIE(Driver))
+        if (await TestUtilities.IsOldIE(Driver))
         {
             Assert.Ignore("Not supported on IE < 9");
         }
 
-        Driver.Url = Urls.WhereIs("click_tests/overlapping_elements.html");
-        Assert.That(() => Driver.FindElement(By.Id("under")).Click(), Throws.InstanceOf<ElementClickInterceptedException>().Or.InstanceOf<WebDriverException>().With.Message.Contains("Other element would receive the click"));
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("click_tests/overlapping_elements.html"));
+        Assert.That(async () => await (await Driver.FindElementAsync(By.Id("under"))).ClickAsync(), Throws.InstanceOf<ElementClickInterceptedException>().Or.InstanceOf<WebDriverException>().With.Message.Contains("Other element would receive the click"));
     }
 
     [Test]
-    public void ClickAnElementThatDisappear()
+    public async Task ClickAnElementThatDisappear()
     {
-        if (TestUtilities.IsOldIE(Driver))
+        if (await TestUtilities.IsOldIE(Driver))
         {
             Assert.Ignore("Not supported on IE < 9");
         }
@@ -481,27 +481,27 @@ public class CorrectEventFiringTests : DriverTestFixture
         expectedLogBuilder.AppendLine("mouseup in under (handled by under)");
         expectedLogBuilder.Append("mouseup in under (handled by body)");
 
-        Driver.Url = Urls.WhereIs("click_tests/disappearing_element.html");
-        Driver.FindElement(By.Id("over")).Click();
-        Assert.That(Driver.FindElement(By.Id("log")).Text, Does.StartWith(expectedLogBuilder.ToString()));
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("click_tests/disappearing_element.html"));
+        await (await Driver.FindElementAsync(By.Id("over"))).ClickAsync();
+        Assert.That(await (await Driver.FindElementAsync(By.Id("log"))).GetTextAsync(), Does.StartWith(expectedLogBuilder.ToString()));
     }
 
-    private void AssertEventNotFired(string eventName)
+    private async Task AssertEventNotFired(string eventName)
     {
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        string text = result.Text;
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        string text = await result.GetTextAsync();
         Assert.That(text, Does.Not.Contain(eventName));
     }
 
-    private void ClickOnElementWhichRecordsEvents(IWebDriver focusedDriver)
+    private async Task ClickOnElementWhichRecordsEvents(IWebDriver focusedDriver)
     {
-        focusedDriver.FindElement(By.Id("plainButton")).Click();
+        await (await focusedDriver.FindElementAsync(By.Id("plainButton"))).ClickAsync();
     }
 
-    private void AssertEventFired(string eventName, IWebDriver focusedDriver)
+    private async Task AssertEventFired(string eventName, IWebDriver focusedDriver)
     {
-        IWebElement result = focusedDriver.FindElement(By.Id("result"));
-        string text = result.Text;
+        IWebElement result = await focusedDriver.FindElementAsync(By.Id("result"));
+        string text = await result.GetTextAsync();
         Assert.That(text, Does.Contain(eventName));
     }
 }

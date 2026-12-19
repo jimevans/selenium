@@ -25,76 +25,76 @@ namespace OpenQA.Selenium.Support.Tests.UI;
 public class PopupWindowFinderTests : DriverTestFixture
 {
     [Test]
-    public void ShouldFindPopupWindowUsingAction()
+    public async Task ShouldFindPopupWindowUsingAction()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        string current = Driver.CurrentWindowHandle;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        string current = await Driver.GetCurrentWindowHandleAsync();
 
         PopupWindowFinder finder = new PopupWindowFinder(Driver);
-        string newHandle = finder.Invoke(() => { Driver.FindElement(By.LinkText("Open new window")).Click(); });
+        string newHandle = await finder.InvokeAsync(async () => { await (await Driver.FindElementAsync(By.LinkText("Open new window"))).ClickAsync(); });
 
         Assert.That(newHandle, Is.Not.Null.And.Not.Empty);
         Assert.That(newHandle, Is.Not.EqualTo(current));
 
-        Driver.SwitchTo().Window(newHandle);
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
-        Driver.Close();
+        await Driver.SwitchTo().WindowAsync(newHandle);
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
+        await Driver.CloseAsync();
 
-        Driver.SwitchTo().Window(current);
+        await Driver.SwitchTo().WindowAsync(current);
     }
 
     [Test]
-    public void ShouldFindPopupWindowUsingElementClick()
+    public async Task ShouldFindPopupWindowUsingElementClick()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        string current = Driver.CurrentWindowHandle;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        string current = await Driver.GetCurrentWindowHandleAsync();
 
         PopupWindowFinder finder = new PopupWindowFinder(Driver);
-        string newHandle = finder.Click(Driver.FindElement(By.LinkText("Open new window")));
+        string newHandle = await finder.ClickAsync(await Driver.FindElementAsync(By.LinkText("Open new window")));
 
         Assert.That(newHandle, Is.Not.Null.And.Not.Empty);
         Assert.That(newHandle, Is.Not.EqualTo(current));
 
-        Driver.SwitchTo().Window(newHandle);
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
-        Driver.Close();
+        await Driver.SwitchTo().WindowAsync(newHandle);
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
+        await Driver.CloseAsync();
 
-        Driver.SwitchTo().Window(current);
+        await Driver.SwitchTo().WindowAsync(current);
     }
 
     [Test]
-    public void ShouldFindMultiplePopupWindowsInSuccession()
+    public async Task ShouldFindMultiplePopupWindowsInSuccession()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        string first = Driver.CurrentWindowHandle;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        string first = await Driver.GetCurrentWindowHandleAsync();
 
         PopupWindowFinder finder = new PopupWindowFinder(Driver);
-        string second = finder.Click(Driver.FindElement(By.Name("windowOne")));
+        string second = await finder.ClickAsync(await Driver.FindElementAsync(By.Name("windowOne")));
         Assert.That(second, Is.Not.Null.And.Not.Empty);
         Assert.That(second, Is.Not.EqualTo(first));
 
         finder = new PopupWindowFinder(Driver);
-        string third = finder.Click(Driver.FindElement(By.Name("windowTwo")));
+        string third = await finder.ClickAsync(await Driver.FindElementAsync(By.Name("windowTwo")));
         Assert.That(third, Is.Not.Null.And.Not.Empty);
         Assert.That(third, Is.Not.EqualTo(first));
         Assert.That(third, Is.Not.EqualTo(second));
 
-        Driver.SwitchTo().Window(second);
-        Driver.Close();
+        await Driver.SwitchTo().WindowAsync(second);
+        await Driver.CloseAsync();
 
-        Driver.SwitchTo().Window(third);
-        Driver.Close();
+        await Driver.SwitchTo().WindowAsync(third);
+        await Driver.CloseAsync();
 
-        Driver.SwitchTo().Window(first);
+        await Driver.SwitchTo().WindowAsync(first);
     }
 
     [Test]
-    public void ShouldNotFindPopupWindowWhenNoneExists()
+    public async Task ShouldNotFindPopupWindowWhenNoneExists()
     {
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
         PopupWindowFinder finder = new PopupWindowFinder(Driver);
         Assert.That(
-            () => finder.Click(Driver.FindElement(By.Id("linkId"))),
+            async () => await finder.ClickAsync(await Driver.FindElementAsync(By.Id("linkId"))),
             Throws.TypeOf<WebDriverTimeoutException>());
     }
 }

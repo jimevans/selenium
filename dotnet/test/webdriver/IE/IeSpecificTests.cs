@@ -28,7 +28,7 @@ namespace OpenQA.Selenium.Tests.IE;
 public class IeSpecificTests : DriverTestFixture
 {
     [Test]
-    public void KeysTest()
+    public async Task KeysTest()
     {
         List<string> keyComboNames = new List<string>()
         {
@@ -77,8 +77,8 @@ public class IeSpecificTests : DriverTestFixture
         bool passed = true;
         string errors = string.Empty;
 
-        Driver.Url = Urls.WhereIs("keyboard_shortcut.html");
-        IWebElement body = Driver.FindElement(By.CssSelector("body"));
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("keyboard_shortcut.html"));
+        IWebElement body = await Driver.FindElementAsync(By.CssSelector("body"));
         Actions actions = new Actions(Driver);
         for (int i = 0; i < keyComboNames.Count; i++)
         {
@@ -97,8 +97,8 @@ public class IeSpecificTests : DriverTestFixture
                 actions.KeyUp(modifierCombonations[i][j]);
             }
 
-            actions.Perform();
-            string background = body.GetCssValue("background-color");
+            await actions.PerformAsync();
+            string background = await body.GetCssValueAsync("background-color");
             passed = passed && background == expectedColors[i];
             if (background != expectedColors[i])
             {
@@ -119,110 +119,110 @@ public class IeSpecificTests : DriverTestFixture
     }
 
     [Test]
-    public void InputOnChangeAlert()
+    public async Task InputOnChangeAlert()
     {
-        Driver.Url = Urls.AlertsPage;
-        Driver.FindElement(By.Id("input")).Clear();
-        IAlert alert = WaitFor<IAlert>(() => { return Driver.SwitchTo().Alert(); }, "No alert found");
-        alert.Accept();
+        await Driver.Navigate().GoToUrlAsync(Urls.AlertsPage);
+        await (await Driver.FindElementAsync(By.Id("input"))).ClearAsync();
+        IAlert alert = await WaitForAsync<IAlert>(async () => { return await Driver.SwitchTo().AlertAsync(); }, "No alert found");
+        await alert.AcceptAsync();
     }
 
     [Test]
-    public void ScrollingFrameTest()
+    public async Task ScrollingFrameTest()
     {
         try
         {
-            Driver.Url = Urls.WhereIs("frameScrollPage.html");
+            await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("frameScrollPage.html"));
 
-            WaitFor(FrameToExistAndBeSwitchedTo("scrolling_frame"), "No frame with name or id 'scrolling_frame' found");
-            IWebElement element = Driver.FindElement(By.Name("scroll_checkbox"));
-            element.Click();
-            Assert.That(element.Selected);
+            await WaitForAsync(FrameToExistAndBeSwitchedTo("scrolling_frame"), "No frame with name or id 'scrolling_frame' found");
+            IWebElement element = await Driver.FindElementAsync(By.Name("scroll_checkbox"));
+            await element.ClickAsync();
+            Assert.That(await element.IsSelectedAsync());
 
-            Driver.SwitchTo().DefaultContent();
+            await Driver.SwitchTo().DefaultContentAsync();
 
-            WaitFor(FrameToExistAndBeSwitchedTo("scrolling_child_frame"), "No frame with name or id 'scrolling_child_frame' found");
-            WaitFor(FrameToExistAndBeSwitchedTo("scrolling_frame"), "No frame with name or id 'scrolling_frame' found");
-            element = Driver.FindElement(By.Name("scroll_checkbox"));
-            element.Click();
-            Assert.That(element.Selected);
+            await WaitForAsync(FrameToExistAndBeSwitchedTo("scrolling_child_frame"), "No frame with name or id 'scrolling_child_frame' found");
+            await WaitForAsync(FrameToExistAndBeSwitchedTo("scrolling_frame"), "No frame with name or id 'scrolling_frame' found");
+            element = await Driver.FindElementAsync(By.Name("scroll_checkbox"));
+            await element.ClickAsync();
+            Assert.That(await element.IsSelectedAsync());
         }
         finally
         {
-            Driver.SwitchTo().DefaultContent();
+            await Driver.SwitchTo().DefaultContentAsync();
         }
     }
 
     [Test]
-    public void AlertSelectTest()
+    public async Task AlertSelectTest()
     {
-        Driver.Url = Urls.AlertsPage;
-        Driver.FindElement(By.Id("value1")).Click();
-        IAlert alert = WaitFor<IAlert>(() => { return Driver.SwitchTo().Alert(); }, "No alert found");
-        alert.Accept();
+        await Driver.Navigate().GoToUrlAsync(Urls.AlertsPage);
+        await (await Driver.FindElementAsync(By.Id("value1"))).ClickAsync();
+        IAlert alert = await WaitForAsync<IAlert>(async () => { return await Driver.SwitchTo().AlertAsync(); }, "No alert found");
+        await alert.AcceptAsync();
     }
 
     [Test]
-    public void ShouldBeAbleToBrowseTransformedXml()
+    public async Task ShouldBeAbleToBrowseTransformedXml()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        Driver.FindElement(By.Id("linkId")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await (await Driver.FindElementAsync(By.Id("linkId"))).ClickAsync();
 
         // Using transformed XML (Issue 1203)
-        Driver.Url = Urls.WhereIs("transformable.xml");
-        Driver.FindElement(By.Id("x")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("transformable.xml"));
+        await (await Driver.FindElementAsync(By.Id("x"))).ClickAsync();
         // Sleep is required; driver may not be fast enough after this Click().
         Thread.Sleep(2000);
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
 
         // Act on the result page to make sure the window handling is still valid.
-        Driver.FindElement(By.Id("linkId")).Click();
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await (await Driver.FindElementAsync(By.Id("linkId"))).ClickAsync();
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 
     [Test]
-    public void ShouldBeAbleToStartMoreThanOneInstanceOfTheIEDriverSimultaneously()
+    public async Task ShouldBeAbleToStartMoreThanOneInstanceOfTheIEDriverSimultaneously()
     {
-        IWebDriver secondDriver = new InternetExplorerDriver();
+        IWebDriver secondDriver = await InternetExplorerDriver.CreateAsync();
 
-        Driver.Url = Urls.XhtmlTestPage;
-        secondDriver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await secondDriver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
-        Assert.That(secondDriver.Title, Is.EqualTo("We Arrive Here"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
+        Assert.That(await secondDriver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
 
         // We only need to quit the second driver if the test passes
-        secondDriver.Quit();
+        await secondDriver.QuitAsync();
     }
 
     [Test]
-    public void ShouldPropagateSessionCookies()
+    public async Task ShouldPropagateSessionCookies()
     {
-        Driver.Url = Urls.WhereIs("sessionCookie.html");
-        IWebElement setColorButton = Driver.FindElement(By.Id("setcolorbutton"));
-        setColorButton.Click();
-        IWebElement openWindowButton = Driver.FindElement(By.Id("openwindowbutton"));
-        openWindowButton.Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("sessionCookie.html"));
+        IWebElement setColorButton = await Driver.FindElementAsync(By.Id("setcolorbutton"));
+        await setColorButton.ClickAsync();
+        IWebElement openWindowButton = await Driver.FindElementAsync(By.Id("openwindowbutton"));
+        await openWindowButton.ClickAsync();
         Thread.Sleep(2000);
-        string startWindow = Driver.CurrentWindowHandle;
-        Driver.SwitchTo().Window("cookiedestwindow");
-        string bodyStyle = Driver.FindElement(By.TagName("body")).GetAttribute("style");
-        Driver.Close();
-        Driver.SwitchTo().Window(startWindow);
+        string startWindow = await Driver.GetCurrentWindowHandleAsync();
+        await Driver.SwitchTo().WindowAsync("cookiedestwindow");
+        string bodyStyle = await (await Driver.FindElementAsync(By.TagName("body"))).GetAttributeAsync("style");
+        await Driver.CloseAsync();
+        await Driver.SwitchTo().WindowAsync(startWindow);
         Assert.That(bodyStyle, Does.Contain("BACKGROUND-COLOR: #80ffff").Or.Contain("background-color: rgb(128, 255, 255)"));
     }
 
     [Test]
-    public void ShouldHandleShowModalDialogWindows()
+    public async Task ShouldHandleShowModalDialogWindows()
     {
-        Driver.Url = Urls.AlertsPage;
-        string originalWindowHandle = Driver.CurrentWindowHandle;
-        IWebElement element = Driver.FindElement(By.Id("dialog"));
-        element.Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.AlertsPage);
+        string originalWindowHandle = await Driver.GetCurrentWindowHandleAsync();
+        IWebElement element = await Driver.FindElementAsync(By.Id("dialog"));
+        await element.ClickAsync();
 
-        WaitFor(() => { return Driver.WindowHandles.Count > 1; }, "Window count was not greater than 1");
+        await WaitForAsync(async () => { return (await Driver.GetWindowHandlesAsync()).Count > 1; }, "Window count was not greater than 1");
 
-        ReadOnlyCollection<string> windowHandles = Driver.WindowHandles;
+        ReadOnlyCollection<string> windowHandles = await Driver.GetWindowHandlesAsync();
         Assert.That(windowHandles, Has.Exactly(2).Items);
 
         string dialogHandle = string.Empty;
@@ -237,138 +237,138 @@ public class IeSpecificTests : DriverTestFixture
 
         Assert.That(dialogHandle, Is.Not.Empty);
 
-        Driver.SwitchTo().Window(dialogHandle);
-        IWebElement closeElement = Driver.FindElement(By.Id("close"));
-        closeElement.Click();
+        await Driver.SwitchTo().WindowAsync(dialogHandle);
+        IWebElement closeElement = await Driver.FindElementAsync(By.Id("close"));
+        await closeElement.ClickAsync();
 
-        WaitFor(() => { return Driver.WindowHandles.Count == 1; }, "Window count was not 1");
+        await WaitForAsync(async () => { return (await Driver.GetWindowHandlesAsync()).Count == 1; }, "Window count was not 1");
 
-        windowHandles = Driver.WindowHandles;
+        windowHandles = await Driver.GetWindowHandlesAsync();
         Assert.That(windowHandles, Has.One.Items);
-        Driver.SwitchTo().Window(originalWindowHandle);
+        await Driver.SwitchTo().WindowAsync(originalWindowHandle);
     }
 
     [Test]
-    public void ScrollTest()
+    public async Task ScrollTest()
     {
-        Driver.Url = Urls.WhereIs("scroll.html");
-        Driver.FindElement(By.Id("line8")).Click();
-        Assert.That(Driver.FindElement(By.Id("clicked")).Text, Is.EqualTo("line8"));
-        Driver.FindElement(By.Id("line1")).Click();
-        Assert.That(Driver.FindElement(By.Id("clicked")).Text, Is.EqualTo("line1"));
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scroll.html"));
+        await (await Driver.FindElementAsync(By.Id("line8"))).ClickAsync();
+        Assert.That(await (await Driver.FindElementAsync(By.Id("clicked"))).GetTextAsync(), Is.EqualTo("line8"));
+        await (await Driver.FindElementAsync(By.Id("line1"))).ClickAsync();
+        Assert.That(await (await Driver.FindElementAsync(By.Id("clicked"))).GetTextAsync(), Is.EqualTo("line1"));
     }
 
     [Test]
-    public void ShouldNotScrollOverflowElementsWhichAreVisible()
+    public async Task ShouldNotScrollOverflowElementsWhichAreVisible()
     {
-        Driver.Url = Urls.WhereIs("scroll2.html");
-        var list = Driver.FindElement(By.TagName("ul"));
-        var item = list.FindElement(By.Id("desired"));
-        item.Click();
-        Assert.That(((IJavaScriptExecutor)Driver).ExecuteScript("return arguments[0].scrollTop;", list), Is.Zero, "Should not have scrolled");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scroll2.html"));
+        var list = await Driver.FindElementAsync(By.TagName("ul"));
+        var item = await list.FindElementAsync(By.Id("desired"));
+        await item.ClickAsync();
+        Assert.That(await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return arguments[0].scrollTop;", list), Is.Zero, "Should not have scrolled");
     }
 
     [Test]
-    public void ShouldNotScrollIfAlreadyScrolledAndElementIsInView()
+    public async Task ShouldNotScrollIfAlreadyScrolledAndElementIsInView()
     {
-        Driver.Url = Urls.WhereIs("scroll3.html");
-        Driver.FindElement(By.Id("button1")).Click();
-        var scrollTop = GetScrollTop();
-        Driver.FindElement(By.Id("button2")).Click();
-        Assert.That(GetScrollTop(), Is.EqualTo(scrollTop));
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scroll3.html"));
+        await (await Driver.FindElementAsync(By.Id("button1"))).ClickAsync();
+        var scrollTop = await GetScrollTop();
+        await (await Driver.FindElementAsync(By.Id("button2"))).ClickAsync();
+        Assert.That(await GetScrollTop(), Is.EqualTo(scrollTop));
     }
 
     [Test]
-    public void ShouldBeAbleToHandleCascadingModalDialogs()
+    public async Task ShouldBeAbleToHandleCascadingModalDialogs()
     {
-        Driver.Url = Urls.WhereIs("modal_dialogs/modalindex.html");
-        string parentHandle = Driver.CurrentWindowHandle;
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("modal_dialogs/modalindex.html"));
+        string parentHandle = await Driver.GetCurrentWindowHandleAsync();
 
         // Launch first modal
-        Driver.FindElement(By.CssSelector("input[type='button'][value='btn1']")).Click();
-        WaitFor(() => { return Driver.WindowHandles.Count > 1; }, "Window count was not greater than 1");
-        ReadOnlyCollection<string> windows = Driver.WindowHandles;
+        await (await Driver.FindElementAsync(By.CssSelector("input[type='button'][value='btn1']"))).ClickAsync();
+        await WaitForAsync(async () => { return (await Driver.GetWindowHandlesAsync()).Count > 1; }, "Window count was not greater than 1");
+        ReadOnlyCollection<string> windows = await Driver.GetWindowHandlesAsync();
         string firstWindowHandle = windows.Except(new List<string>() { parentHandle }).First();
-        Driver.SwitchTo().Window(firstWindowHandle);
+        await Driver.SwitchTo().WindowAsync(firstWindowHandle);
         Assert.That(windows, Has.Exactly(2).Items);
 
         // Launch second modal
-        Driver.FindElement(By.CssSelector("input[type='button'][value='btn2']")).Click();
-        WaitFor(() => { return Driver.WindowHandles.Count > 2; }, "Window count was not greater than 2");
-        ReadOnlyCollection<string> windows_1 = Driver.WindowHandles;
+        await (await Driver.FindElementAsync(By.CssSelector("input[type='button'][value='btn2']"))).ClickAsync();
+        await WaitForAsync(async () => { return (await Driver.GetWindowHandlesAsync()).Count > 2; }, "Window count was not greater than 2");
+        ReadOnlyCollection<string> windows_1 = await Driver.GetWindowHandlesAsync();
         string secondWindowHandle = windows_1.Except(windows).First();
-        Driver.SwitchTo().Window(secondWindowHandle);
+        await Driver.SwitchTo().WindowAsync(secondWindowHandle);
         Assert.That(windows_1, Has.Exactly(3).Items);
 
         // Launch third modal
-        Driver.FindElement(By.CssSelector("input[type='button'][value='btn3']")).Click();
-        WaitFor(() => { return Driver.WindowHandles.Count > 3; }, "Window count was not greater than 3");
-        ReadOnlyCollection<string> windows_2 = Driver.WindowHandles;
+        await (await Driver.FindElementAsync(By.CssSelector("input[type='button'][value='btn3']"))).ClickAsync();
+        await WaitForAsync(async () => { return (await Driver.GetWindowHandlesAsync()).Count > 3; }, "Window count was not greater than 3");
+        ReadOnlyCollection<string> windows_2 = await Driver.GetWindowHandlesAsync();
         string finalWindowHandle = windows_2.Except(windows_1).First();
         Assert.That(windows_2, Has.Exactly(4).Items);
 
-        Driver.SwitchTo().Window(finalWindowHandle).Close();
-        Driver.SwitchTo().Window(secondWindowHandle).Close();
-        Driver.SwitchTo().Window(firstWindowHandle).Close();
-        Driver.SwitchTo().Window(parentHandle);
+        await (await Driver.SwitchTo().WindowAsync(finalWindowHandle)).CloseAsync();
+        await (await Driver.SwitchTo().WindowAsync(secondWindowHandle)).CloseAsync();
+        await (await Driver.SwitchTo().WindowAsync(firstWindowHandle)).CloseAsync();
+        await Driver.SwitchTo().WindowAsync(parentHandle);
     }
 
     [Test]
-    public void ShouldBeAbleToHandleCascadingModalDialogsLaunchedWithJavaScriptLinks()
+    public async Task ShouldBeAbleToHandleCascadingModalDialogsLaunchedWithJavaScriptLinks()
     {
-        Driver.Url = Urls.WhereIs("modal_dialogs/modalindex.html");
-        string parentHandle = Driver.CurrentWindowHandle;
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("modal_dialogs/modalindex.html"));
+        string parentHandle = await Driver.GetCurrentWindowHandleAsync();
 
         // Launch first modal
-        Driver.FindElement(By.CssSelector("a[id='lnk1']")).Click();
-        WaitFor(() => { return Driver.WindowHandles.Count > 1; }, "Window count was not greater than 1");
-        ReadOnlyCollection<string> windows = Driver.WindowHandles;
+        await (await Driver.FindElementAsync(By.CssSelector("a[id='lnk1']"))).ClickAsync();
+        await WaitForAsync(async () => { return (await Driver.GetWindowHandlesAsync()).Count > 1; }, "Window count was not greater than 1");
+        ReadOnlyCollection<string> windows = await Driver.GetWindowHandlesAsync();
         string firstWindowHandle = windows.Except(new List<string>() { parentHandle }).First();
-        Driver.SwitchTo().Window(firstWindowHandle);
+        await Driver.SwitchTo().WindowAsync(firstWindowHandle);
         Assert.That(windows, Has.Exactly(2).Items);
 
         // Launch second modal
-        Driver.FindElement(By.CssSelector("a[id='lnk2']")).Click();
+        await (await Driver.FindElementAsync(By.CssSelector("a[id='lnk2']"))).ClickAsync();
         Thread.Sleep(5000);
-        WaitFor(() => { return Driver.WindowHandles.Count > 2; }, "Window count was not greater than 2");
-        ReadOnlyCollection<string> windows_1 = Driver.WindowHandles;
+        await WaitForAsync(async () => { return (await Driver.GetWindowHandlesAsync()).Count > 2; }, "Window count was not greater than 2");
+        ReadOnlyCollection<string> windows_1 = await Driver.GetWindowHandlesAsync();
         string secondWindowHandle = windows_1.Except(windows).First();
-        Driver.SwitchTo().Window(secondWindowHandle);
+        await Driver.SwitchTo().WindowAsync(secondWindowHandle);
         Assert.That(windows_1, Has.Exactly(3).Items);
 
         // Launch third modal
-        Driver.FindElement(By.CssSelector("a[id='lnk3']")).Click();
-        WaitFor(() => { return Driver.WindowHandles.Count > 3; }, "Window count was not greater than 3");
-        ReadOnlyCollection<string> windows_2 = Driver.WindowHandles;
+        await (await Driver.FindElementAsync(By.CssSelector("a[id='lnk3']"))).ClickAsync();
+        await WaitForAsync(async () => { return (await Driver.GetWindowHandlesAsync()).Count > 3; }, "Window count was not greater than 3");
+        ReadOnlyCollection<string> windows_2 = await Driver.GetWindowHandlesAsync();
         string finalWindowHandle = windows_2.Except(windows_1).First();
         Assert.That(windows_2, Has.Exactly(4).Items);
 
-        Driver.SwitchTo().Window(finalWindowHandle).Close();
-        Driver.SwitchTo().Window(secondWindowHandle).Close();
-        Driver.SwitchTo().Window(firstWindowHandle).Close();
-        Driver.SwitchTo().Window(parentHandle);
+        await (await Driver.SwitchTo().WindowAsync(finalWindowHandle)).CloseAsync();
+        await (await Driver.SwitchTo().WindowAsync(secondWindowHandle)).CloseAsync();
+        await (await Driver.SwitchTo().WindowAsync(firstWindowHandle)).CloseAsync();
+        await Driver.SwitchTo().WindowAsync(parentHandle);
     }
 
     [Test]
-    public void TestInvisibleZOrder()
+    public async Task TestInvisibleZOrder()
     {
-        Driver.Url = Urls.WhereIs("elementObscuredByInvisibleElement.html");
-        IWebElement element = Driver.FindElement(By.CssSelector("#gLink"));
-        element.Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("elementObscuredByInvisibleElement.html"));
+        IWebElement element = await Driver.FindElementAsync(By.CssSelector("#gLink"));
+        await element.ClickAsync();
     }
 
-    private long GetScrollTop()
+    private async Task<long> GetScrollTop()
     {
-        return (long)((IJavaScriptExecutor)Driver).ExecuteScript("return document.body.scrollTop;");
+        return (long)await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return document.body.scrollTop;");
     }
 
-    private Func<bool> FrameToExistAndBeSwitchedTo(string frameName)
+    private Func<Task<bool>> FrameToExistAndBeSwitchedTo(string frameName)
     {
-        return () =>
+        return async () =>
         {
             try
             {
-                Driver.SwitchTo().Frame(frameName);
+                await Driver.SwitchTo().FrameAsync(frameName);
             }
             catch (NoSuchFrameException)
             {

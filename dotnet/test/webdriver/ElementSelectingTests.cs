@@ -25,214 +25,214 @@ public class ElementSelectingTests : DriverTestFixture
     private const string assertCannotPerformActionFormat_action_element = "Expected exception - should not be able to {0} element {1}";
 
     [Test]
-    public void ShouldBeAbleToSelectAnEnabledUnselectedCheckbox()
+    public async Task ShouldBeAbleToSelectAnEnabledUnselectedCheckbox()
     {
-        Driver.Url = Urls.FormsPage;
-        AssertCanSelect(this.EnabledUnselectedCheckbox);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await AssertCanSelect(await this.EnabledUnselectedCheckbox);
     }
 
     [Test]
-    public void ShouldBeAbleToSelectAnEnabledUnselectedRadioButton()
+    public async Task ShouldBeAbleToSelectAnEnabledUnselectedRadioButton()
     {
-        Driver.Url = Urls.FormsPage;
-        AssertCanSelect(this.EnabledUnselectedRadioButton);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await AssertCanSelect(await this.EnabledUnselectedRadioButton);
     }
 
     [Test]
-    public void ShouldNotBeAbleToSelectADisabledCheckbox()
+    public async Task ShouldNotBeAbleToSelectADisabledCheckbox()
     {
-        Driver.Url = Urls.FormsPage;
-        AssertCannotSelect(this.DisabledUnselectedCheckbox);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await AssertCannotSelect(await this.DisabledUnselectedCheckbox);
     }
 
     [Test]
-    public void ShouldNotBeAbleToSelectADisabledCheckboxDisabledWithRandomString()
+    public async Task ShouldNotBeAbleToSelectADisabledCheckboxDisabledWithRandomString()
     {
-        Driver.Url = Urls.FormsPage;
-        AssertCannotSelect(this.RandomlyDisabledSelectedCheckbox);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await AssertCannotSelect(await this.RandomlyDisabledSelectedCheckbox);
     }
 
     [Test]
-    public void ShouldNotBeAbleToSelectADisabledRadioButton()
+    public async Task ShouldNotBeAbleToSelectADisabledRadioButton()
     {
-        Driver.Url = Urls.FormsPage;
-        AssertCannotSelect(this.DisabledUnselectedRadioButton);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await AssertCannotSelect(await this.DisabledUnselectedRadioButton);
     }
 
     [Test]
-    public void ShouldNotBeAbleToSelectADisabledRadioButtonDisabledWithRandomString()
+    public async Task ShouldNotBeAbleToSelectADisabledRadioButtonDisabledWithRandomString()
     {
-        Driver.Url = Urls.FormsPage;
-        AssertCannotSelect(this.RandomlyDisabledUnselectedRadioButton);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await AssertCannotSelect(await this.RandomlyDisabledUnselectedRadioButton);
     }
 
     [Test]
-    public void SelectingRadioButtonShouldUnselectItsSibling()
+    public async Task SelectingRadioButtonShouldUnselectItsSibling()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        IWebElement originallySelected = this.EnabledSelectedRadioButton;
-        AssertSelected(originallySelected);
+        IWebElement originallySelected = await this.EnabledSelectedRadioButton;
+        await AssertSelected(originallySelected);
 
-        IWebElement toSelect = this.EnabledUnselectedRadioButton;
-        AssertNotSelected(toSelect);
+        IWebElement toSelect = await this.EnabledUnselectedRadioButton;
+        await AssertNotSelected(toSelect);
 
-        toSelect.Click();
-        AssertNotSelected(originallySelected);
-        AssertSelected(toSelect);
+        await toSelect.ClickAsync();
+        await AssertNotSelected(originallySelected);
+        await AssertSelected(toSelect);
     }
 
     [Test]
-    public void ShouldBeAbleToToggleAnEnabledUnselectedCheckbox()
+    public async Task ShouldBeAbleToToggleAnEnabledUnselectedCheckbox()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        IWebElement checkbox = this.EnabledUnselectedCheckbox;
-        AssertNotSelected(checkbox);
+        IWebElement checkbox = await this.EnabledUnselectedCheckbox;
+        await AssertNotSelected(checkbox);
 
-        checkbox.Click();
-        AssertSelected(checkbox);
+        await checkbox.ClickAsync();
+        await AssertSelected(checkbox);
 
-        checkbox.Click();
-        AssertNotSelected(checkbox);
+        await checkbox.ClickAsync();
+        await AssertNotSelected(checkbox);
     }
 
     [Test]
-    public void ShouldBeAbleToToggleAnEnabledSelectedCheckbox()
+    public async Task ShouldBeAbleToToggleAnEnabledSelectedCheckbox()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        IWebElement checkbox = this.EnabledSelectedCheckbox;
-        AssertSelected(checkbox);
+        IWebElement checkbox = await this.EnabledSelectedCheckbox;
+        await AssertSelected(checkbox);
 
-        checkbox.Click();
-        AssertNotSelected(checkbox);
+        await checkbox.ClickAsync();
+        await AssertNotSelected(checkbox);
 
-        checkbox.Click();
-        AssertSelected(checkbox);
+        await checkbox.ClickAsync();
+        await AssertSelected(checkbox);
     }
 
     [Test]
-    public void ClickingOnASelectedRadioButtonShouldLeaveItSelected()
+    public async Task ClickingOnASelectedRadioButtonShouldLeaveItSelected()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        IWebElement button = this.EnabledSelectedRadioButton;
-        Assert.That(button.Selected, "Radio button should be selected");
+        IWebElement button = await this.EnabledSelectedRadioButton;
+        Assert.That(await button.IsSelectedAsync(), "Radio button should be selected");
 
-        button.Click();
+        await button.ClickAsync();
 
-        Assert.That(button.Selected, "Radio button should be selected");
+        Assert.That(await button.IsSelectedAsync(), "Radio button should be selected");
     }
 
     [Test]
-    public void ShouldBeAbleToToggleEnabledMultiSelectOption()
+    public async Task ShouldBeAbleToToggleEnabledMultiSelectOption()
     {
-        Driver.Url = Urls.FormsPage;
-        AssertCanToggle(this.SelectedMultipleSelectOption);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await AssertCanToggle(await this.SelectedMultipleSelectOption);
     }
 
     [Test]
-    public void ShouldBeAbleToToggleSelectableCheckboxByClickingOnIt()
+    public async Task ShouldBeAbleToToggleSelectableCheckboxByClickingOnIt()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        IWebElement checkbox = this.EnabledUnselectedCheckbox;
-        AssertNotSelected(checkbox);
+        IWebElement checkbox = await this.EnabledUnselectedCheckbox;
+        await AssertNotSelected(checkbox);
 
-        checkbox.Click();
-        AssertSelected(checkbox);
+        await checkbox.ClickAsync();
+        await AssertSelected(checkbox);
 
-        checkbox.Click();
-        AssertNotSelected(checkbox);
+        await checkbox.ClickAsync();
+        await AssertNotSelected(checkbox);
     }
 
     [Test]
-    public void ShouldBeAbleToSelectSelectableRadioButtonByClickingOnIt()
+    public async Task ShouldBeAbleToSelectSelectableRadioButtonByClickingOnIt()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        IWebElement radioButton = this.EnabledUnselectedRadioButton;
-        AssertNotSelected(radioButton);
+        IWebElement radioButton = await this.EnabledUnselectedRadioButton;
+        await AssertNotSelected(radioButton);
 
-        radioButton.Click();
-        AssertSelected(radioButton);
+        await radioButton.ClickAsync();
+        await AssertSelected(radioButton);
 
-        radioButton.Click();
-        AssertSelected(radioButton);
+        await radioButton.ClickAsync();
+        await AssertSelected(radioButton);
     }
 
     [Test]
-    public void ClickingDisabledSelectedCheckboxShouldBeNoop()
+    public async Task ClickingDisabledSelectedCheckboxShouldBeNoop()
     {
-        Driver.Url = Urls.FormsPage;
-        AssertClickingPreservesCurrentlySelectedStatus(this.RandomlyDisabledSelectedCheckbox);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await AssertClickingPreservesCurrentlySelectedStatus(await this.RandomlyDisabledSelectedCheckbox);
     }
 
     [Test]
-    public void ClickingDisabledUnselectedCheckboxShouldBeNoop()
+    public async Task ClickingDisabledUnselectedCheckboxShouldBeNoop()
     {
-        Driver.Url = Urls.FormsPage;
-        AssertClickingPreservesCurrentlySelectedStatus(this.DisabledUnselectedCheckbox);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await AssertClickingPreservesCurrentlySelectedStatus(await this.DisabledUnselectedCheckbox);
     }
 
     [Test]
-    public void ClickingDisabledSelectedRadioButtonShouldBeNoop()
+    public async Task ClickingDisabledSelectedRadioButtonShouldBeNoop()
     {
-        Driver.Url = Urls.FormsPage;
-        AssertClickingPreservesCurrentlySelectedStatus(this.DisabledSelectedRadioButton);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await AssertClickingPreservesCurrentlySelectedStatus(await this.DisabledSelectedRadioButton);
     }
 
     [Test]
-    public void ClickingDisabledUnselectedRadioButtonShouldBeNoop()
+    public async Task ClickingDisabledUnselectedRadioButtonShouldBeNoop()
     {
-        Driver.Url = Urls.FormsPage;
-        AssertClickingPreservesCurrentlySelectedStatus(this.DisabledUnselectedRadioButton);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await AssertClickingPreservesCurrentlySelectedStatus(await this.DisabledUnselectedRadioButton);
     }
 
-    private static void AssertNotSelected(IWebElement element)
+    private static async Task AssertNotSelected(IWebElement element)
     {
-        AssertSelected(element, false);
+        await AssertSelected(element, false);
     }
 
-    private static void AssertSelected(IWebElement element)
+    private static async Task AssertSelected(IWebElement element)
     {
-        AssertSelected(element, true);
+        await AssertSelected(element, true);
     }
 
-    private static void AssertSelected(IWebElement element, bool isSelected)
+    private static async Task AssertSelected(IWebElement element, bool isSelected)
     {
-        Assert.That(element.Selected, Is.EqualTo(isSelected), string.Format("Expected element {0} to be {1} but was {2}", Describe(element), SelectedToString(isSelected), SelectedToString(!isSelected)));
+        Assert.That(await element.IsSelectedAsync(), Is.EqualTo(isSelected), string.Format("Expected element {0} to be {1} but was {2}", await Describe(element), SelectedToString(isSelected), SelectedToString(!isSelected)));
     }
 
-    private static void AssertCannotSelect(IWebElement element)
+    private static async Task AssertCannotSelect(IWebElement element)
     {
-        bool previous = element.Selected;
-        element.Click();
-        Assert.That(element.Selected, Is.EqualTo(previous));
+        bool previous = await element.IsSelectedAsync();
+        await element.ClickAsync();
+        Assert.That(await element.IsSelectedAsync(), Is.EqualTo(previous));
     }
 
-    private static void AssertCanSelect(IWebElement element)
+    private static async Task AssertCanSelect(IWebElement element)
     {
-        AssertNotSelected(element);
+        await AssertNotSelected(element);
 
-        element.Click();
-        AssertSelected(element);
+        await element.ClickAsync();
+        await AssertSelected(element);
     }
 
-    private static void AssertClickingPreservesCurrentlySelectedStatus(IWebElement element)
+    private static async Task AssertClickingPreservesCurrentlySelectedStatus(IWebElement element)
     {
-        bool currentSelectedStatus = element.Selected;
+        bool currentSelectedStatus = await element.IsSelectedAsync();
         try
         {
-            element.Click();
+            await element.ClickAsync();
         }
         catch (InvalidElementStateException)
         {
             // This is expected, as we are clicking disabled elements.
         }
 
-        AssertSelected(element, currentSelectedStatus);
+        await AssertSelected(element, currentSelectedStatus);
     }
 
     private static string SelectedToString(bool isSelected)
@@ -240,58 +240,57 @@ public class ElementSelectingTests : DriverTestFixture
         return isSelected ? "[selected]" : "[not selected]";
     }
 
-    private static string Describe(IWebElement element)
+    private static async Task<string> Describe(IWebElement element)
     {
-        return element.GetAttribute("id");
+        return await element.GetAttributeAsync("id");
     }
 
-    private static void AssertCanToggle(IWebElement element)
+    private static async Task AssertCanToggle(IWebElement element)
     {
-        bool originalState = element.Selected;
+        bool originalState = await element.IsSelectedAsync();
 
-        AssertSelected(element, originalState);
+        await AssertSelected(element, originalState);
 
-        AssertTogglingSwapsSelectedStateFrom(element, originalState);
-        AssertTogglingSwapsSelectedStateFrom(element, !originalState);
+        await AssertTogglingSwapsSelectedStateFrom(element, originalState);
+        await AssertTogglingSwapsSelectedStateFrom(element, !originalState);
     }
 
-    private static void AssertTogglingSwapsSelectedStateFrom(IWebElement element, bool originalState)
+    private static async Task AssertTogglingSwapsSelectedStateFrom(IWebElement element, bool originalState)
     {
-        element.Click();
-        bool isNowSelected = element.Selected;
-        Assert.That(originalState, Is.Not.EqualTo(isNowSelected), string.Format("Expected element {0} to have been toggled to {1} but was {2}", Describe(element), SelectedToString(!originalState), SelectedToString(originalState)));
-        AssertSelected(element, !originalState);
+        await element.ClickAsync();
+        bool isNowSelected = await element.IsSelectedAsync();
+        Assert.That(originalState, Is.Not.EqualTo(isNowSelected), string.Format("Expected element {0} to have been toggled to {1} but was {2}", await Describe(element), SelectedToString(!originalState), SelectedToString(originalState)));
+        await AssertSelected(element, !originalState);
     }
 
     //TODO: Test disabled multi-selects
     //TODO: Test selecting options
 
-    private IWebElement EnabledUnselectedCheckbox => Driver.FindElement(By.Id("checky"));
+    private Task<IWebElement> EnabledUnselectedCheckbox => Driver.FindElementAsync(By.Id("checky"));
 
-    private IWebElement EnabledSelectedCheckbox => Driver.FindElement(By.Id("checkedchecky"));
+    private Task<IWebElement> EnabledSelectedCheckbox => Driver.FindElementAsync(By.Id("checkedchecky"));
 
-    private IWebElement DisabledUnselectedCheckbox => Driver.FindElement(By.Id("disabledchecky"));
+    private Task<IWebElement> DisabledUnselectedCheckbox => Driver.FindElementAsync(By.Id("disabledchecky"));
 
-    private IWebElement RandomlyDisabledSelectedCheckbox => Driver.FindElement(By.Id("randomly_disabled_checky"));
+    private Task<IWebElement> RandomlyDisabledSelectedCheckbox => Driver.FindElementAsync(By.Id("randomly_disabled_checky"));
 
-    private IWebElement EnabledUnselectedRadioButton => Driver.FindElement(By.Id("peas"));
+    private Task<IWebElement> EnabledUnselectedRadioButton => Driver.FindElementAsync(By.Id("peas"));
 
-    private IWebElement EnabledSelectedRadioButton => Driver.FindElement(By.Id("cheese_and_peas"));
+    private Task<IWebElement> EnabledSelectedRadioButton => Driver.FindElementAsync(By.Id("cheese_and_peas"));
 
-    private IWebElement DisabledSelectedRadioButton => Driver.FindElement(By.Id("lone_disabled_selected_radio"));
+    private Task<IWebElement> DisabledSelectedRadioButton => Driver.FindElementAsync(By.Id("lone_disabled_selected_radio"));
 
-    private IWebElement DisabledUnselectedRadioButton => Driver.FindElement(By.Id("nothing"));
+    private Task<IWebElement> DisabledUnselectedRadioButton => Driver.FindElementAsync(By.Id("nothing"));
 
-    private IWebElement RandomlyDisabledUnselectedRadioButton => Driver.FindElement(By.Id("randomly_disabled_nothing"));
+    private Task<IWebElement> RandomlyDisabledUnselectedRadioButton => Driver.FindElementAsync(By.Id("randomly_disabled_nothing"));
 
-    private IWebElement SelectedMultipleSelectOption
+    private Task<IWebElement> SelectedMultipleSelectOption => FindSelectedMultipleSelectOption();
+
+    private Task<IWebElement> NonSelectableElement => Driver.FindElementAsync(By.TagName("div"));
+
+    private async Task<IWebElement> FindSelectedMultipleSelectOption()
     {
-        get
-        {
-            IWebElement select = Driver.FindElement(By.Name("multi"));
-            return select.FindElements(By.TagName("option"))[0];
-        }
+        IWebElement select = await Driver.FindElementAsync(By.Name("multi"));
+        return (await select.FindElementsAsync(By.TagName("option")))[0];
     }
-
-    private IWebElement NonSelectableElement => Driver.FindElement(By.TagName("div"));
 }

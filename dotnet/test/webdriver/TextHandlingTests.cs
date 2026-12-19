@@ -27,21 +27,21 @@ public class TextHandlingTests : DriverTestFixture
     private readonly string NewLine = Environment.NewLine;
 
     [Test]
-    public void ShouldReturnTheTextContentOfASingleElementWithNoChildren()
+    public async Task ShouldReturnTheTextContentOfASingleElementWithNoChildren()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        string selectText = Driver.FindElement(By.Id("oneline")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        string selectText = await (await Driver.FindElementAsync(By.Id("oneline"))).GetTextAsync();
         Assert.That(selectText, Is.EqualTo("A single line of text"));
 
-        string getText = Driver.FindElement(By.Id("oneline")).Text;
+        string getText = await (await Driver.FindElementAsync(By.Id("oneline"))).GetTextAsync();
         Assert.That(getText, Is.EqualTo("A single line of text"));
     }
 
     [Test]
-    public void ShouldReturnTheEntireTextContentOfChildElements()
+    public async Task ShouldReturnTheEntireTextContentOfChildElements()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        string text = Driver.FindElement(By.Id("multiline")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        string text = await (await Driver.FindElementAsync(By.Id("multiline"))).GetTextAsync();
 
         Assert.That(text, Does.Contain("A div containing"));
         Assert.That(text, Does.Contain("More than one line of text"));
@@ -49,22 +49,22 @@ public class TextHandlingTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldIgnoreScriptElements()
+    public async Task ShouldIgnoreScriptElements()
     {
-        Driver.Url = Urls.JavascriptEnhancedForm;
-        IWebElement labelForUsername = Driver.FindElement(By.Id("labelforusername"));
-        string text = labelForUsername.Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptEnhancedForm);
+        IWebElement labelForUsername = await Driver.FindElementAsync(By.Id("labelforusername"));
+        string text = await labelForUsername.GetTextAsync();
 
-        Assert.That(labelForUsername.FindElements(By.TagName("script")).Count, Is.EqualTo(1));
+        Assert.That((await labelForUsername.FindElementsAsync(By.TagName("script"))).Count, Is.EqualTo(1));
         Assert.That(text, Does.Not.Contain("document.getElementById"));
         Assert.That(text, Is.EqualTo("Username:"));
     }
 
     [Test]
-    public void ShouldRepresentABlockLevelElementAsANewline()
+    public async Task ShouldRepresentABlockLevelElementAsANewline()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        string text = Driver.FindElement(By.Id("multiline")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        string text = await (await Driver.FindElementAsync(By.Id("multiline"))).GetTextAsync();
 
         Assert.That(text, Does.StartWith("A div containing" + NewLine));
         Assert.That(text, Does.Contain("More than one line of text" + NewLine));
@@ -72,95 +72,95 @@ public class TextHandlingTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldCollapseMultipleWhitespaceCharactersIntoASingleSpace()
+    public async Task ShouldCollapseMultipleWhitespaceCharactersIntoASingleSpace()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        string text = Driver.FindElement(By.Id("lotsofspaces")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        string text = await (await Driver.FindElementAsync(By.Id("lotsofspaces"))).GetTextAsync();
 
         Assert.That(text, Is.EqualTo("This line has lots of spaces."));
     }
 
     [Test]
-    public void ShouldTrimText()
+    public async Task ShouldTrimText()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        string text = Driver.FindElement(By.Id("multiline")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        string text = await (await Driver.FindElementAsync(By.Id("multiline"))).GetTextAsync();
 
         Assert.That(text, Does.StartWith("A div containing"));
         Assert.That(text, Does.EndWith("block level elements"));
     }
 
     [Test]
-    public void ShouldConvertANonBreakingSpaceIntoANormalSpaceCharacter()
+    public async Task ShouldConvertANonBreakingSpaceIntoANormalSpaceCharacter()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        string text = Driver.FindElement(By.Id("nbsp")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        string text = await (await Driver.FindElementAsync(By.Id("nbsp"))).GetTextAsync();
 
         Assert.That(text, Is.EqualTo("This line has a non-breaking space"));
     }
 
     [Test]
-    public void ShouldNotCollapseANonBreakingSpaces()
+    public async Task ShouldNotCollapseANonBreakingSpaces()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement element = Driver.FindElement(By.Id("nbspandspaces"));
-        string text = element.Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("nbspandspaces"));
+        string text = await element.GetTextAsync();
 
         Assert.That(text, Is.EqualTo("This line has a   non-breaking space and spaces"));
     }
 
     [Test]
-    public void ShouldNotTrimNonBreakingSpacesAtTheEndOfALineInTheMiddleOfText()
+    public async Task ShouldNotTrimNonBreakingSpacesAtTheEndOfALineInTheMiddleOfText()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement element = Driver.FindElement(By.Id("multilinenbsp"));
-        string text = element.Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("multilinenbsp"));
+        string text = await element.GetTextAsync();
         string expectedStart = "These lines  " + NewLine;
         Assert.That(text, Does.StartWith(expectedStart));
     }
 
     [Test]
-    public void ShouldNotTrimNonBreakingSpacesAtTheStartOfALineInTheMiddleOfText()
+    public async Task ShouldNotTrimNonBreakingSpacesAtTheStartOfALineInTheMiddleOfText()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement element = Driver.FindElement(By.Id("multilinenbsp"));
-        string text = element.Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("multilinenbsp"));
+        string text = await element.GetTextAsync();
         string expectedContent = NewLine + "  have";
         Assert.That(text, Does.Contain(expectedContent));
     }
 
     [Test]
-    public void ShouldNotTrimTrailingNonBreakingSpacesInMultilineText()
+    public async Task ShouldNotTrimTrailingNonBreakingSpacesInMultilineText()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement element = Driver.FindElement(By.Id("multilinenbsp"));
-        string text = element.Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("multilinenbsp"));
+        string text = await element.GetTextAsync();
         string expectedEnd = "trailing NBSPs  ";
         Assert.That(text, Does.EndWith(expectedEnd));
     }
 
     [Test]
-    public void HavingInlineElementsShouldNotAffectHowTextIsReturned()
+    public async Task HavingInlineElementsShouldNotAffectHowTextIsReturned()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        string text = Driver.FindElement(By.Id("inline")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        string text = await (await Driver.FindElementAsync(By.Id("inline"))).GetTextAsync();
         Assert.That(text, Is.EqualTo("This line has text within elements that are meant to be displayed inline"));
     }
 
     [Test]
-    public void ShouldReturnTheEntireTextOfInlineElements()
+    public async Task ShouldReturnTheEntireTextOfInlineElements()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        string text = Driver.FindElement(By.Id("span")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        string text = await (await Driver.FindElementAsync(By.Id("span"))).GetTextAsync();
 
         Assert.That(text, Is.EqualTo("An inline element"));
     }
 
     [Test]
-    public void ShouldRetainTheFormatingOfTextWithinAPreElement()
+    public async Task ShouldRetainTheFormatingOfTextWithinAPreElement()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        string text = Driver.FindElement(By.Id("preformatted")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        string text = await (await Driver.FindElementAsync(By.Id("preformatted"))).GetTextAsync();
 
         Assert.That(text, Is.EqualTo("   This section has a preformatted" + NewLine +
             "    text block    " + NewLine +
@@ -169,10 +169,10 @@ public class TextHandlingTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldRetainTheFormatingOfTextWithinAPreElementThatIsWithinARegularBlock()
+    public async Task ShouldRetainTheFormatingOfTextWithinAPreElementThatIsWithinARegularBlock()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        string text = Driver.FindElement(By.Id("div-with-pre")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        string text = await (await Driver.FindElementAsync(By.Id("div-with-pre"))).GetTextAsync();
         Assert.That(text, Is.EqualTo("before pre" + NewLine +
             "   This section has a preformatted" + NewLine +
             "    text block    " + NewLine +
@@ -183,242 +183,242 @@ public class TextHandlingTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Firefox is doubling the new lines")]
-    public void ShouldBeAbleToSetMoreThanOneLineOfTextInATextArea()
+    public async Task ShouldBeAbleToSetMoreThanOneLineOfTextInATextArea()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement textarea = Driver.FindElement(By.Id("withText"));
-        textarea.Clear();
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement textarea = await Driver.FindElementAsync(By.Id("withText"));
+        await textarea.ClearAsync();
         string expectedText = "I like cheese" + NewLine + NewLine + "It's really nice";
-        textarea.SendKeys(expectedText);
+        await textarea.SendKeysAsync(expectedText);
 
-        string seenText = textarea.GetAttribute("value");
+        string seenText = await textarea.GetAttributeAsync("value");
         Assert.That(seenText, Is.EqualTo(expectedText));
     }
 
     [Test]
-    public void ShouldBeAbleToEnterDatesAfterFillingInOtherValuesFirst()
+    public async Task ShouldBeAbleToEnterDatesAfterFillingInOtherValuesFirst()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement input = Driver.FindElement(By.Id("working"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement input = await Driver.FindElementAsync(By.Id("working"));
         string expectedValue = "10/03/2007 to 30/07/1993";
-        input.SendKeys(expectedValue);
-        string seenValue = input.GetAttribute("value");
+        await input.SendKeysAsync(expectedValue);
+        string seenValue = await input.GetAttributeAsync("value");
 
         Assert.That(expectedValue, Is.EqualTo(seenValue));
     }
 
     [Test]
-    public void ShouldReturnEmptyStringWhenTextIsOnlySpaces()
+    public async Task ShouldReturnEmptyStringWhenTextIsOnlySpaces()
     {
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        string text = Driver.FindElement(By.Id("spaces")).Text;
+        string text = await (await Driver.FindElementAsync(By.Id("spaces"))).GetTextAsync();
         Assert.That(text, Is.Empty);
     }
 
     [Test]
-    public void ShouldReturnEmptyStringWhenTextIsEmpty()
+    public async Task ShouldReturnEmptyStringWhenTextIsEmpty()
     {
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        string text = Driver.FindElement(By.Id("empty")).Text;
+        string text = await (await Driver.FindElementAsync(By.Id("empty"))).GetTextAsync();
         Assert.That(text, Is.Empty);
     }
 
     [Test]
-    public void ShouldReturnEmptyStringWhenTagIsSelfClosing()
+    public async Task ShouldReturnEmptyStringWhenTagIsSelfClosing()
     {
-        Driver.Url = Urls.XhtmlFormPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlFormPage);
 
-        string text = Driver.FindElement(By.Id("self-closed")).Text;
+        string text = await (await Driver.FindElementAsync(By.Id("self-closed"))).GetTextAsync();
         Assert.That(text, Is.Empty);
     }
 
     [Test]
-    public void ShouldNotTrimSpacesWhenLineWraps()
+    public async Task ShouldNotTrimSpacesWhenLineWraps()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        string text = Driver.FindElement(By.XPath("//table/tbody/tr[1]/td[1]")).Text;
+        string text = await (await Driver.FindElementAsync(By.XPath("//table/tbody/tr[1]/td[1]"))).GetTextAsync();
         Assert.That(text, Is.EqualTo("beforeSpace afterSpace"));
     }
 
     [Test]
-    public void ShouldHandleSiblingBlockLevelElements()
+    public async Task ShouldHandleSiblingBlockLevelElements()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        string text = Driver.FindElement(By.Id("twoblocks")).Text;
+        string text = await (await Driver.FindElementAsync(By.Id("twoblocks"))).GetTextAsync();
 
         Assert.That(text, Is.EqualTo("Some text" + NewLine + "Some more text"));
     }
 
     [Test]
-    public void ShouldHandleNestedBlockLevelElements()
+    public async Task ShouldHandleNestedBlockLevelElements()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        string text = Driver.FindElement(By.Id("nestedblocks")).Text;
+        string text = await (await Driver.FindElementAsync(By.Id("nestedblocks"))).GetTextAsync();
 
         Assert.That(text, Is.EqualTo("Cheese" + NewLine + "Some text" + NewLine + "Some more text" + NewLine
                             + "and also" + NewLine + "Brie"));
     }
 
     [Test]
-    public void ShouldHandleWhitespaceInInlineElements()
+    public async Task ShouldHandleWhitespaceInInlineElements()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        string text = Driver.FindElement(By.Id("inlinespan")).Text;
+        string text = await (await Driver.FindElementAsync(By.Id("inlinespan"))).GetTextAsync();
 
         Assert.That(text, Is.EqualTo("line has text"));
     }
 
     [Test]
-    public void ReadALargeAmountOfData()
+    public async Task ReadALargeAmountOfData()
     {
-        Driver.Url = Urls.MacbethPage;
-        string source = Driver.PageSource.Trim().ToLower();
+        await Driver.Navigate().GoToUrlAsync(Urls.MacbethPage);
+        string source = (await Driver.GetPageSourceAsync()).Trim().ToLower();
 
         Assert.That(source, Does.EndWith("</html>"));
     }
 
     [Test]
-    public void GetTextWithLineBreakForInlineElement()
+    public async Task GetTextWithLineBreakForInlineElement()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        IWebElement label = Driver.FindElement(By.Id("label1"));
-        string labelText = label.Text;
+        IWebElement label = await Driver.FindElementAsync(By.Id("label1"));
+        string labelText = await label.GetTextAsync();
 
         Assert.That(new Regex("foo[\\n\\r]+bar").IsMatch(labelText), "Label text '" + labelText + "' did not match regular expression 'foo[\\n\\r]+bar'");
     }
 
     [Test]
-    public void ShouldOnlyIncludeVisibleText()
+    public async Task ShouldOnlyIncludeVisibleText()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        string empty = Driver.FindElement(By.Id("suppressedParagraph")).Text;
-        string explicitText = Driver.FindElement(By.Id("outer")).Text;
+        string empty = await (await Driver.FindElementAsync(By.Id("suppressedParagraph"))).GetTextAsync();
+        string explicitText = await (await Driver.FindElementAsync(By.Id("outer"))).GetTextAsync();
 
         Assert.That(empty, Is.Empty);
         Assert.That(explicitText, Is.EqualTo("sub-element that is explicitly visible"));
     }
 
     [Test]
-    public void ShouldGetTextFromTableCells()
+    public async Task ShouldGetTextFromTableCells()
     {
-        Driver.Url = Urls.Tables;
+        await Driver.Navigate().GoToUrlAsync(Urls.Tables);
 
-        IWebElement tr = Driver.FindElement(By.Id("hidden_text"));
-        String text = tr.Text;
+        IWebElement tr = await Driver.FindElementAsync(By.Id("hidden_text"));
+        String text = await tr.GetTextAsync();
 
         Assert.That(text, Does.Contain("some text"));
         Assert.That(text, Does.Not.Contain("some more text"));
     }
 
     [Test]
-    public void TextOfAnInputFieldShouldBeEmpty()
+    public async Task TextOfAnInputFieldShouldBeEmpty()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement input = Driver.FindElement(By.Id("inputWithText"));
-        Assert.That(input.Text, Is.Empty);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement input = await Driver.FindElementAsync(By.Id("inputWithText"));
+        Assert.That(await input.GetTextAsync(), Is.Empty);
     }
 
     [Test]
-    public void TextOfATextAreaShouldBeEqualToItsDefaultText()
+    public async Task TextOfATextAreaShouldBeEqualToItsDefaultText()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement area = Driver.FindElement(By.Id("withText"));
-        Assert.That(area.Text, Is.EqualTo("Example text"));
-    }
-
-    [Test]
-    [IgnoreBrowser(Browser.IE, "Fails on IE")]
-    public void TextOfATextAreaShouldBeEqualToItsDefaultTextEvenAfterTyping()
-    {
-        Driver.Url = Urls.FormsPage;
-        IWebElement area = Driver.FindElement(By.Id("withText"));
-        string oldText = area.Text;
-        area.SendKeys("New Text");
-        Assert.That(area.Text, Is.EqualTo(oldText));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement area = await Driver.FindElementAsync(By.Id("withText"));
+        Assert.That(await area.GetTextAsync(), Is.EqualTo("Example text"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Fails on IE")]
-    public void TextOfATextAreaShouldBeEqualToItsDefaultTextEvenAfterChangingTheValue()
+    public async Task TextOfATextAreaShouldBeEqualToItsDefaultTextEvenAfterTyping()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement area = Driver.FindElement(By.Id("withText"));
-        string oldText = area.GetAttribute("value");
-        ((IJavaScriptExecutor)Driver).ExecuteScript("arguments[0].value = arguments[1]", area, "New Text");
-        Assert.That(area.Text, Is.EqualTo(oldText));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement area = await Driver.FindElementAsync(By.Id("withText"));
+        string oldText = await area.GetTextAsync();
+        await area.SendKeysAsync("New Text");
+        Assert.That(await area.GetTextAsync(), Is.EqualTo(oldText));
     }
 
     [Test]
-    public void ShouldGetTextWhichIsAValidJSONObject()
+    [IgnoreBrowser(Browser.IE, "Fails on IE")]
+    public async Task TextOfATextAreaShouldBeEqualToItsDefaultTextEvenAfterChangingTheValue()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement element = Driver.FindElement(By.Id("simpleJsonText"));
-        Assert.That(element.Text, Is.EqualTo("{a=\"b\", c=1, d=true}"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement area = await Driver.FindElementAsync(By.Id("withText"));
+        string oldText = await area.GetAttributeAsync("value");
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("arguments[0].value = arguments[1]", area, "New Text");
+        Assert.That(await area.GetTextAsync(), Is.EqualTo(oldText));
+    }
+
+    [Test]
+    public async Task ShouldGetTextWhichIsAValidJSONObject()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("simpleJsonText"));
+        Assert.That(await element.GetTextAsync(), Is.EqualTo("{a=\"b\", c=1, d=true}"));
         //assertEquals("{a=\"b\", \"c\"=d, e=true, f=\\123\\\\g\\\\\"\"\"\\\'}", element.getText());
     }
 
     [Test]
-    public void ShouldGetTextWhichIsAValidComplexJSONObject()
+    public async Task ShouldGetTextWhichIsAValidComplexJSONObject()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        IWebElement element = Driver.FindElement(By.Id("complexJsonText"));
-        Assert.That(element.Text, Is.EqualTo("{a=\"\\\\b\\\\\\\"\'\\\'\"}"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("complexJsonText"));
+        Assert.That(await element.GetTextAsync(), Is.EqualTo("{a=\"\\\\b\\\\\\\"\'\\\'\"}"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.All, "Hidden LTR Unicode marks are currently returned by WebDriver but shouldn't, issue 4473")]
-    public void ShouldNotReturnLtrMarks()
+    public async Task ShouldNotReturnLtrMarks()
     {
-        Driver.Url = Urls.WhereIs("utf8/unicode_ltr.html");
-        IWebElement element = Driver.FindElement(By.Id("EH")).FindElement(By.TagName("nobr"));
-        string text = element.Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("utf8/unicode_ltr.html"));
+        IWebElement element = await (await Driver.FindElementAsync(By.Id("EH"))).FindElementAsync(By.TagName("nobr"));
+        string text = await element.GetTextAsync();
         String expected = "Some notes";
         Assert.That((int)text[0], Is.Not.EqualTo(8206), "RTL mark should not be present");
         // Note: If this assertion fails but the content of the strings *looks* the same
         // it may be because of hidden unicode LTR character being included in the string.
         // That's the reason for the previous assert.
-        Assert.That(element.Text, Is.EqualTo(expected));
+        Assert.That(await element.GetTextAsync(), Is.EqualTo(expected));
     }
 
     [Test]
     [IgnoreBrowser(Browser.All, "Not all unicode whitespace characters are trimmed, issue 6072")]
-    public void ShouldTrimTextWithMultiByteWhitespaces()
+    public async Task ShouldTrimTextWithMultiByteWhitespaces()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        String text = Driver.FindElement(By.Id("trimmedSpace")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        String text = await (await Driver.FindElementAsync(By.Id("trimmedSpace"))).GetTextAsync();
 
         Assert.That(text, Is.EqualTo("test"));
     }
 
     [Test]
     [IgnoreTarget("net48", "Cannot create inline page with UrlBuilder")]
-    public void CanHandleTextThatLooksLikeANumber()
+    public async Task CanHandleTextThatLooksLikeANumber()
     {
-        Driver.Url = Urls.CreateInlinePage(
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(
             new InlinePage().WithBody("<div id='point'>12.345</div>",
                                       "<div id='comma'>12,345</div>",
-                                      "<div id='space'>12 345</div>"));
+                                      "<div id='space'>12 345</div>")));
 
-        Assert.That(Driver.FindElement(By.Id("point")).Text, Is.EqualTo("12.345"));
-        Assert.That(Driver.FindElement(By.Id("comma")).Text, Is.EqualTo("12,345"));
-        Assert.That(Driver.FindElement(By.Id("space")).Text, Is.EqualTo("12 345"));
+        Assert.That(await (await Driver.FindElementAsync(By.Id("point"))).GetTextAsync(), Is.EqualTo("12.345"));
+        Assert.That(await (await Driver.FindElementAsync(By.Id("comma"))).GetTextAsync(), Is.EqualTo("12,345"));
+        Assert.That(await (await Driver.FindElementAsync(By.Id("space"))).GetTextAsync(), Is.EqualTo("12 345"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Safari, "getText does not normalize spaces")]
-    public void CanHandleTextTransformProperty()
+    public async Task CanHandleTextTransformProperty()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        Assert.That(Driver.FindElement(By.Id("capitalized")).Text, Is.EqualTo("Hello, World! Bla-Bla-BLA").Or.EqualTo("Hello, World! Bla-bla-BLA"));
-        Assert.That(Driver.FindElement(By.Id("lowercased")).Text, Is.EqualTo("hello, world! bla-bla-bla"));
-        Assert.That(Driver.FindElement(By.Id("uppercased")).Text, Is.EqualTo("HELLO, WORLD! BLA-BLA-BLA"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        Assert.That(await (await Driver.FindElementAsync(By.Id("capitalized"))).GetTextAsync(), Is.EqualTo("Hello, World! Bla-Bla-BLA").Or.EqualTo("Hello, World! Bla-bla-BLA"));
+        Assert.That(await (await Driver.FindElementAsync(By.Id("lowercased"))).GetTextAsync(), Is.EqualTo("hello, world! bla-bla-bla"));
+        Assert.That(await (await Driver.FindElementAsync(By.Id("uppercased"))).GetTextAsync(), Is.EqualTo("HELLO, WORLD! BLA-BLA-BLA"));
     }
 }

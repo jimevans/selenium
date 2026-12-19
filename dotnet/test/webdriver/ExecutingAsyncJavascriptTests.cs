@@ -28,7 +28,7 @@ public class ExecutingAsyncJavascriptTests : DriverTestFixture
     private TimeSpan originalTimeout = TimeSpan.MinValue;
 
     [SetUp]
-    public void SetUpEnvironment()
+    public async Task SetUpEnvironment()
     {
         if (Driver is IJavaScriptExecutor)
         {
@@ -37,7 +37,7 @@ public class ExecutingAsyncJavascriptTests : DriverTestFixture
 
         try
         {
-            originalTimeout = Driver.Manage().Timeouts().AsynchronousJavaScript;
+            originalTimeout = await Driver.Manage().Timeouts().GetAsynchronousJavaScriptAsync();
         }
         catch (NotImplementedException)
         {
@@ -46,73 +46,73 @@ public class ExecutingAsyncJavascriptTests : DriverTestFixture
             originalTimeout = TimeSpan.FromSeconds(30);
         }
 
-        Driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(1);
+        await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromSeconds(1));
     }
 
     [TearDown]
-    public void TearDownEnvironment()
+    public async Task TearDownEnvironment()
     {
-        Driver.Manage().Timeouts().AsynchronousJavaScript = originalTimeout;
+        await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(originalTimeout);
     }
 
     [Test]
-    public void ShouldNotTimeoutIfCallbackInvokedImmediately()
+    public async Task ShouldNotTimeoutIfCallbackInvokedImmediately()
     {
-        Driver.Url = Urls.AjaxyPage;
-        object result = executor.ExecuteAsyncScript("arguments[arguments.length - 1](123);");
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        object result = await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1](123);");
         Assert.That(result, Is.InstanceOf<long>());
         Assert.That((long)result, Is.EqualTo(123));
     }
 
     [Test]
-    public void ShouldBeAbleToReturnJavascriptPrimitivesFromAsyncScripts_NeitherNullNorUndefined()
+    public async Task ShouldBeAbleToReturnJavascriptPrimitivesFromAsyncScripts_NeitherNullNorUndefined()
     {
-        Driver.Url = Urls.AjaxyPage;
-        Assert.That((long)executor.ExecuteAsyncScript("arguments[arguments.length - 1](123);"), Is.EqualTo(123));
-        Driver.Url = Urls.AjaxyPage;
-        Assert.That(executor.ExecuteAsyncScript("arguments[arguments.length - 1]('abc');").ToString(), Is.EqualTo("abc"));
-        Driver.Url = Urls.AjaxyPage;
-        Assert.That((bool)executor.ExecuteAsyncScript("arguments[arguments.length - 1](false);"), Is.False);
-        Driver.Url = Urls.AjaxyPage;
-        Assert.That((bool)executor.ExecuteAsyncScript("arguments[arguments.length - 1](true);"), Is.True);
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        Assert.That((long)await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1](123);"), Is.EqualTo(123));
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        Assert.That((await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1]('abc');")).ToString(), Is.EqualTo("abc"));
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        Assert.That((bool)await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1](false);"), Is.False);
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        Assert.That((bool)await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1](true);"), Is.True);
     }
 
     [Test]
-    public void ShouldBeAbleToReturnJavascriptPrimitivesFromAsyncScripts_NullAndUndefined()
+    public async Task ShouldBeAbleToReturnJavascriptPrimitivesFromAsyncScripts_NullAndUndefined()
     {
-        Driver.Url = Urls.AjaxyPage;
-        Assert.That(executor.ExecuteAsyncScript("arguments[arguments.length - 1](null);"), Is.Null);
-        Assert.That(executor.ExecuteAsyncScript("arguments[arguments.length - 1]();"), Is.Null);
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        Assert.That(await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1](null);"), Is.Null);
+        Assert.That(await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1]();"), Is.Null);
     }
 
     [Test]
-    public void ShouldBeAbleToReturnAnArrayLiteralFromAnAsyncScript()
+    public async Task ShouldBeAbleToReturnAnArrayLiteralFromAnAsyncScript()
     {
-        Driver.Url = Urls.AjaxyPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
 
-        object result = executor.ExecuteAsyncScript("arguments[arguments.length - 1]([]);");
+        object result = await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1]([]);");
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<ReadOnlyCollection<object>>());
         Assert.That((ReadOnlyCollection<object>)result, Has.Count.EqualTo(0));
     }
 
     [Test]
-    public void ShouldBeAbleToReturnAnArrayObjectFromAnAsyncScript()
+    public async Task ShouldBeAbleToReturnAnArrayObjectFromAnAsyncScript()
     {
-        Driver.Url = Urls.AjaxyPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
 
-        object result = executor.ExecuteAsyncScript("arguments[arguments.length - 1](new Array());");
+        object result = await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1](new Array());");
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<ReadOnlyCollection<object>>());
         Assert.That((ReadOnlyCollection<object>)result, Has.Count.EqualTo(0));
     }
 
     [Test]
-    public void ShouldBeAbleToReturnArraysOfPrimitivesFromAsyncScripts()
+    public async Task ShouldBeAbleToReturnArraysOfPrimitivesFromAsyncScripts()
     {
-        Driver.Url = Urls.AjaxyPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
 
-        object result = executor.ExecuteAsyncScript("arguments[arguments.length - 1]([null, 123, 'abc', true, false]);");
+        object result = await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1]([null, 123, 'abc', true, false]);");
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<ReadOnlyCollection<object>>());
         ReadOnlyCollection<object> resultList = result as ReadOnlyCollection<object>;
@@ -125,85 +125,85 @@ public class ExecutingAsyncJavascriptTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldBeAbleToReturnWebElementsFromAsyncScripts()
+    public async Task ShouldBeAbleToReturnWebElementsFromAsyncScripts()
     {
-        Driver.Url = Urls.AjaxyPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
 
-        object result = executor.ExecuteAsyncScript("arguments[arguments.length - 1](document.body);");
+        object result = await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1](document.body);");
         Assert.That(result, Is.InstanceOf<IWebElement>());
-        Assert.That(((IWebElement)result).TagName.ToLower(), Is.EqualTo("body"));
+        Assert.That((await ((IWebElement)result).GetTagNameAsync()).ToLower(), Is.EqualTo("body"));
     }
 
     [Test]
-    public void ShouldBeAbleToReturnArraysOfWebElementsFromAsyncScripts()
+    public async Task ShouldBeAbleToReturnArraysOfWebElementsFromAsyncScripts()
     {
-        Driver.Url = Urls.AjaxyPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
 
-        object result = executor.ExecuteAsyncScript("arguments[arguments.length - 1]([document.body, document.body]);");
+        object result = await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1]([document.body, document.body]);");
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<ReadOnlyCollection<IWebElement>>());
         ReadOnlyCollection<IWebElement> resultsList = (ReadOnlyCollection<IWebElement>)result;
         Assert.That(resultsList, Has.Count.EqualTo(2));
         Assert.That(resultsList[0], Is.InstanceOf<IWebElement>());
         Assert.That(resultsList[1], Is.InstanceOf<IWebElement>());
-        Assert.That(((IWebElement)resultsList[0]).TagName.ToLower(), Is.EqualTo("body"));
+        Assert.That((await ((IWebElement)resultsList[0]).GetTagNameAsync()).ToLower(), Is.EqualTo("body"));
         Assert.That((IWebElement)resultsList[0], Is.EqualTo((IWebElement)resultsList[1]));
     }
 
     [Test]
-    public void ShouldTimeoutIfScriptDoesNotInvokeCallback()
+    public async Task ShouldTimeoutIfScriptDoesNotInvokeCallback()
     {
-        Driver.Url = Urls.AjaxyPage;
-        Assert.That(() => executor.ExecuteAsyncScript("return 1 + 2;"), Throws.InstanceOf<WebDriverTimeoutException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        Assert.That(async () => await executor.ExecuteAsyncScriptAsync("return 1 + 2;"), Throws.InstanceOf<WebDriverTimeoutException>());
     }
 
     [Test]
-    public void ShouldTimeoutIfScriptDoesNotInvokeCallbackWithAZeroTimeout()
+    public async Task ShouldTimeoutIfScriptDoesNotInvokeCallbackWithAZeroTimeout()
     {
-        Driver.Url = Urls.AjaxyPage;
-        Assert.That(() => executor.ExecuteAsyncScript("window.setTimeout(function() {}, 0);"), Throws.InstanceOf<WebDriverTimeoutException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        Assert.That(async () => await executor.ExecuteAsyncScriptAsync("window.setTimeout(function() {}, 0);"), Throws.InstanceOf<WebDriverTimeoutException>());
     }
 
     [Test]
-    public void ShouldNotTimeoutIfScriptCallsbackInsideAZeroTimeout()
+    public async Task ShouldNotTimeoutIfScriptCallsbackInsideAZeroTimeout()
     {
-        Driver.Url = Urls.AjaxyPage;
-        executor.ExecuteAsyncScript(
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        await executor.ExecuteAsyncScriptAsync(
             "var callback = arguments[arguments.length - 1];" +
             "window.setTimeout(function() { callback(123); }, 0)");
     }
 
     [Test]
-    public void ShouldTimeoutIfScriptDoesNotInvokeCallbackWithLongTimeout()
+    public async Task ShouldTimeoutIfScriptDoesNotInvokeCallbackWithLongTimeout()
     {
-        Driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromMilliseconds(500);
-        Driver.Url = Urls.AjaxyPage;
-        Assert.That(() => executor.ExecuteAsyncScript(
+        await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromMilliseconds(500));
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        Assert.That(async () => await executor.ExecuteAsyncScriptAsync(
             "var callback = arguments[arguments.length - 1];" +
             "window.setTimeout(callback, 1500);"), Throws.InstanceOf<WebDriverTimeoutException>());
     }
 
     [Test]
-    public void ShouldDetectPageLoadsWhileWaitingOnAnAsyncScriptAndReturnAnError()
+    public async Task ShouldDetectPageLoadsWhileWaitingOnAnAsyncScriptAndReturnAnError()
     {
-        Driver.Url = Urls.AjaxyPage;
-        Assert.That(() => executor.ExecuteAsyncScript("window.location = '" + Urls.DynamicPage + "';"), Throws.InstanceOf<WebDriverException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        Assert.That(async () => await executor.ExecuteAsyncScriptAsync("window.location = '" + Urls.DynamicPage + "';"), Throws.InstanceOf<WebDriverException>());
     }
 
     [Test]
-    public void ShouldCatchErrorsWhenExecutingInitialScript()
+    public async Task ShouldCatchErrorsWhenExecutingInitialScript()
     {
-        Driver.Url = Urls.AjaxyPage;
-        Assert.That(() => executor.ExecuteAsyncScript("throw Error('you should catch this!');"), Throws.InstanceOf<WebDriverException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        Assert.That(async () => await executor.ExecuteAsyncScriptAsync("throw Error('you should catch this!');"), Throws.InstanceOf<WebDriverException>());
     }
 
     [Test]
-    public void ShouldNotTimeoutWithMultipleCallsTheFirstOneBeingSynchronous()
+    public async Task ShouldNotTimeoutWithMultipleCallsTheFirstOneBeingSynchronous()
     {
-        Driver.Url = Urls.AjaxyPage;
-        Driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromMilliseconds(1000);
-        Assert.That((bool)executor.ExecuteAsyncScript("arguments[arguments.length - 1](true);"), Is.True);
-        Assert.That((bool)executor.ExecuteAsyncScript("var cb = arguments[arguments.length - 1]; window.setTimeout(function(){cb(true);}, 9);"), Is.True);
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromMilliseconds(1000));
+        Assert.That((bool)await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1](true);"), Is.True);
+        Assert.That((bool)await executor.ExecuteAsyncScriptAsync("var cb = arguments[arguments.length - 1]; window.setTimeout(function(){cb(true);}, 9);"), Is.True);
     }
 
     [Test]
@@ -212,56 +212,56 @@ public class ExecutingAsyncJavascriptTests : DriverTestFixture
     [IgnoreBrowser(Browser.Firefox, ".NET language bindings do not properly parse JavaScript stack trace")]
     [IgnoreBrowser(Browser.IE, ".NET language bindings do not properly parse JavaScript stack trace")]
     [IgnoreBrowser(Browser.Safari, ".NET language bindings do not properly parse JavaScript stack trace")]
-    public void ShouldCatchErrorsWithMessageAndStacktraceWhenExecutingInitialScript()
+    public async Task ShouldCatchErrorsWithMessageAndStacktraceWhenExecutingInitialScript()
     {
-        Driver.Url = Urls.AjaxyPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
         string js = "function functionB() { throw Error('errormessage'); };"
                     + "function functionA() { functionB(); };"
                     + "functionA();";
 
         Assert.That(
-            () => executor.ExecuteAsyncScript(js),
+            async () => await executor.ExecuteAsyncScriptAsync(js),
             Throws.InstanceOf<WebDriverException>()
             .With.Message.Contains("errormessage")
             .And.Property(nameof(WebDriverException.StackTrace)).Contains("functionB"));
     }
 
     [Test]
-    public void ShouldBeAbleToExecuteAsynchronousScripts()
+    public async Task ShouldBeAbleToExecuteAsynchronousScripts()
     {
         // Reset the timeout to the 30-second default instead of zero.
-        Driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(30);
-        Driver.Url = Urls.AjaxyPage;
+        await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromSeconds(30));
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
 
-        IWebElement typer = Driver.FindElement(By.Name("typer"));
-        typer.SendKeys("bob");
-        Assert.That(typer.GetAttribute("value"), Is.EqualTo("bob"));
+        IWebElement typer = await Driver.FindElementAsync(By.Name("typer"));
+        await typer.SendKeysAsync("bob");
+        Assert.That(await typer.GetAttributeAsync("value"), Is.EqualTo("bob"));
 
-        Driver.FindElement(By.Id("red")).Click();
-        Driver.FindElement(By.Name("submit")).Click();
+        await (await Driver.FindElementAsync(By.Id("red"))).ClickAsync();
+        await (await Driver.FindElementAsync(By.Name("submit"))).ClickAsync();
 
-        Assert.That(GetNumberOfDivElements(), Is.EqualTo(1), "There should only be 1 DIV at this point, which is used for the butter message");
+        Assert.That(await GetNumberOfDivElements(), Is.EqualTo(1), "There should only be 1 DIV at this point, which is used for the butter message");
 
-        Driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(10);
-        string text = (string)executor.ExecuteAsyncScript(
+        await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromSeconds(10));
+        string text = (string)await executor.ExecuteAsyncScriptAsync(
             "var callback = arguments[arguments.length - 1];"
             + "window.registerListener(arguments[arguments.length - 1]);");
         Assert.That(text, Is.EqualTo("bob"));
-        Assert.That(typer.GetAttribute("value"), Is.Empty);
+        Assert.That(await typer.GetAttributeAsync("value"), Is.Empty);
 
-        Assert.That(GetNumberOfDivElements(), Is.EqualTo(2), "There should be 1 DIV (for the butter message) + 1 DIV (for the new label)");
+        Assert.That(await GetNumberOfDivElements(), Is.EqualTo(2), "There should be 1 DIV (for the butter message) + 1 DIV (for the new label)");
     }
 
     [Test]
-    public void ShouldBeAbleToPassMultipleArgumentsToAsyncScripts()
+    public async Task ShouldBeAbleToPassMultipleArgumentsToAsyncScripts()
     {
-        Driver.Url = Urls.AjaxyPage;
-        long result = (long)executor.ExecuteAsyncScript("arguments[arguments.length - 1](arguments[0] + arguments[1]);", 1, 2);
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        long result = (long)await executor.ExecuteAsyncScriptAsync("arguments[arguments.length - 1](arguments[0] + arguments[1]);", 1, 2);
         Assert.That(result, Is.EqualTo(3));
     }
 
     [Test]
-    public void ShouldBeAbleToMakeXMLHttpRequestsAndWaitForTheResponse()
+    public async Task ShouldBeAbleToMakeXMLHttpRequestsAndWaitForTheResponse()
     {
         string script =
             "var url = arguments[0];" +
@@ -286,77 +286,76 @@ public class ExecutingAsyncJavascriptTests : DriverTestFixture
             "};" +
             "xhr.send();";
 
-        Driver.Url = Urls.AjaxyPage;
-        Driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(3);
-        string response = (string)executor.ExecuteAsyncScript(script, Urls.SleepingPage + "?time=2");
+        await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
+        await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromSeconds(3));
+        string response = (string)await executor.ExecuteAsyncScriptAsync(script, Urls.SleepingPage + "?time=2");
         Assert.That(response.Trim(), Is.EqualTo("<html><head><title>Done</title></head><body>Slept for 2s</body></html>"));
     }
 
     [Test]
-    public void ThrowsIfScriptTriggersAlert()
+    public async Task ThrowsIfScriptTriggersAlert()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        Driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(5);
-        ((IJavaScriptExecutor)Driver).ExecuteAsyncScript(
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromSeconds(5));
+        await ((IJavaScriptExecutor)Driver).ExecuteAsyncScriptAsync(
             "setTimeout(arguments[0], 200) ; setTimeout(function() { window.alert('Look! An alert!'); }, 50);");
-        Assert.That(() => Driver.Title, Throws.InstanceOf<UnhandledAlertException>());
+        Assert.That(async () => await Driver.GetTitleAsync(), Throws.InstanceOf<UnhandledAlertException>());
 
-        string title = Driver.Title;
+        string title = await Driver.GetTitleAsync();
     }
 
     [Test]
-    public void ThrowsIfAlertHappensDuringScript()
+    public async Task ThrowsIfAlertHappensDuringScript()
     {
-        Driver.Url = Urls.SlowLoadingAlertPage;
-        Driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(5);
-        ((IJavaScriptExecutor)Driver).ExecuteAsyncScript("setTimeout(arguments[0], 1000);");
-        Assert.That(() => Driver.Title, Throws.InstanceOf<UnhandledAlertException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.SlowLoadingAlertPage);
+        await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromSeconds(5));
+        await ((IJavaScriptExecutor)Driver).ExecuteAsyncScriptAsync("setTimeout(arguments[0], 1000);");
+        Assert.That(async () => await Driver.GetTitleAsync(), Throws.InstanceOf<UnhandledAlertException>());
 
         // Shouldn't throw
-        string title = Driver.Title;
+        string title = await Driver.GetTitleAsync();
     }
 
     [Test]
-    public void ThrowsIfScriptTriggersAlertWhichTimesOut()
+    public async Task ThrowsIfScriptTriggersAlertWhichTimesOut()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        Driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(5);
-        ((IJavaScriptExecutor)Driver)
-            .ExecuteAsyncScript("setTimeout(function() { window.alert('Look! An alert!'); }, 50);");
-        Assert.That(() => Driver.Title, Throws.InstanceOf<UnhandledAlertException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromSeconds(5));
+        await ((IJavaScriptExecutor)Driver).ExecuteAsyncScriptAsync("setTimeout(function() { window.alert('Look! An alert!'); }, 50);");
+        Assert.That(async () => await Driver.GetTitleAsync(), Throws.InstanceOf<UnhandledAlertException>());
 
         // Shouldn't throw
-        string title = Driver.Title;
+        string title = await Driver.GetTitleAsync();
     }
 
     [Test]
-    public void ThrowsIfAlertHappensDuringScriptWhichTimesOut()
+    public async Task ThrowsIfAlertHappensDuringScriptWhichTimesOut()
     {
-        Driver.Url = Urls.SlowLoadingAlertPage;
-        Driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(5);
-        ((IJavaScriptExecutor)Driver).ExecuteAsyncScript("");
-        Assert.That(() => Driver.Title, Throws.InstanceOf<UnhandledAlertException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.SlowLoadingAlertPage);
+        await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromSeconds(5));
+        await ((IJavaScriptExecutor)Driver).ExecuteAsyncScriptAsync("");
+        Assert.That(async () => await Driver.GetTitleAsync(), Throws.InstanceOf<UnhandledAlertException>());
 
         // Shouldn't throw
-        string title = Driver.Title;
+        string title = await Driver.GetTitleAsync();
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Driver chooses not to return text from unhandled alert")]
-    public void IncludesAlertTextInUnhandledAlertException()
+    public async Task IncludesAlertTextInUnhandledAlertException()
     {
-        Driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(5);
+        await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromSeconds(5));
         string alertText = "Look! An alert!";
-        ((IJavaScriptExecutor)Driver).ExecuteAsyncScript(
+        await ((IJavaScriptExecutor)Driver).ExecuteAsyncScriptAsync(
             "setTimeout(arguments[0], 200) ; setTimeout(function() { window.alert('" + alertText
             + "'); }, 50);");
-        Assert.That(() => Driver.Title, Throws.InstanceOf<UnhandledAlertException>().With.Property("AlertText").EqualTo(alertText));
+        Assert.That(async () => await Driver.GetTitleAsync(), Throws.InstanceOf<UnhandledAlertException>().With.Property("AlertText").EqualTo(alertText));
     }
 
-    private long GetNumberOfDivElements()
+    private async Task<long> GetNumberOfDivElements()
     {
         IJavaScriptExecutor jsExecutor = Driver as IJavaScriptExecutor;
         // Selenium does not support "findElements" yet, so we have to do this through a script.
-        return (long)jsExecutor.ExecuteScript("return document.getElementsByTagName('div').length;");
+        return (long)await jsExecutor.ExecuteScriptAsync("return document.getElementsByTagName('div').length;");
     }
 }

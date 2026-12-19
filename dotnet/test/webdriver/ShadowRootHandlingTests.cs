@@ -25,52 +25,52 @@ namespace OpenQA.Selenium.Tests;
 public class ShadowRootHandlingTests : DriverTestFixture
 {
     [Test]
-    public void ShouldReturnShadowRoot()
+    public async Task ShouldReturnShadowRoot()
     {
-        Driver.Url = Urls.ShadowRootPage;
-        IWebElement element = Driver.FindElement(By.CssSelector("custom-checkbox-element"));
-        ISearchContext shadowRoot = element.GetShadowRoot();
+        await Driver.Navigate().GoToUrlAsync(Urls.ShadowRootPage);
+        IWebElement element = await Driver.FindElementAsync(By.CssSelector("custom-checkbox-element"));
+        ISearchContext shadowRoot = await element.GetShadowRootAsync();
         Assert.That(shadowRoot, Is.Not.Null, "Did not find shadow root");
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support finding Shadow DOM elements")]
-    public void ShouldFindElementUnderShadowRoot()
+    public async Task ShouldFindElementUnderShadowRoot()
     {
-        Driver.Url = Urls.ShadowRootPage;
-        IWebElement element = Driver.FindElement(By.CssSelector("custom-checkbox-element"));
-        ISearchContext shadowRoot = element.GetShadowRoot();
-        IWebElement elementInShadow = shadowRoot.FindElement(By.CssSelector("input"));
-        Assert.That(elementInShadow.GetAttribute("type"), Is.EqualTo("checkbox"), "Did not find element in shadow root");
+        await Driver.Navigate().GoToUrlAsync(Urls.ShadowRootPage);
+        IWebElement element = await Driver.FindElementAsync(By.CssSelector("custom-checkbox-element"));
+        ISearchContext shadowRoot = await element.GetShadowRootAsync();
+        IWebElement elementInShadow = await shadowRoot.FindElementAsync(By.CssSelector("input"));
+        Assert.That(await elementInShadow.GetAttributeAsync("type"), Is.EqualTo("checkbox"), "Did not find element in shadow root");
     }
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "https://issues.chromium.org/issues/375892677")]
     [IgnoreBrowser(Browser.Edge, "https://issues.chromium.org/issues/375892677")]
-    public void ShouldThrowGettingShadowRootWithElementNotHavingShadowRoot()
+    public async Task ShouldThrowGettingShadowRootWithElementNotHavingShadowRoot()
     {
-        Driver.Url = Urls.ShadowRootPage;
-        IWebElement element = Driver.FindElement(By.CssSelector("#noShadowRoot"));
-        Assert.That(() => element.GetShadowRoot(), Throws.InstanceOf(typeof(NoSuchShadowRootException)));
+        await Driver.Navigate().GoToUrlAsync(Urls.ShadowRootPage);
+        IWebElement element = await Driver.FindElementAsync(By.CssSelector("#noShadowRoot"));
+        Assert.That(async () => await element.GetShadowRootAsync(), Throws.InstanceOf(typeof(NoSuchShadowRootException)));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support finding Shadow DOM elements")]
-    public void ShouldGetShadowRootReferenceFromJavaScript()
+    public async Task ShouldGetShadowRootReferenceFromJavaScript()
     {
-        Driver.Url = Urls.ShadowRootPage;
-        IWebElement element = Driver.FindElement(By.CssSelector("custom-checkbox-element"));
-        object shadowRoot = ((IJavaScriptExecutor)Driver).ExecuteScript("return arguments[0].shadowRoot;", element);
+        await Driver.Navigate().GoToUrlAsync(Urls.ShadowRootPage);
+        IWebElement element = await Driver.FindElementAsync(By.CssSelector("custom-checkbox-element"));
+        object shadowRoot = await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return arguments[0].shadowRoot;", element);
         Assert.That(shadowRoot, Is.InstanceOf<ISearchContext>(), "Did not find shadow root");
     }
 
     [Test]
-    public void ShouldAllowShadowRootReferenceAsArgumentToJavaScript()
+    public async Task ShouldAllowShadowRootReferenceAsArgumentToJavaScript()
     {
-        Driver.Url = Urls.ShadowRootPage;
-        IWebElement element = Driver.FindElement(By.CssSelector("custom-checkbox-element"));
-        ISearchContext shadowRoot = element.GetShadowRoot();
-        object elementInShadow = ((IJavaScriptExecutor)Driver).ExecuteScript("return arguments[0].querySelector('input');", shadowRoot);
+        await Driver.Navigate().GoToUrlAsync(Urls.ShadowRootPage);
+        IWebElement element = await Driver.FindElementAsync(By.CssSelector("custom-checkbox-element"));
+        ISearchContext shadowRoot = await element.GetShadowRootAsync();
+        object elementInShadow = await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return arguments[0].querySelector('input');", shadowRoot);
         Assert.That(elementInShadow, Is.InstanceOf<IWebElement>(), "Did not find shadow root");
     }
 }

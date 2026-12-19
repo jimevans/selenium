@@ -26,11 +26,11 @@ public class PageLoadingTests : DriverTestFixture
     private IWebDriver localDriver;
 
     [SetUp]
-    public void RestartOriginalDriver()
+    public async Task RestartOriginalDriver()
     {
         if (Driver is null)
         {
-            CreateFreshDriver();
+            await CreateFreshDriverAsync();
         }
     }
 
@@ -45,14 +45,14 @@ public class PageLoadingTests : DriverTestFixture
     }
 
     [Test]
-    public void NoneStrategyShouldNotWaitForPageToLoad()
+    public async Task NoneStrategyShouldNotWaitForPageToLoad()
     {
-        InitLocalDriver(PageLoadStrategy.None);
+        await InitLocalDriver(PageLoadStrategy.None);
 
         string slowPage = Urls.WhereIs("sleep?time=5");
 
         DateTime start = DateTime.Now;
-        localDriver.Url = slowPage;
+        await localDriver.Navigate().GoToUrlAsync(slowPage);
         DateTime end = DateTime.Now;
 
         TimeSpan duration = end - start;
@@ -62,17 +62,17 @@ public class PageLoadingTests : DriverTestFixture
     }
 
     [Test]
-    public void NoneStrategyShouldNotWaitForPageToRefresh()
+    public async Task NoneStrategyShouldNotWaitForPageToRefresh()
     {
-        InitLocalDriver(PageLoadStrategy.None);
+        await InitLocalDriver(PageLoadStrategy.None);
 
         string slowPage = Urls.WhereIs("sleep?time=5");
 
         // We discard the element, but want a check to make sure the page is loaded
-        WaitFor(() => localDriver.FindElement(By.TagName("body")), TimeSpan.FromSeconds(10), "did not find body");
+        await WaitForAsync(async () => await localDriver.FindElementAsync(By.TagName("body")), TimeSpan.FromSeconds(10), "did not find body");
 
         DateTime start = DateTime.Now;
-        localDriver.Navigate().Refresh();
+        await localDriver.Navigate().RefreshAsync();
         DateTime end = DateTime.Now;
 
         TimeSpan duration = end - start;
@@ -82,17 +82,17 @@ public class PageLoadingTests : DriverTestFixture
     }
 
     [Test]
-    public void EagerStrategyShouldNotWaitForResources()
+    public async Task EagerStrategyShouldNotWaitForResources()
     {
-        InitLocalDriver(PageLoadStrategy.Eager);
+        await InitLocalDriver(PageLoadStrategy.Eager);
 
         string slowPage = Urls.WhereIs("slowLoadingResourcePage.html");
 
         DateTime start = DateTime.Now;
-        localDriver.Url = slowPage;
+        await localDriver.Navigate().GoToUrlAsync(slowPage);
         // We discard the element, but want a check to make sure the GET actually
         // completed.
-        WaitFor(() => localDriver.FindElement(By.Id("peas")), TimeSpan.FromSeconds(10), "did not find element");
+        await WaitForAsync(async () => await localDriver.FindElementAsync(By.Id("peas")), TimeSpan.FromSeconds(10), "did not find element");
         DateTime end = DateTime.Now;
 
         // The slow loading resource on that page takes 6 seconds to return. If we
@@ -102,22 +102,22 @@ public class PageLoadingTests : DriverTestFixture
     }
 
     [Test]
-    public void EagerStrategyShouldNotWaitForResourcesOnRefresh()
+    public async Task EagerStrategyShouldNotWaitForResourcesOnRefresh()
     {
-        InitLocalDriver(PageLoadStrategy.Eager);
+        await InitLocalDriver(PageLoadStrategy.Eager);
 
         string slowPage = Urls.WhereIs("slowLoadingResourcePage.html");
-        localDriver.Url = slowPage;
+        await localDriver.Navigate().GoToUrlAsync(slowPage);
 
         // We discard the element, but want a check to make sure the GET actually
         // completed.
-        WaitFor(() => localDriver.FindElement(By.Id("peas")), TimeSpan.FromSeconds(10), "did not find element");
+        await WaitForAsync(async () => await localDriver.FindElementAsync(By.Id("peas")), TimeSpan.FromSeconds(10), "did not find element");
 
         DateTime start = DateTime.Now;
-        localDriver.Navigate().Refresh();
+        await localDriver.Navigate().RefreshAsync();
         // We discard the element, but want a check to make sure the GET actually
         // completed.
-        WaitFor(() => localDriver.FindElement(By.Id("peas")), TimeSpan.FromSeconds(10), "did not find element");
+        await WaitForAsync(async () => await localDriver.FindElementAsync(By.Id("peas")), TimeSpan.FromSeconds(10), "did not find element");
         DateTime end = DateTime.Now;
 
         // The slow loading resource on that page takes 6 seconds to return. If we
@@ -127,172 +127,172 @@ public class PageLoadingTests : DriverTestFixture
     }
 
     [Test]
-    public void EagerStrategyShouldWaitForDocumentToBeLoaded()
+    public async Task EagerStrategyShouldWaitForDocumentToBeLoaded()
     {
-        InitLocalDriver(PageLoadStrategy.Eager);
+        await InitLocalDriver(PageLoadStrategy.Eager);
 
         string slowPage = Urls.WhereIs("sleep?time=3");
 
-        localDriver.Url = slowPage;
+        await localDriver.Navigate().GoToUrlAsync(slowPage);
 
         // We discard the element, but want a check to make sure the GET actually completed.
-        WaitFor(() => localDriver.FindElement(By.TagName("body")), TimeSpan.FromSeconds(10), "did not find body");
+        await WaitForAsync(async () => await localDriver.FindElementAsync(By.TagName("body")), TimeSpan.FromSeconds(10), "did not find body");
     }
 
     [Test]
-    public void NormalStrategyShouldWaitForDocumentToBeLoaded()
+    public async Task NormalStrategyShouldWaitForDocumentToBeLoaded()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        Assert.That(Driver.Title, Is.EqualTo("Hello WebDriver"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Hello WebDriver"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.All, "Server not properly redirecting")]
-    public void ShouldFollowRedirectsSentInTheHttpResponseHeaders()
+    public async Task ShouldFollowRedirectsSentInTheHttpResponseHeaders()
     {
-        Driver.Url = Urls.RedirectPage;
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await Driver.Navigate().GoToUrlAsync(Urls.RedirectPage);
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 
     [Test]
-    public void ShouldFollowMetaRedirects()
+    public async Task ShouldFollowMetaRedirects()
     {
-        Driver.Url = Urls.MetaRedirectPage;
-        WaitFor(() => { return Driver.Title == "We Arrive Here"; }, "Browser title was not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await Driver.Navigate().GoToUrlAsync(Urls.MetaRedirectPage);
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "We Arrive Here"; }, "Browser title was not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Browser doesn't see subsequent navigation to a fragment as a new navigation.")]
-    public void ShouldBeAbleToGetAFragmentOnTheCurrentPage()
+    public async Task ShouldBeAbleToGetAFragmentOnTheCurrentPage()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        Driver.Url = Urls.XhtmlTestPage + "#text";
-        Driver.FindElement(By.Id("id1"));
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage + "#text");
+        await Driver.FindElementAsync(By.Id("id1"));
     }
 
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true)]
     public void ShouldThrowIfUrlIsMalformed()
     {
-        Assert.That(() => Driver.Url = "www.test.com", Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await Driver.Navigate().GoToUrlAsync("www.test.com"), Throws.InstanceOf<WebDriverException>());
     }
 
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true)]
     public void ShouldThrowIfUrlIsMalformedInPortPart()
     {
-        Assert.That(() => Driver.Url = "http://localhost:30001bla", Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await Driver.Navigate().GoToUrlAsync("http://localhost:30001bla"), Throws.InstanceOf<WebDriverException>());
     }
 
     [Test]
-    public void ShouldReturnUrlOnNotExistedPage()
+    public async Task ShouldReturnUrlOnNotExistedPage()
     {
         string url = Urls.WhereIs("not_existed_page.html");
-        Driver.Url = url;
-        Assert.That(Driver.Url, Is.EqualTo(url));
+        await Driver.Navigate().GoToUrlAsync(url);
+        Assert.That(await Driver.GetUrlAsync(), Is.EqualTo(url));
     }
 
     [Test]
-    public void ShouldBeAbleToLoadAPageWithFramesetsAndWaitUntilAllFramesAreLoaded()
+    public async Task ShouldBeAbleToLoadAPageWithFramesetsAndWaitUntilAllFramesAreLoaded()
     {
-        Driver.Url = Urls.FramesetPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
 
-        Driver.SwitchTo().Frame(0);
-        IWebElement pageNumber = Driver.FindElement(By.XPath("//span[@id='pageNumber']"));
-        Assert.That(pageNumber.Text.Trim(), Is.EqualTo("1"));
+        await Driver.SwitchTo().FrameAsync(0);
+        IWebElement pageNumber = await Driver.FindElementAsync(By.XPath("//span[@id='pageNumber']"));
+        Assert.That((await pageNumber.GetTextAsync()).Trim(), Is.EqualTo("1"));
 
-        Driver.SwitchTo().DefaultContent().SwitchTo().Frame(1);
-        pageNumber = Driver.FindElement(By.XPath("//span[@id='pageNumber']"));
-        Assert.That(pageNumber.Text.Trim(), Is.EqualTo("2"));
+        await (await Driver.SwitchTo().DefaultContentAsync()).SwitchTo().FrameAsync(1);
+        pageNumber = await Driver.FindElementAsync(By.XPath("//span[@id='pageNumber']"));
+        Assert.That((await pageNumber.GetTextAsync()).Trim(), Is.EqualTo("2"));
     }
 
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true)]
-    public void ShouldDoNothingIfThereIsNothingToGoBackTo()
+    public async Task ShouldDoNothingIfThereIsNothingToGoBackTo()
     {
-        string originalTitle = Driver.Title;
-        Driver.Url = Urls.FormsPage;
+        string originalTitle = await Driver.GetTitleAsync();
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        Driver.Navigate().Back();
+        await Driver.Navigate().BackAsync();
         // We may have returned to the browser's home page
-        string currentTitle = Driver.Title;
+        string currentTitle = await Driver.GetTitleAsync();
         Assert.That(currentTitle, Is.EqualTo(originalTitle).Or.EqualTo("We Leave From Here"));
-        if (Driver.Title == originalTitle)
+        if (await Driver.GetTitleAsync() == originalTitle)
         {
-            Driver.Navigate().Back();
-            Assert.That(Driver.Title, Is.EqualTo(originalTitle));
+            await Driver.Navigate().BackAsync();
+            Assert.That(await Driver.GetTitleAsync(), Is.EqualTo(originalTitle));
         }
     }
 
     [Test]
-    public void ShouldBeAbleToNavigateBackInTheBrowserHistory()
+    public async Task ShouldBeAbleToNavigateBackInTheBrowserHistory()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        Driver.FindElement(By.Id("imageButton")).Submit();
-        WaitFor(TitleToBeEqualTo("We Arrive Here"), "Browser title was not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await (await Driver.FindElementAsync(By.Id("imageButton"))).SubmitAsync();
+        await WaitForAsync(TitleToBeEqualTo("We Arrive Here"), "Browser title was not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
 
-        Driver.Navigate().Back();
-        WaitFor(TitleToBeEqualTo("We Leave From Here"), "Browser title was not 'We Leave From Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Leave From Here"));
+        await Driver.Navigate().BackAsync();
+        await WaitForAsync(TitleToBeEqualTo("We Leave From Here"), "Browser title was not 'We Leave From Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Leave From Here"));
     }
 
     [Test]
-    public void ShouldBeAbleToNavigateBackInTheBrowserHistoryInPresenceOfIframes()
+    public async Task ShouldBeAbleToNavigateBackInTheBrowserHistoryInPresenceOfIframes()
     {
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        Driver.FindElement(By.Name("sameWindow")).Click();
-        WaitFor(TitleToBeEqualTo("This page has iframes"), "Browser title was not 'This page has iframes'");
-        Assert.That(Driver.Title, Is.EqualTo("This page has iframes"));
+        await (await Driver.FindElementAsync(By.Name("sameWindow"))).ClickAsync();
+        await WaitForAsync(TitleToBeEqualTo("This page has iframes"), "Browser title was not 'This page has iframes'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("This page has iframes"));
 
-        Driver.Navigate().Back();
-        WaitFor(TitleToBeEqualTo("XHTML Test Page"), "Browser title was not 'XHTML Test Page'");
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await Driver.Navigate().BackAsync();
+        await WaitForAsync(TitleToBeEqualTo("XHTML Test Page"), "Browser title was not 'XHTML Test Page'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
     }
 
     [Test]
-    public void ShouldBeAbleToNavigateForwardsInTheBrowserHistory()
+    public async Task ShouldBeAbleToNavigateForwardsInTheBrowserHistory()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        Driver.FindElement(By.Id("imageButton")).Submit();
-        WaitFor(TitleToBeEqualTo("We Arrive Here"), "Browser title was not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await (await Driver.FindElementAsync(By.Id("imageButton"))).SubmitAsync();
+        await WaitForAsync(TitleToBeEqualTo("We Arrive Here"), "Browser title was not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
 
-        Driver.Navigate().Back();
-        WaitFor(TitleToBeEqualTo("We Leave From Here"), "Browser title was not 'We Leave From Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Leave From Here"));
+        await Driver.Navigate().BackAsync();
+        await WaitForAsync(TitleToBeEqualTo("We Leave From Here"), "Browser title was not 'We Leave From Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Leave From Here"));
 
-        Driver.Navigate().Forward();
-        WaitFor(TitleToBeEqualTo("We Arrive Here"), "Browser title was not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await Driver.Navigate().ForwardAsync();
+        await WaitForAsync(TitleToBeEqualTo("We Arrive Here"), "Browser title was not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 
     [Test]
     [Ignore("Unable to open secure url")]
     [IgnoreBrowser(Browser.IE, "Browser does not support using insecure SSL certs")]
     [IgnoreBrowser(Browser.Safari, "Browser does not support using insecure SSL certs")]
-    public void ShouldBeAbleToAccessPagesWithAnInsecureSslCertificate()
+    public async Task ShouldBeAbleToAccessPagesWithAnInsecureSslCertificate()
     {
         String url = Urls.WhereIsSecure("simpleTest.html");
-        Driver.Url = url;
+        await Driver.Navigate().GoToUrlAsync(url);
 
         // This should work
-        Assert.That(Driver.Title, Is.EqualTo("Hello WebDriver"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Hello WebDriver"));
     }
 
     [Test]
-    public void ShouldBeAbleToRefreshAPage()
+    public async Task ShouldBeAbleToRefreshAPage()
     {
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        Driver.Navigate().Refresh();
+        await Driver.Navigate().RefreshAsync();
 
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
     }
 
     /// <summary>
@@ -301,119 +301,119 @@ public class PageLoadingTests : DriverTestFixture
     [Test]
     [IgnoreBrowser(Browser.IE, "Browser does, in fact, hang in this case.")]
     [IgnoreBrowser(Browser.Firefox, "Browser does, in fact, hang in this case.")]
-    public void ShouldNotHangIfDocumentOpenCallIsNeverFollowedByDocumentCloseCall()
+    public async Task ShouldNotHangIfDocumentOpenCallIsNeverFollowedByDocumentCloseCall()
     {
-        Driver.Url = Urls.DocumentWrite;
+        await Driver.Navigate().GoToUrlAsync(Urls.DocumentWrite);
 
         // If this command succeeds, then all is well.
-        Driver.FindElement(By.XPath("//body"));
+        await Driver.FindElementAsync(By.XPath("//body"));
     }
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    public void PageLoadTimeoutCanBeChanged()
+    public async Task PageLoadTimeoutCanBeChanged()
     {
-        TestPageLoadTimeoutIsEnforced(2);
-        TestPageLoadTimeoutIsEnforced(3);
+        await TestPageLoadTimeoutIsEnforced(2);
+        await TestPageLoadTimeoutIsEnforced(3);
     }
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    public void CanHandleSequentialPageLoadTimeouts()
+    public async Task CanHandleSequentialPageLoadTimeouts()
     {
         long pageLoadTimeout = 2;
         long pageLoadTimeBuffer = 10;
         string slowLoadingPageUrl = Urls.WhereIs("sleep?time=" + (pageLoadTimeout + pageLoadTimeBuffer));
-        Driver.Manage().Timeouts().PageLoad = TimeSpan.FromSeconds(2);
-        AssertPageLoadTimeoutIsEnforced(() => Driver.Url = slowLoadingPageUrl, pageLoadTimeout, pageLoadTimeBuffer);
-        AssertPageLoadTimeoutIsEnforced(() => Driver.Url = slowLoadingPageUrl, pageLoadTimeout, pageLoadTimeBuffer);
+        await Driver.Manage().Timeouts().SetPageLoadAsync(TimeSpan.FromSeconds(2));
+        await AssertPageLoadTimeoutIsEnforced(async () => await Driver.Navigate().GoToUrlAsync(slowLoadingPageUrl), pageLoadTimeout, pageLoadTimeBuffer);
+        await AssertPageLoadTimeoutIsEnforced(async () => await Driver.Navigate().GoToUrlAsync(slowLoadingPageUrl), pageLoadTimeout, pageLoadTimeBuffer);
     }
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    public void ShouldTimeoutIfAPageTakesTooLongToLoad()
+    public async Task ShouldTimeoutIfAPageTakesTooLongToLoad()
     {
         try
         {
-            TestPageLoadTimeoutIsEnforced(2);
+            await TestPageLoadTimeoutIsEnforced(2);
         }
         finally
         {
-            Driver.Manage().Timeouts().PageLoad = TimeSpan.FromSeconds(300);
+            await Driver.Manage().Timeouts().SetPageLoadAsync(TimeSpan.FromSeconds(300));
         }
 
         // Load another page after get() timed out but before test HTTP server served previous page.
-        Driver.Url = Urls.XhtmlTestPage;
-        WaitFor(TitleToBeEqualTo("XHTML Test Page"), "Title was not expected value");
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await WaitForAsync(TitleToBeEqualTo("XHTML Test Page"), "Title was not expected value");
     }
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    public void ShouldTimeoutIfAPageTakesTooLongToLoadAfterClick()
+    public async Task ShouldTimeoutIfAPageTakesTooLongToLoadAfterClick()
     {
-        Driver.Manage().Timeouts().PageLoad = TimeSpan.FromSeconds(2);
+        await Driver.Manage().Timeouts().SetPageLoadAsync(TimeSpan.FromSeconds(2));
 
-        Driver.Url = Urls.WhereIs("page_with_link_to_slow_loading_page.html");
-        IWebElement link = WaitFor(() => Driver.FindElement(By.Id("link-to-slow-loading-page")), "Could not find link");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("page_with_link_to_slow_loading_page.html"));
+        IWebElement link = await WaitForAsync(async () => await Driver.FindElementAsync(By.Id("link-to-slow-loading-page")), "Could not find link");
 
         try
         {
-            AssertPageLoadTimeoutIsEnforced(() => link.Click(), 2, 3);
+            await AssertPageLoadTimeoutIsEnforced(async () => await link.ClickAsync(), 2, 3);
         }
         finally
         {
-            Driver.Manage().Timeouts().PageLoad = TimeSpan.FromSeconds(300);
+            await Driver.Manage().Timeouts().SetPageLoadAsync(TimeSpan.FromSeconds(300));
         }
 
         // Load another page after get() timed out but before test HTTP server served previous page.
-        Driver.Url = Urls.XhtmlTestPage;
-        WaitFor(TitleToBeEqualTo("XHTML Test Page"), "Title was not expected value");
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await WaitForAsync(TitleToBeEqualTo("XHTML Test Page"), "Title was not expected value");
     }
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    public void ShouldTimeoutIfAPageTakesTooLongToRefresh()
+    public async Task ShouldTimeoutIfAPageTakesTooLongToRefresh()
     {
         // Get the sleeping servlet with a pause of 5 seconds
         string slowLoadingPageUrl = Urls.WhereIs("sleep?time=5");
-        Driver.Url = slowLoadingPageUrl;
+        await Driver.Navigate().GoToUrlAsync(slowLoadingPageUrl);
 
-        Driver.Manage().Timeouts().PageLoad = TimeSpan.FromSeconds(2);
+        await Driver.Manage().Timeouts().SetPageLoadAsync(TimeSpan.FromSeconds(2));
 
         try
         {
-            AssertPageLoadTimeoutIsEnforced(Driver.Navigate().Refresh, 2, 4);
+            await AssertPageLoadTimeoutIsEnforced(() => Driver.Navigate().RefreshAsync(), 2, 4);
         }
         finally
         {
-            Driver.Manage().Timeouts().PageLoad = TimeSpan.FromSeconds(300);
+            await Driver.Manage().Timeouts().SetPageLoadAsync(TimeSpan.FromSeconds(300));
         }
 
         // Load another page after get() timed out but before test HTTP server served previous page.
-        Driver.Url = Urls.XhtmlTestPage;
-        WaitFor(TitleToBeEqualTo("XHTML Test Page"), "Title was not expected value");
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await WaitForAsync(TitleToBeEqualTo("XHTML Test Page"), "Title was not expected value");
     }
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Chrome driver does, in fact, stop loading page after a timeout.")]
     [IgnoreBrowser(Browser.Edge, "Edge driver does, in fact, stop loading page after a timeout.")]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    public void ShouldNotStopLoadingPageAfterTimeout()
+    public async Task ShouldNotStopLoadingPageAfterTimeout()
     {
         try
         {
-            TestPageLoadTimeoutIsEnforced(1);
+            await TestPageLoadTimeoutIsEnforced(1);
         }
         finally
         {
-            Driver.Manage().Timeouts().PageLoad = TimeSpan.FromSeconds(300);
+            await Driver.Manage().Timeouts().SetPageLoadAsync(TimeSpan.FromSeconds(300));
         }
 
-        WaitFor(() =>
+        await WaitForAsync(async () =>
         {
             try
             {
-                string text = Driver.FindElement(By.TagName("body")).Text;
+                string text = await (await Driver.FindElementAsync(By.TagName("body"))).GetTextAsync();
                 return text.Contains("Slept for 11s");
             }
             catch (NoSuchElementException)
@@ -426,9 +426,9 @@ public class PageLoadingTests : DriverTestFixture
         }, TimeSpan.FromSeconds(30), "Did not find expected text");
     }
 
-    private Func<bool> TitleToBeEqualTo(string expectedTitle)
+    private Func<Task<bool>> TitleToBeEqualTo(string expectedTitle)
     {
-        return () => { return Driver.Title == expectedTitle; };
+        return async () => { return await Driver.GetTitleAsync() == expectedTitle; };
     }
 
     /**
@@ -440,36 +440,36 @@ public class PageLoadingTests : DriverTestFixture
      * be waiting for the page to load despite the fact that driver responded with the timeout).
      * </p>
      */
-    private void TestPageLoadTimeoutIsEnforced(long webDriverPageLoadTimeoutInSeconds)
+    private async Task TestPageLoadTimeoutIsEnforced(long webDriverPageLoadTimeoutInSeconds)
     {
         // Test page will load this many seconds longer than WD pageLoadTimeout.
         long pageLoadTimeBufferInSeconds = 10;
         string slowLoadingPageUrl = Urls.WhereIs("sleep?time=" + (webDriverPageLoadTimeoutInSeconds + pageLoadTimeBufferInSeconds));
-        Driver.Manage().Timeouts().PageLoad = TimeSpan.FromSeconds(webDriverPageLoadTimeoutInSeconds);
-        AssertPageLoadTimeoutIsEnforced(() => Driver.Url = slowLoadingPageUrl, webDriverPageLoadTimeoutInSeconds, pageLoadTimeBufferInSeconds);
+        await Driver.Manage().Timeouts().SetPageLoadAsync(TimeSpan.FromSeconds(webDriverPageLoadTimeoutInSeconds));
+        await AssertPageLoadTimeoutIsEnforced(async () => await Driver.Navigate().GoToUrlAsync(slowLoadingPageUrl), webDriverPageLoadTimeoutInSeconds, pageLoadTimeBufferInSeconds);
     }
 
-    private void AssertPageLoadTimeoutIsEnforced(Action action, long webDriverPageLoadTimeoutInSeconds, long pageLoadTimeBufferInSeconds)
+    private async Task AssertPageLoadTimeoutIsEnforced(Func<Task> action, long webDriverPageLoadTimeoutInSeconds, long pageLoadTimeBufferInSeconds)
     {
         DateTime start = DateTime.Now;
-        Assert.That(action, Throws.InstanceOf<WebDriverTimeoutException>(), "I should have timed out after " + webDriverPageLoadTimeoutInSeconds + " seconds");
+        Assert.That(() => action(), Throws.InstanceOf<WebDriverTimeoutException>(), "I should have timed out after " + webDriverPageLoadTimeoutInSeconds + " seconds");
         DateTime end = DateTime.Now;
         TimeSpan duration = end - start;
         Assert.That(duration.TotalSeconds, Is.GreaterThan(webDriverPageLoadTimeoutInSeconds));
         Assert.That(duration.TotalSeconds, Is.LessThan(webDriverPageLoadTimeoutInSeconds + pageLoadTimeBufferInSeconds));
     }
 
-    private void InitLocalDriver(PageLoadStrategy strategy)
+    private async Task InitLocalDriver(PageLoadStrategy strategy)
     {
-        CloseDriver();
+        await CloseDriverAsync();
         if (localDriver != null)
         {
-            localDriver.Quit();
+            await localDriver.QuitAsync();
         }
 
         PageLoadStrategyOptions options = new PageLoadStrategyOptions();
         options.PageLoadStrategy = strategy;
-        localDriver = CreateDriverInstance(options);
+        localDriver = await CreateDriverInstanceAsync(options);
     }
 
     private class PageLoadStrategyOptions : DriverOptions

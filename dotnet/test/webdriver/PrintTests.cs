@@ -26,37 +26,37 @@ public class PrintTests : DriverTestFixture
     private ISupportsPrint printer;
 
     [SetUp]
-    public void LocalSetUp()
+    public async Task LocalSetUp()
     {
         Assert.That(Driver, Is.InstanceOf<ISupportsPrint>(), $"Driver does not support {nameof(ISupportsPrint)}.");
 
         printer = Driver as ISupportsPrint;
 
-        Driver.Navigate().GoToUrl(Urls.PrintPage);
+        await Driver.Navigate().GoToUrlAsync(Urls.PrintPage);
     }
 
     [Test]
-    public void CanPrintPage()
+    public async Task CanPrintPage()
     {
-        var pdf = printer.Print(new PrintOptions());
+        var pdf = await printer.PrintAsync(new PrintOptions());
 
         Assert.That(pdf.AsBase64EncodedString, Does.Contain(MagicString));
     }
 
     [Test]
-    public void CanPrintTwoPages()
+    public async Task CanPrintTwoPages()
     {
         var options = new PrintOptions();
 
         options.AddPageRangeToPrint("1-2");
 
-        var pdf = printer.Print(options);
+        var pdf = await printer.PrintAsync(options);
 
         Assert.That(pdf.AsBase64EncodedString, Does.Contain(MagicString));
     }
 
     [Test]
-    public void CanPrintWithMostParams()
+    public async Task CanPrintWithMostParams()
     {
         var options = new PrintOptions()
         {
@@ -70,7 +70,7 @@ public class PrintTests : DriverTestFixture
 
         options.AddPageRangeToPrint("1-3");
 
-        var pdf = printer.Print(options);
+        var pdf = await printer.PrintAsync(options);
 
         Assert.That(pdf.AsBase64EncodedString, Does.Contain(MagicString));
     }

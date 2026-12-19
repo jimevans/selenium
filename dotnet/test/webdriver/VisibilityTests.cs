@@ -26,105 +26,105 @@ namespace OpenQA.Selenium.Tests;
 public class VisibilityTests : DriverTestFixture
 {
     [Test]
-    public void ShouldAllowTheUserToTellIfAnElementIsDisplayedOrNot()
+    public async Task ShouldAllowTheUserToTellIfAnElementIsDisplayedOrNot()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        Assert.That(Driver.FindElement(By.Id("displayed")).Displayed, Is.True, "Element with ID 'displayed' should be displayed");
-        Assert.That(Driver.FindElement(By.Id("none")).Displayed, Is.False, "Element with ID 'none' should not be displayed");
-        Assert.That(Driver.FindElement(By.Id("suppressedParagraph")).Displayed, Is.False, "Element with ID 'suppressedParagraph' should not be displayed");
-        Assert.That(Driver.FindElement(By.Id("hidden")).Displayed, Is.False, "Element with ID 'hidden' should not be displayed");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("displayed"))).IsDisplayedAsync(), Is.True, "Element with ID 'displayed' should be displayed");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("none"))).IsDisplayedAsync(), Is.False, "Element with ID 'none' should not be displayed");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("suppressedParagraph"))).IsDisplayedAsync(), Is.False, "Element with ID 'suppressedParagraph' should not be displayed");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("hidden"))).IsDisplayedAsync(), Is.False, "Element with ID 'hidden' should not be displayed");
     }
 
     [Test]
-    public void VisibilityShouldTakeIntoAccountParentVisibility()
+    public async Task VisibilityShouldTakeIntoAccountParentVisibility()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement childDiv = Driver.FindElement(By.Id("hiddenchild"));
-        IWebElement hiddenLink = Driver.FindElement(By.Id("hiddenlink"));
+        IWebElement childDiv = await Driver.FindElementAsync(By.Id("hiddenchild"));
+        IWebElement hiddenLink = await Driver.FindElementAsync(By.Id("hiddenlink"));
 
-        Assert.That(childDiv.Displayed, Is.False, "Child div should not be displayed");
-        Assert.That(hiddenLink.Displayed, Is.False, "Hidden link should not be displayed");
+        Assert.That(await childDiv.IsDisplayedAsync(), Is.False, "Child div should not be displayed");
+        Assert.That(await hiddenLink.IsDisplayedAsync(), Is.False, "Hidden link should not be displayed");
     }
 
     [Test]
-    public void ShouldCountElementsAsVisibleIfStylePropertyHasBeenSet()
+    public async Task ShouldCountElementsAsVisibleIfStylePropertyHasBeenSet()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement shown = Driver.FindElement(By.Id("visibleSubElement"));
+        IWebElement shown = await Driver.FindElementAsync(By.Id("visibleSubElement"));
 
-        Assert.That(shown.Displayed, Is.True);
+        Assert.That(await shown.IsDisplayedAsync(), Is.True);
     }
 
     [Test]
-    public void ShouldModifyTheVisibilityOfAnElementDynamically()
+    public async Task ShouldModifyTheVisibilityOfAnElementDynamically()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("hideMe"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("hideMe"));
 
-        Assert.That(element.Displayed, Is.True);
+        Assert.That(await element.IsDisplayedAsync(), Is.True);
 
-        element.Click();
+        await element.ClickAsync();
 
-        Assert.That(element.Displayed, Is.False);
+        Assert.That(await element.IsDisplayedAsync(), Is.False);
     }
 
     [Test]
-    public void HiddenInputElementsAreNeverVisible()
+    public async Task HiddenInputElementsAreNeverVisible()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement shown = Driver.FindElement(By.Name("hidden"));
+        IWebElement shown = await Driver.FindElementAsync(By.Name("hidden"));
 
-        Assert.That(shown.Displayed, Is.False);
+        Assert.That(await shown.IsDisplayedAsync(), Is.False);
     }
 
     [Test]
-    public void ShouldNotBeAbleToClickOnAnElementThatIsNotDisplayed()
+    public async Task ShouldNotBeAbleToClickOnAnElementThatIsNotDisplayed()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement element = Driver.FindElement(By.Id("unclickable"));
-        Assert.That(() => element.Click(), Throws.InstanceOf<ElementNotInteractableException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("unclickable"));
+        Assert.That(async () => await element.ClickAsync(), Throws.InstanceOf<ElementNotInteractableException>());
     }
 
     [Test]
-    public void ShouldNotBeAbleToTypeAnElementThatIsNotDisplayed()
+    public async Task ShouldNotBeAbleToTypeAnElementThatIsNotDisplayed()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement element = Driver.FindElement(By.Id("unclickable"));
-        Assert.That(() => element.SendKeys("You don't see me"), Throws.InstanceOf<ElementNotInteractableException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("unclickable"));
+        Assert.That(async () => await element.SendKeysAsync("You don't see me"), Throws.InstanceOf<ElementNotInteractableException>());
 
-        Assert.That(element.GetAttribute("value"), Is.Not.EqualTo("You don't see me"));
+        Assert.That(await element.GetAttributeAsync("value"), Is.Not.EqualTo("You don't see me"));
     }
 
     [Test]
-    public void ZeroSizedDivIsShownIfDescendantHasSize()
+    public async Task ZeroSizedDivIsShownIfDescendantHasSize()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("zero"));
-        Size size = element.Size;
+        IWebElement element = await Driver.FindElementAsync(By.Id("zero"));
+        Size size = await element.GetSizeAsync();
 
         Assert.That(size.Width, Is.Zero, "Should have 0 width");
         Assert.That(size.Height, Is.Zero, "Should have 0 height");
-        Assert.That(element.Displayed, Is.True);
+        Assert.That(await element.IsDisplayedAsync(), Is.True);
     }
 
     [Test]
-    public void ParentNodeVisibleWhenAllChildrenAreAbsolutelyPositionedAndOverflowIsHidden()
+    public async Task ParentNodeVisibleWhenAllChildrenAreAbsolutelyPositionedAndOverflowIsHidden()
     {
         String url = Urls.WhereIs("visibility-css.html");
-        Driver.Url = url;
+        await Driver.Navigate().GoToUrlAsync(url);
 
-        IWebElement element = Driver.FindElement(By.Id("suggest"));
-        Assert.That(element.Displayed, Is.True);
+        IWebElement element = await Driver.FindElementAsync(By.Id("suggest"));
+        Assert.That(await element.IsDisplayedAsync(), Is.True);
     }
 
     [Test]
-    public void ElementHiddenByOverflowXIsNotVisible()
+    public async Task ElementHiddenByOverflowXIsNotVisible()
     {
         string[] pages = new string[]{
             "overflow/x_hidden_y_hidden.html",
@@ -133,16 +133,16 @@ public class VisibilityTests : DriverTestFixture
         };
         foreach (string page in pages)
         {
-            Driver.Url = Urls.WhereIs(page);
-            IWebElement right = Driver.FindElement(By.Id("right"));
-            Assert.That(right.Displayed, Is.False, "Failed for " + page);
-            IWebElement bottomRight = Driver.FindElement(By.Id("bottom-right"));
-            Assert.That(bottomRight.Displayed, Is.False, "Failed for " + page);
+            await Driver.Navigate().GoToUrlAsync(Urls.WhereIs(page));
+            IWebElement right = await Driver.FindElementAsync(By.Id("right"));
+            Assert.That(await right.IsDisplayedAsync(), Is.False, "Failed for " + page);
+            IWebElement bottomRight = await Driver.FindElementAsync(By.Id("bottom-right"));
+            Assert.That(await bottomRight.IsDisplayedAsync(), Is.False, "Failed for " + page);
         }
     }
 
     [Test]
-    public void ElementHiddenByOverflowYIsNotVisible()
+    public async Task ElementHiddenByOverflowYIsNotVisible()
     {
         string[] pages = new string[]{
             "overflow/x_hidden_y_hidden.html",
@@ -151,16 +151,16 @@ public class VisibilityTests : DriverTestFixture
         };
         foreach (string page in pages)
         {
-            Driver.Url = Urls.WhereIs(page);
-            IWebElement bottom = Driver.FindElement(By.Id("bottom"));
-            Assert.That(bottom.Displayed, Is.False, "Failed for " + page);
-            IWebElement bottomRight = Driver.FindElement(By.Id("bottom-right"));
-            Assert.That(bottomRight.Displayed, Is.False, "Failed for " + page);
+            await Driver.Navigate().GoToUrlAsync(Urls.WhereIs(page));
+            IWebElement bottom = await Driver.FindElementAsync(By.Id("bottom"));
+            Assert.That(await bottom.IsDisplayedAsync(), Is.False, "Failed for " + page);
+            IWebElement bottomRight = await Driver.FindElementAsync(By.Id("bottom-right"));
+            Assert.That(await bottomRight.IsDisplayedAsync(), Is.False, "Failed for " + page);
         }
     }
 
     [Test]
-    public void ElementScrollableByOverflowXIsVisible()
+    public async Task ElementScrollableByOverflowXIsVisible()
     {
         string[] pages = new string[]{
             "overflow/x_scroll_y_hidden.html",
@@ -172,14 +172,14 @@ public class VisibilityTests : DriverTestFixture
         };
         foreach (string page in pages)
         {
-            Driver.Url = Urls.WhereIs(page);
-            IWebElement right = Driver.FindElement(By.Id("right"));
-            Assert.That(right.Displayed, Is.True, "Failed for " + page);
+            await Driver.Navigate().GoToUrlAsync(Urls.WhereIs(page));
+            IWebElement right = await Driver.FindElementAsync(By.Id("right"));
+            Assert.That(await right.IsDisplayedAsync(), Is.True, "Failed for " + page);
         }
     }
 
     [Test]
-    public void ElementScrollableByOverflowYIsVisible()
+    public async Task ElementScrollableByOverflowYIsVisible()
     {
         string[] pages = new string[]{
             "overflow/x_hidden_y_scroll.html",
@@ -191,14 +191,14 @@ public class VisibilityTests : DriverTestFixture
         };
         foreach (string page in pages)
         {
-            Driver.Url = Urls.WhereIs(page);
-            IWebElement bottom = Driver.FindElement(By.Id("bottom"));
-            Assert.That(bottom.Displayed, Is.True, "Failed for " + page);
+            await Driver.Navigate().GoToUrlAsync(Urls.WhereIs(page));
+            IWebElement bottom = await Driver.FindElementAsync(By.Id("bottom"));
+            Assert.That(await bottom.IsDisplayedAsync(), Is.True, "Failed for " + page);
         }
     }
 
     [Test]
-    public void ElementScrollableByOverflowXAndYIsVisible()
+    public async Task ElementScrollableByOverflowXAndYIsVisible()
     {
         string[] pages = new string[]{
             "overflow/x_scroll_y_scroll.html",
@@ -208,95 +208,95 @@ public class VisibilityTests : DriverTestFixture
         };
         foreach (string page in pages)
         {
-            Driver.Url = Urls.WhereIs(page);
-            IWebElement bottomRight = Driver.FindElement(By.Id("bottom-right"));
-            Assert.That(bottomRight.Displayed, Is.True, "Failed for " + page);
+            await Driver.Navigate().GoToUrlAsync(Urls.WhereIs(page));
+            IWebElement bottomRight = await Driver.FindElementAsync(By.Id("bottom-right"));
+            Assert.That(await bottomRight.IsDisplayedAsync(), Is.True, "Failed for " + page);
         }
     }
 
     [Test]
-    public void TooSmallAWindowWithOverflowHiddenIsNotAProblem()
+    public async Task TooSmallAWindowWithOverflowHiddenIsNotAProblem()
     {
         IWindow window = Driver.Manage().Window;
-        Size originalSize = window.Size;
+        Size originalSize = await window.GetSizeAsync();
 
         try
         {
             // Short in the Y dimension
-            window.Size = new Size(1024, 500);
+            await window.SetSizeAsync(new Size(1024, 500));
 
-            Driver.Url = Urls.WhereIs("overflow-body.html");
+            await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("overflow-body.html"));
 
-            IWebElement element = Driver.FindElement(By.Name("resultsFrame"));
-            Assert.That(element.Displayed, Is.True);
+            IWebElement element = await Driver.FindElementAsync(By.Name("resultsFrame"));
+            Assert.That(await element.IsDisplayedAsync(), Is.True);
         }
         finally
         {
-            window.Size = originalSize;
+            await window.SetSizeAsync(originalSize);
         }
     }
 
     [Test]
-    public void ShouldShowElementNotVisibleWithHiddenAttribute()
+    public async Task ShouldShowElementNotVisibleWithHiddenAttribute()
     {
         string url = Urls.WhereIs("hidden.html");
-        Driver.Url = url;
-        IWebElement element = Driver.FindElement(By.Id("singleHidden"));
-        Assert.That(element.Displayed, Is.False);
+        await Driver.Navigate().GoToUrlAsync(url);
+        IWebElement element = await Driver.FindElementAsync(By.Id("singleHidden"));
+        Assert.That(await element.IsDisplayedAsync(), Is.False);
     }
 
     [Test]
-    public void ShouldShowElementNotVisibleWhenParentElementHasHiddenAttribute()
+    public async Task ShouldShowElementNotVisibleWhenParentElementHasHiddenAttribute()
     {
         string url = Urls.WhereIs("hidden.html");
-        Driver.Url = url;
+        await Driver.Navigate().GoToUrlAsync(url);
 
-        IWebElement element = Driver.FindElement(By.Id("child"));
-        Assert.That(element.Displayed, Is.False);
+        IWebElement element = await Driver.FindElementAsync(By.Id("child"));
+        Assert.That(await element.IsDisplayedAsync(), Is.False);
     }
 
     [Test]
-    public void ShouldBeAbleToClickOnElementsWithOpacityZero()
+    public async Task ShouldBeAbleToClickOnElementsWithOpacityZero()
     {
-        if (TestUtilities.IsOldIE(Driver))
+        if (await TestUtilities.IsOldIE(Driver))
         {
             return;
         }
 
-        Driver.Url = Urls.ClickJackerPage;
-        IWebElement element = Driver.FindElement(By.Id("clickJacker"));
-        Assert.That(element.GetCssValue("opacity"), Is.EqualTo("0"), "Precondition failed: clickJacker should be transparent");
-        element.Click();
-        Assert.That(element.GetCssValue("opacity"), Is.EqualTo("1"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ClickJackerPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("clickJacker"));
+        Assert.That(await element.GetCssValueAsync("opacity"), Is.EqualTo("0"), "Precondition failed: clickJacker should be transparent");
+        await element.ClickAsync();
+        Assert.That(await element.GetCssValueAsync("opacity"), Is.EqualTo("1"));
     }
 
     [Test]
-    public void ShouldBeAbleToSelectOptionsFromAnInvisibleSelect()
+    public async Task ShouldBeAbleToSelectOptionsFromAnInvisibleSelect()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        IWebElement select = Driver.FindElement(By.Id("invisi_select"));
+        IWebElement select = await Driver.FindElementAsync(By.Id("invisi_select"));
 
-        ReadOnlyCollection<IWebElement> options = select.FindElements(By.TagName("option"));
+        ReadOnlyCollection<IWebElement> options = await select.FindElementsAsync(By.TagName("option"));
         IWebElement apples = options[0];
         IWebElement oranges = options[1];
 
-        Assert.That(apples.Selected, Is.True, "Apples should be selected");
-        Assert.That(oranges.Selected, Is.False, "Oranges should be selected");
+        Assert.That(await apples.IsSelectedAsync(), Is.True, "Apples should be selected");
+        Assert.That(await oranges.IsSelectedAsync(), Is.False, "Oranges should be selected");
 
-        oranges.Click();
-        Assert.That(apples.Selected, Is.False, "Apples should not be selected");
-        Assert.That(oranges.Selected, Is.True, "Oranges should be selected");
+        await oranges.ClickAsync();
+        Assert.That(await apples.IsSelectedAsync(), Is.False, "Apples should not be selected");
+        Assert.That(await oranges.IsSelectedAsync(), Is.True, "Oranges should be selected");
     }
 
     [Test]
-    public void CorrectlyDetectMapElementsAreShown()
+    public async Task CorrectlyDetectMapElementsAreShown()
     {
-        Driver.Url = Urls.MapVisibilityPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.MapVisibilityPage);
 
-        IWebElement area = Driver.FindElement(By.Id("mtgt_unnamed_0"));
+        IWebElement area = await Driver.FindElementAsync(By.Id("mtgt_unnamed_0"));
 
-        bool isShown = area.Displayed;
+        bool isShown = await area.IsDisplayedAsync();
         Assert.That(isShown, Is.True, "The element and the enclosing map should be considered shown.");
     }
 
@@ -304,18 +304,18 @@ public class VisibilityTests : DriverTestFixture
     // Tests below here are not included in the Java test suite
     //------------------------------------------------------------------
     [Test]
-    public void ShouldNotBeAbleToSelectAnElementThatIsNotDisplayed()
+    public async Task ShouldNotBeAbleToSelectAnElementThatIsNotDisplayed()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement element = Driver.FindElement(By.Id("untogglable"));
-        Assert.That(() => element.Click(), Throws.InstanceOf<ElementNotInteractableException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("untogglable"));
+        Assert.That(async () => await element.ClickAsync(), Throws.InstanceOf<ElementNotInteractableException>());
     }
 
     [Test]
-    public void ElementsWithOpacityZeroShouldNotBeVisible()
+    public async Task ElementsWithOpacityZeroShouldNotBeVisible()
     {
-        Driver.Url = Urls.ClickJackerPage;
-        IWebElement element = Driver.FindElement(By.Id("clickJacker"));
-        Assert.That(element.Displayed, Is.False);
+        await Driver.Navigate().GoToUrlAsync(Urls.ClickJackerPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("clickJacker"));
+        Assert.That(await element.IsDisplayedAsync(), Is.False);
     }
 }

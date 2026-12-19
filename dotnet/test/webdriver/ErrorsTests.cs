@@ -29,10 +29,10 @@ public class ErrorsTests : DriverTestFixture
     /// handler (e.g. Internet Explorer).
     /// </summary>
     [Test]
-    public void ShouldNotGenerateErrorsWhenOpeningANewPage()
+    public async Task ShouldNotGenerateErrorsWhenOpeningANewPage()
     {
-        Driver.Url = Urls.ErrorsPage;
-        object result = ((IJavaScriptExecutor)Driver).ExecuteScript("return window.ERRORS.join('\\n');");
+        await Driver.Navigate().GoToUrlAsync(Urls.ErrorsPage);
+        object result = await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return window.ERRORS.join('\\n');");
         Assert.That(result, Is.Empty, "Should have no errors");
     }
 

@@ -25,153 +25,153 @@ namespace OpenQA.Selenium.Tests;
 public class FormHandlingTests : DriverTestFixture
 {
     [Test]
-    public void ShouldClickOnSubmitInputElements()
+    public async Task ShouldClickOnSubmitInputElements()
     {
-        Driver.Url = Urls.FormsPage;
-        Driver.FindElement(By.Id("submitButton")).Click();
-        WaitFor(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await (await Driver.FindElementAsync(By.Id("submitButton"))).ClickAsync();
+        await WaitForAsync(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 
     [Test]
-    public void ClickingOnUnclickableElementsDoesNothing()
+    public async Task ClickingOnUnclickableElementsDoesNothing()
     {
-        Driver.Url = Urls.FormsPage;
-        Driver.FindElement(By.XPath("//body")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await (await Driver.FindElementAsync(By.XPath("//body"))).ClickAsync();
     }
 
     [Test]
-    public void ShouldBeAbleToClickImageButtons()
+    public async Task ShouldBeAbleToClickImageButtons()
     {
-        Driver.Url = Urls.FormsPage;
-        Driver.FindElement(By.Id("imageButton")).Click();
-        WaitFor(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await (await Driver.FindElementAsync(By.Id("imageButton"))).ClickAsync();
+        await WaitForAsync(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 
     [Test]
-    public void ShouldBeAbleToSubmitForms()
+    public async Task ShouldBeAbleToSubmitForms()
     {
-        Driver.Url = Urls.FormsPage;
-        Driver.FindElement(By.Name("login")).Submit();
-        WaitFor(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await (await Driver.FindElementAsync(By.Name("login"))).SubmitAsync();
+        await WaitForAsync(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 
     [Test]
-    public void ShouldSubmitAFormWhenAnyInputElementWithinThatFormIsSubmitted()
+    public async Task ShouldSubmitAFormWhenAnyInputElementWithinThatFormIsSubmitted()
     {
-        Driver.Url = Urls.FormsPage;
-        Driver.FindElement(By.Id("checky")).Submit();
-        WaitFor(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await (await Driver.FindElementAsync(By.Id("checky"))).SubmitAsync();
+        await WaitForAsync(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 
     [Test]
-    public void ShouldSubmitAFormWhenAnyElementWithinThatFormIsSubmitted()
+    public async Task ShouldSubmitAFormWhenAnyElementWithinThatFormIsSubmitted()
     {
-        Driver.Url = Urls.FormsPage;
-        Driver.FindElement(By.XPath("//form/p")).Submit();
-        WaitFor(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await (await Driver.FindElementAsync(By.XPath("//form/p"))).SubmitAsync();
+        await WaitForAsync(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 
     [Test]
-    public void ShouldSubmitAFormWithIdSubmit()
+    public async Task ShouldSubmitAFormWithIdSubmit()
     {
-        Driver.Url = Urls.FormsPage;
-        Driver.FindElement(By.Id("submit")).Submit();
-        WaitFor(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await (await Driver.FindElementAsync(By.Id("submit"))).SubmitAsync();
+        await WaitForAsync(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Does not work")]
-    public void ShouldSubmitAFormWithNameSubmit()
+    public async Task ShouldSubmitAFormWithNameSubmit()
     {
-        Driver.Url = Urls.FormsPage;
-        Driver.FindElement(By.Name("submit")).Submit();
-        WaitFor(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        await (await Driver.FindElementAsync(By.Name("submit"))).SubmitAsync();
+        await WaitForAsync(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 
     [Test]
-    public void ShouldNotBeAbleToSubmitAnInputOutsideAForm()
+    public async Task ShouldNotBeAbleToSubmitAnInputOutsideAForm()
     {
-        Driver.Url = Urls.FormsPage;
-        Assert.That(() => Driver.FindElement(By.Name("SearchableText")).Submit(), Throws.InstanceOf<WebDriverException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        Assert.That(async () => await (await Driver.FindElementAsync(By.Name("SearchableText"))).SubmitAsync(), Throws.InstanceOf<WebDriverException>());
     }
 
     [Test]
-    public void ShouldBeAbleToEnterTextIntoATextAreaBySettingItsValue()
+    public async Task ShouldBeAbleToEnterTextIntoATextAreaBySettingItsValue()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement textarea = Driver.FindElement(By.Id("keyUpArea"));
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement textarea = await Driver.FindElementAsync(By.Id("keyUpArea"));
         string cheesey = "Brie and cheddar";
-        textarea.SendKeys(cheesey);
-        Assert.That(textarea.GetAttribute("value"), Is.EqualTo(cheesey));
+        await textarea.SendKeysAsync(cheesey);
+        Assert.That(await textarea.GetAttributeAsync("value"), Is.EqualTo(cheesey));
     }
 
     [Test]
-    public void SendKeysKeepsCapitalization()
+    public async Task SendKeysKeepsCapitalization()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement textarea = Driver.FindElement(By.Id("keyUpArea"));
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement textarea = await Driver.FindElementAsync(By.Id("keyUpArea"));
         string cheesey = "BrIe And CheDdar";
-        textarea.SendKeys(cheesey);
-        Assert.That(textarea.GetAttribute("value"), Is.EqualTo(cheesey));
+        await textarea.SendKeysAsync(cheesey);
+        Assert.That(await textarea.GetAttributeAsync("value"), Is.EqualTo(cheesey));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox)]
-    public void ShouldSubmitAFormUsingTheNewlineLiteral()
+    public async Task ShouldSubmitAFormUsingTheNewlineLiteral()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement nestedForm = Driver.FindElement(By.Id("nested_form"));
-        IWebElement input = nestedForm.FindElement(By.Name("x"));
-        input.SendKeys("\n");
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement nestedForm = await Driver.FindElementAsync(By.Id("nested_form"));
+        IWebElement input = await nestedForm.FindElementAsync(By.Name("x"));
+        await input.SendKeysAsync("\n");
 
-        WaitFor(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
-        Assert.That(Driver.Url, Does.EndWith("?x=name"));
+        await WaitForAsync(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
+        Assert.That(await Driver.GetUrlAsync(), Does.EndWith("?x=name"));
     }
 
     [Test]
-    public void ShouldSubmitAFormUsingTheEnterKey()
+    public async Task ShouldSubmitAFormUsingTheEnterKey()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement nestedForm = Driver.FindElement(By.Id("nested_form"));
-        IWebElement input = nestedForm.FindElement(By.Name("x"));
-        input.SendKeys(Keys.Enter);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement nestedForm = await Driver.FindElementAsync(By.Id("nested_form"));
+        IWebElement input = await nestedForm.FindElementAsync(By.Name("x"));
+        await input.SendKeysAsync(Keys.Enter);
 
-        WaitFor(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
-        Assert.That(Driver.Url, Does.EndWith("?x=name"));
+        await WaitForAsync(TitleToBe("We Arrive Here"), "Browser title is not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
+        Assert.That(await Driver.GetUrlAsync(), Does.EndWith("?x=name"));
     }
 
     [Test]
-    public void ShouldEnterDataIntoFormFields()
+    public async Task ShouldEnterDataIntoFormFields()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        IWebElement element = Driver.FindElement(By.XPath("//form[@name='someForm']/input[@id='username']"));
-        String originalValue = element.GetAttribute("value");
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        IWebElement element = await Driver.FindElementAsync(By.XPath("//form[@name='someForm']/input[@id='username']"));
+        String originalValue = await element.GetAttributeAsync("value");
         Assert.That(originalValue, Is.EqualTo("change"));
 
-        element.Clear();
-        element.SendKeys("some text");
+        await element.ClearAsync();
+        await element.SendKeysAsync("some text");
 
-        element = Driver.FindElement(By.XPath("//form[@name='someForm']/input[@id='username']"));
-        String newFormValue = element.GetAttribute("value");
+        element = await Driver.FindElementAsync(By.XPath("//form[@name='someForm']/input[@id='username']"));
+        String newFormValue = await element.GetAttributeAsync("value");
         Assert.That(newFormValue, Is.EqualTo("some text"));
     }
 
     [Test]
-    public void ShouldBeAbleToAlterTheContentsOfAFileUploadInputElement()
+    public async Task ShouldBeAbleToAlterTheContentsOfAFileUploadInputElement()
     {
         string testFileName = string.Format("test-{0}.txt", Guid.NewGuid().ToString("D"));
-        Driver.Url = Urls.FormsPage;
-        IWebElement uploadElement = Driver.FindElement(By.Id("upload"));
-        Assert.That(uploadElement.GetAttribute("value"), Is.Null.Or.Empty);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement uploadElement = await Driver.FindElementAsync(By.Id("upload"));
+        Assert.That(await uploadElement.GetAttributeAsync("value"), Is.Null.Or.Empty);
 
         string filePath = System.IO.Path.Combine(EnvironmentManager.Instance.CurrentDirectory, testFileName);
         System.IO.FileInfo inputFile = new System.IO.FileInfo(filePath);
@@ -179,27 +179,27 @@ public class FormHandlingTests : DriverTestFixture
         inputFileWriter.WriteLine("Hello world");
         inputFileWriter.Close();
 
-        uploadElement.SendKeys(inputFile.FullName);
+        await uploadElement.SendKeysAsync(inputFile.FullName);
 
-        string uploadElementValue = uploadElement.GetAttribute("value");
+        string uploadElementValue = await uploadElement.GetAttributeAsync("value");
         System.IO.FileInfo outputFile = new System.IO.FileInfo(uploadElementValue.Replace('\\', System.IO.Path.DirectorySeparatorChar));
         Assert.That(inputFile.Name, Is.EqualTo(outputFile.Name));
         inputFile.Delete();
     }
 
     [Test]
-    public void ShouldBeAbleToSendKeysToAFileUploadInputElementInAnXhtmlDocument()
+    public async Task ShouldBeAbleToSendKeysToAFileUploadInputElementInAnXhtmlDocument()
     {
         // IE before 9 doesn't handle pages served with an XHTML content type, and just prompts for to
         // download it
-        if (TestUtilities.IsOldIE(Driver))
+        if (await TestUtilities.IsOldIE(Driver))
         {
             return;
         }
 
-        Driver.Url = Urls.XhtmlFormPage;
-        IWebElement uploadElement = Driver.FindElement(By.Id("file"));
-        Assert.That(uploadElement.GetAttribute("value"), Is.Empty);
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlFormPage);
+        IWebElement uploadElement = await Driver.FindElementAsync(By.Id("file"));
+        Assert.That(await uploadElement.GetAttributeAsync("value"), Is.Empty);
 
         string testFileName = string.Format("test-{0}.txt", Guid.NewGuid().ToString("D"));
         string filePath = System.IO.Path.Combine(EnvironmentManager.Instance.CurrentDirectory, testFileName);
@@ -208,9 +208,9 @@ public class FormHandlingTests : DriverTestFixture
         inputFileWriter.WriteLine("Hello world");
         inputFileWriter.Close();
 
-        uploadElement.SendKeys(inputFile.FullName);
+        await uploadElement.SendKeysAsync(inputFile.FullName);
 
-        string uploadElementValue = uploadElement.GetAttribute("value");
+        string uploadElementValue = await uploadElement.GetAttributeAsync("value");
         System.IO.FileInfo outputFile = new System.IO.FileInfo(uploadElementValue.Replace('\\', System.IO.Path.DirectorySeparatorChar));
         Assert.That(outputFile.Name, Is.EqualTo(inputFile.Name));
         inputFile.Delete();
@@ -218,7 +218,7 @@ public class FormHandlingTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Safari, "Driver does not allow uploading same file multiple times.")]
-    public void ShouldBeAbleToUploadTheSameFileTwice()
+    public async Task ShouldBeAbleToUploadTheSameFileTwice()
     {
         string testFileName = string.Format("test-{0}.txt", Guid.NewGuid().ToString("D"));
         string filePath = System.IO.Path.Combine(EnvironmentManager.Instance.CurrentDirectory, testFileName);
@@ -229,15 +229,15 @@ public class FormHandlingTests : DriverTestFixture
 
         for (int i = 0; i < 2; ++i)
         {
-            Driver.Url = Urls.FormsPage;
-            IWebElement uploadElement = Driver.FindElement(By.Id("upload"));
-            Assert.That(uploadElement.GetAttribute("value"), Is.Null.Or.EqualTo(string.Empty));
+            await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+            IWebElement uploadElement = await Driver.FindElementAsync(By.Id("upload"));
+            Assert.That(await uploadElement.GetAttributeAsync("value"), Is.Null.Or.EqualTo(string.Empty));
 
-            uploadElement.SendKeys(inputFile.FullName);
-            uploadElement.Submit();
+            await uploadElement.SendKeysAsync(inputFile.FullName);
+            await uploadElement.SubmitAsync();
 
             // Explicitly wait next page to be loaded, Firefox is not handling elements submitting
-            WaitFor(() => Driver.Url.EndsWith("resultPage.html"), "We are not redirected to the resultPage after submitting web element");
+            await WaitForAsync(async () => (await Driver.GetUrlAsync()).EndsWith("resultPage.html"), "We are not redirected to the resultPage after submitting web element");
         }
 
         inputFile.Delete();
@@ -245,65 +245,65 @@ public class FormHandlingTests : DriverTestFixture
     }
 
     [Test]
-    public void SendingKeyboardEventsShouldAppendTextInInputs()
+    public async Task SendingKeyboardEventsShouldAppendTextInInputs()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement element = Driver.FindElement(By.Id("working"));
-        element.SendKeys("Some");
-        String value = element.GetAttribute("value");
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("working"));
+        await element.SendKeysAsync("Some");
+        String value = await element.GetAttributeAsync("value");
         Assert.That(value, Is.EqualTo("Some"));
 
-        element.SendKeys(" text");
-        value = element.GetAttribute("value");
+        await element.SendKeysAsync(" text");
+        value = await element.GetAttributeAsync("value");
         Assert.That(value, Is.EqualTo("Some text"));
     }
 
     [Test]
-    public void SendingKeyboardEventsShouldAppendTextInInputsWithExistingValue()
+    public async Task SendingKeyboardEventsShouldAppendTextInInputsWithExistingValue()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement element = Driver.FindElement(By.Id("inputWithText"));
-        element.SendKeys(". Some text");
-        string value = element.GetAttribute("value");
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("inputWithText"));
+        await element.SendKeysAsync(". Some text");
+        string value = await element.GetAttributeAsync("value");
 
         Assert.That(value, Is.EqualTo("Example text. Some text"));
     }
 
     [Test]
-    public void SendingKeyboardEventsShouldAppendTextInTextAreas()
+    public async Task SendingKeyboardEventsShouldAppendTextInTextAreas()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement element = Driver.FindElement(By.Id("withText"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("withText"));
 
-        element.SendKeys(". Some text");
-        String value = element.GetAttribute("value");
+        await element.SendKeysAsync(". Some text");
+        String value = await element.GetAttributeAsync("value");
 
         Assert.That(value, Is.EqualTo("Example text. Some text"));
     }
 
     [Test]
-    public void EmptyTextBoxesShouldReturnAnEmptyStringNotNull()
+    public async Task EmptyTextBoxesShouldReturnAnEmptyStringNotNull()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement emptyTextBox = Driver.FindElement(By.Id("working"));
-        Assert.That(emptyTextBox.GetAttribute("value"), Is.Empty);
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement emptyTextBox = await Driver.FindElementAsync(By.Id("working"));
+        Assert.That(await emptyTextBox.GetAttributeAsync("value"), Is.Empty);
 
-        IWebElement emptyTextArea = Driver.FindElement(By.Id("emptyTextArea"));
-        Assert.That(emptyTextBox.GetAttribute("value"), Is.Empty);
+        IWebElement emptyTextArea = await Driver.FindElementAsync(By.Id("emptyTextArea"));
+        Assert.That(await emptyTextBox.GetAttributeAsync("value"), Is.Empty);
     }
 
     [Test]
-    public void HandleFormWithJavascriptAction()
+    public async Task HandleFormWithJavascriptAction()
     {
         string url = Urls.WhereIs("form_handling_js_submit.html");
-        Driver.Url = url;
-        IWebElement element = Driver.FindElement(By.Id("theForm"));
-        element.Submit();
-        IAlert alert = WaitFor<IAlert>(() =>
+        await Driver.Navigate().GoToUrlAsync(url);
+        IWebElement element = await Driver.FindElementAsync(By.Id("theForm"));
+        await element.SubmitAsync();
+        IAlert alert = await WaitForAsync<IAlert>(async () =>
         {
             try
             {
-                return Driver.SwitchTo().Alert();
+                return await Driver.SwitchTo().AlertAsync();
             }
             catch (NoAlertPresentException)
             {
@@ -311,125 +311,125 @@ public class FormHandlingTests : DriverTestFixture
             }
         }, "No alert found before timeout.");
 
-        string text = alert.Text;
-        alert.Dismiss();
+        string text = await alert.GetTextAsync();
+        await alert.DismissAsync();
 
         Assert.That(text, Is.EqualTo("Tasty cheese"));
     }
 
     [Test]
-    public void CanClickOnASubmitButton()
+    public async Task CanClickOnASubmitButton()
     {
-        CheckSubmitButton("internal_explicit_submit");
+        await CheckSubmitButton("internal_explicit_submit");
     }
 
     [Test]
-    public void CanClickOnASubmitButtonNestedSpan()
+    public async Task CanClickOnASubmitButtonNestedSpan()
     {
-        CheckSubmitButton("internal_span_submit");
+        await CheckSubmitButton("internal_span_submit");
     }
 
     [Test]
-    public void CanClickOnAnImplicitSubmitButton()
+    public async Task CanClickOnAnImplicitSubmitButton()
     {
-        CheckSubmitButton("internal_implicit_submit");
-    }
-
-    [Test]
-    [IgnoreBrowser(Browser.IE, "IE does not support the HTML5 'form' attribute on <button> elements")]
-    public void CanClickOnAnExternalSubmitButton()
-    {
-        CheckSubmitButton("external_explicit_submit");
+        await CheckSubmitButton("internal_implicit_submit");
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "IE does not support the HTML5 'form' attribute on <button> elements")]
-    public void CanClickOnAnExternalImplicitSubmitButton()
+    public async Task CanClickOnAnExternalSubmitButton()
     {
-        CheckSubmitButton("external_implicit_submit");
+        await CheckSubmitButton("external_explicit_submit");
+    }
+
+    [Test]
+    [IgnoreBrowser(Browser.IE, "IE does not support the HTML5 'form' attribute on <button> elements")]
+    public async Task CanClickOnAnExternalImplicitSubmitButton()
+    {
+        await CheckSubmitButton("external_implicit_submit");
     }
 
     [Test]
     [IgnoreTarget("net48", "Cannot create inline page with UrlBuilder")]
-    public void CanSubmitFormWithSubmitButtonIdEqualToSubmit()
+    public async Task CanSubmitFormWithSubmitButtonIdEqualToSubmit()
     {
         string blank = Urls.CreateInlinePage(new InlinePage()
             .WithTitle("Submitted Successfully!"));
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
             .WithBody(string.Format("<form action='{0}'>", blank),
             "  <input type='submit' id='submit' value='Submit'>",
-            "</form>"));
+            "</form>")));
 
-        Driver.FindElement(By.Id("submit")).Submit();
-        WaitFor(TitleToBe("Submitted Successfully!"), "Title was not expected value");
+        await (await Driver.FindElementAsync(By.Id("submit"))).SubmitAsync();
+        await WaitForAsync(TitleToBe("Submitted Successfully!"), "Title was not expected value");
     }
 
     [Test]
     [IgnoreTarget("net48", "Cannot create inline page with UrlBuilder")]
-    public void CanSubmitFormWithSubmitButtonNameEqualToSubmit()
+    public async Task CanSubmitFormWithSubmitButtonNameEqualToSubmit()
     {
         string blank = Urls.CreateInlinePage(new InlinePage()
             .WithTitle("Submitted Successfully!"));
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
             .WithBody(string.Format("<form action='{0}'>", blank),
             "  <input type='submit' name='submit' value='Submit'>",
-            "</form>"));
+            "</form>")));
 
-        Driver.FindElement(By.Name("submit")).Submit();
-        WaitFor(TitleToBe("Submitted Successfully!"), "Title was not expected value");
+        await (await Driver.FindElementAsync(By.Name("submit"))).SubmitAsync();
+        await WaitForAsync(TitleToBe("Submitted Successfully!"), "Title was not expected value");
     }
 
     //------------------------------------------------------------------
     // Tests below here are not included in the Java test suite
     //------------------------------------------------------------------
     [Test]
-    public void ShouldBeAbleToClearTextFromInputElements()
+    public async Task ShouldBeAbleToClearTextFromInputElements()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement element = Driver.FindElement(By.Id("working"));
-        element.SendKeys("Some text");
-        String value = element.GetAttribute("value");
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("working"));
+        await element.SendKeysAsync("Some text");
+        String value = await element.GetAttributeAsync("value");
         Assert.That(value, Is.Not.Empty);
 
-        element.Clear();
-        value = element.GetAttribute("value");
+        await element.ClearAsync();
+        value = await element.GetAttributeAsync("value");
 
         Assert.That(value, Is.Empty);
     }
 
     [Test]
-    public void ShouldBeAbleToClearTextFromTextAreas()
+    public async Task ShouldBeAbleToClearTextFromTextAreas()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement element = Driver.FindElement(By.Id("withText"));
-        element.SendKeys("Some text");
-        String value = element.GetAttribute("value");
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("withText"));
+        await element.SendKeysAsync("Some text");
+        String value = await element.GetAttributeAsync("value");
         Assert.That(value, Is.Not.Empty);
 
-        element.Clear();
-        value = element.GetAttribute("value");
+        await element.ClearAsync();
+        value = await element.GetAttributeAsync("value");
 
         Assert.That(value, Is.Empty);
     }
 
-    private void CheckSubmitButton(string buttonId)
+    private async Task CheckSubmitButton(string buttonId)
     {
-        Driver.Url = Urls.WhereIs("click_tests/html5_submit_buttons.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("click_tests/html5_submit_buttons.html"));
         string name = "Gromit";
 
-        Driver.FindElement(By.Id("name")).SendKeys(name);
-        Driver.FindElement(By.Id(buttonId)).Click();
+        await (await Driver.FindElementAsync(By.Id("name"))).SendKeysAsync(name);
+        await (await Driver.FindElementAsync(By.Id(buttonId))).ClickAsync();
 
-        WaitFor(TitleToBe("Submitted Successfully!"), "Browser title is not 'Submitted Successfully!'");
+        await WaitForAsync(TitleToBe("Submitted Successfully!"), "Browser title is not 'Submitted Successfully!'");
 
-        Assert.That(Driver.Url, Does.Contain("name=" + name), "URL does not contain 'name=" + name + "'. Actual URL:" + Driver.Url);
+        Assert.That(await Driver.GetUrlAsync(), Does.Contain("name=" + name), "URL does not contain 'name=" + name + "'. Actual URL:" + await Driver.GetUrlAsync());
     }
 
-    private Func<bool> TitleToBe(string desiredTitle)
+    private Func<Task<bool>> TitleToBe(string desiredTitle)
     {
-        return () =>
+        return async () =>
         {
-            return Driver.Title == desiredTitle;
+            return await Driver.GetTitleAsync() == desiredTitle;
         };
     }
 }

@@ -26,142 +26,142 @@ namespace OpenQA.Selenium.Tests;
 public class JavascriptEnabledBrowserTests : DriverTestFixture
 {
     [Test]
-    public void DocumentShouldReflectLatestTitle()
+    public async Task DocumentShouldReflectLatestTitle()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        Assert.That(Driver.Title, Is.EqualTo("Testing Javascript"));
-        Driver.FindElement(By.LinkText("Change the page title!")).Click();
-        Assert.That(Driver.Title, Is.EqualTo("Changed"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Testing Javascript"));
+        await (await Driver.FindElementAsync(By.LinkText("Change the page title!"))).ClickAsync();
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Changed"));
     }
 
     [Test]
-    public void DocumentShouldReflectLatestDom()
+    public async Task DocumentShouldReflectLatestDom()
     {
-        Driver.Url = Urls.JavascriptPage;
-        String currentText = Driver.FindElement(By.XPath("//div[@id='dynamo']")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        String currentText = await (await Driver.FindElementAsync(By.XPath("//div[@id='dynamo']"))).GetTextAsync();
         Assert.That(currentText, Is.EqualTo("What's for dinner?"));
 
-        IWebElement element = Driver.FindElement(By.LinkText("Update a div"));
-        element.Click();
+        IWebElement element = await Driver.FindElementAsync(By.LinkText("Update a div"));
+        await element.ClickAsync();
 
-        String newText = Driver.FindElement(By.XPath("//div[@id='dynamo']")).Text;
+        String newText = await (await Driver.FindElementAsync(By.XPath("//div[@id='dynamo']"))).GetTextAsync();
         Assert.That(newText, Is.EqualTo("Fish and chips!"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Not working properly in Chrome")]
     [IgnoreBrowser(Browser.Edge, "Not working properly in Edge")]
-    public void ShouldWaitForLoadsToCompleteAfterJavascriptCausesANewPageToLoad()
+    public async Task ShouldWaitForLoadsToCompleteAfterJavascriptCausesANewPageToLoad()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        Driver.FindElement(By.Id("changeme")).Click();
-        WaitFor(() => { return Driver.Title == "Page3"; }, "Browser title was not 'Page3'");
-        Assert.That(Driver.Title, Is.EqualTo("Page3"));
+        await (await Driver.FindElementAsync(By.Id("changeme"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "Page3"; }, "Browser title was not 'Page3'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Page3"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Not working properly in Chrome")]
     [IgnoreBrowser(Browser.Edge, "Not working properly in Edge")]
-    public void ShouldBeAbleToFindElementAfterJavascriptCausesANewPageToLoad()
+    public async Task ShouldBeAbleToFindElementAfterJavascriptCausesANewPageToLoad()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        Driver.FindElement(By.Id("changeme")).Click();
+        await (await Driver.FindElementAsync(By.Id("changeme"))).ClickAsync();
 
-        WaitFor(() => { return Driver.Title == "Page3"; }, "Browser title was not 'Page3'");
-        Assert.That(Driver.FindElement(By.Id("pageNumber")).Text, Is.EqualTo("3"));
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "Page3"; }, "Browser title was not 'Page3'");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("pageNumber"))).GetTextAsync(), Is.EqualTo("3"));
     }
 
     [Test]
-    public void ShouldFireOnChangeEventWhenSettingAnElementsValue()
+    public async Task ShouldFireOnChangeEventWhenSettingAnElementsValue()
     {
-        Driver.Url = Urls.JavascriptPage;
-        Driver.FindElement(By.Id("change")).SendKeys("foo");
-        String result = Driver.FindElement(By.Id("result")).Text;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        await (await Driver.FindElementAsync(By.Id("change"))).SendKeysAsync("foo");
+        String result = await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync();
 
         Assert.That(result, Is.EqualTo("change"));
     }
 
     [Test]
-    public void ShouldBeAbleToSubmitFormsByCausingTheOnClickEventToFire()
+    public async Task ShouldBeAbleToSubmitFormsByCausingTheOnClickEventToFire()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement element = Driver.FindElement(By.Id("jsSubmitButton"));
-        element.Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("jsSubmitButton"));
+        await element.ClickAsync();
 
-        WaitFor(() => { return Driver.Title == "We Arrive Here"; }, "Browser title was not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "We Arrive Here"; }, "Browser title was not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 
     [Test]
-    public void ShouldBeAbleToClickOnSubmitButtons()
+    public async Task ShouldBeAbleToClickOnSubmitButtons()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement element = Driver.FindElement(By.Id("submittingButton"));
-        element.Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("submittingButton"));
+        await element.ClickAsync();
 
-        WaitFor(() => { return Driver.Title == "We Arrive Here"; }, "Browser title was not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "We Arrive Here"; }, "Browser title was not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 
     [Test]
-    public void Issue80ClickShouldGenerateClickEvent()
+    public async Task Issue80ClickShouldGenerateClickEvent()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement element = Driver.FindElement(By.Id("clickField"));
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("Hello"));
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("clickField"));
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("Hello"));
 
-        element.Click();
+        await element.ClickAsync();
 
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("Clicked"));
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("Clicked"));
     }
 
     [Test]
-    public void ShouldBeAbleToSwitchToFocusedElement()
+    public async Task ShouldBeAbleToSwitchToFocusedElement()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        Driver.FindElement(By.Id("switchFocus")).Click();
+        await (await Driver.FindElementAsync(By.Id("switchFocus"))).ClickAsync();
 
-        IWebElement element = Driver.SwitchTo().ActiveElement();
-        Assert.That(element.GetAttribute("id"), Is.EqualTo("theworks"));
+        IWebElement element = await Driver.SwitchTo().ActiveElementAsync();
+        Assert.That(await element.GetAttributeAsync("id"), Is.EqualTo("theworks"));
     }
 
     [Test]
-    public void IfNoElementHasFocusTheActiveElementIsTheBody()
+    public async Task IfNoElementHasFocusTheActiveElementIsTheBody()
     {
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        IWebElement element = Driver.SwitchTo().ActiveElement();
+        IWebElement element = await Driver.SwitchTo().ActiveElementAsync();
 
-        Assert.That(element.GetAttribute("name"), Is.EqualTo("body"));
+        Assert.That(await element.GetAttributeAsync("name"), Is.EqualTo("body"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Window demands focus to work.")]
-    public void ChangeEventIsFiredAppropriatelyWhenFocusIsLost()
+    public async Task ChangeEventIsFiredAppropriatelyWhenFocusIsLost()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement input = Driver.FindElement(By.Id("changeable"));
-        input.SendKeys("test");
-        Driver.FindElement(By.Id("clickField")).Click(); // move focus
+        IWebElement input = await Driver.FindElementAsync(By.Id("changeable"));
+        await input.SendKeysAsync("test");
+        await (await Driver.FindElementAsync(By.Id("clickField"))).ClickAsync(); // move focus
         EqualConstraint firstConstraint = new EqualConstraint("focus change blur");
         EqualConstraint secondConstraint = new EqualConstraint("focus change blur");
 
-        Assert.That(Driver.FindElement(By.Id("result")).Text.Trim(), firstConstraint | secondConstraint);
+        Assert.That((await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync()).Trim(), firstConstraint | secondConstraint);
 
-        input.SendKeys(Keys.Backspace + "t");
-        Driver.FindElement(By.Id("clickField")).Click();  // move focus
+        await input.SendKeysAsync(Keys.Backspace + "t");
+        await (await Driver.FindElementAsync(By.Id("clickField"))).ClickAsync();  // move focus
 
         firstConstraint = new EqualConstraint("focus change blur focus blur");
         secondConstraint = new EqualConstraint("focus blur change focus blur");
         EqualConstraint thirdConstraint = new EqualConstraint("focus blur change focus blur change");
         EqualConstraint fourthConstraint = new EqualConstraint("focus change blur focus change blur"); //What Chrome does
         // I weep.
-        Assert.That(Driver.FindElement(By.Id("result")).Text.Trim(),
+        Assert.That((await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync()).Trim(),
                    firstConstraint | secondConstraint | thirdConstraint | fourthConstraint);
     }
 
@@ -169,37 +169,37 @@ public class JavascriptEnabledBrowserTests : DriverTestFixture
      * If the click handler throws an exception, the firefox driver freezes. This is suboptimal.
      */
     [Test]
-    public void ShouldBeAbleToClickIfEvenSomethingHorribleHappens()
+    public async Task ShouldBeAbleToClickIfEvenSomethingHorribleHappens()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        Driver.FindElement(By.Id("error")).Click();
+        await (await Driver.FindElementAsync(By.Id("error"))).ClickAsync();
 
         // If we get this far then the test has passed, but let's do something basic to prove the point
-        String text = Driver.FindElement(By.Id("error")).Text;
+        String text = await (await Driver.FindElementAsync(By.Id("error"))).GetTextAsync();
 
         Assert.That(text, Is.Not.Null);
     }
 
     [Test]
-    public void ShouldBeAbleToGetTheLocationOfAnElement()
+    public async Task ShouldBeAbleToGetTheLocationOfAnElement()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
         if (!(Driver is IJavaScriptExecutor))
         {
             return;
         }
 
-        ((IJavaScriptExecutor)Driver).ExecuteScript("window.focus();");
-        IWebElement element = Driver.FindElement(By.Id("keyUp"));
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("window.focus();");
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyUp"));
 
         if (!(element is ILocatable))
         {
             return;
         }
 
-        Point point = ((ILocatable)element).LocationOnScreenOnceScrolledIntoView;
+        Point point = await ((ILocatable)element).GetLocationOnScreenOnceScrolledIntoViewAsync();
 
         Assert.That(point.X, Is.GreaterThan(1));
         Assert.That(point.Y, Is.GreaterThanOrEqualTo(0));
@@ -208,27 +208,27 @@ public class JavascriptEnabledBrowserTests : DriverTestFixture
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    public void ShouldBeAbleToClickALinkThatClosesAWindow()
+    public async Task ShouldBeAbleToClickALinkThatClosesAWindow()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        String handle = Driver.CurrentWindowHandle;
-        Driver.FindElement(By.Id("new_window")).Click();
-        WaitFor(() => { Driver.SwitchTo().Window("close_me"); return true; }, "Could not find window with name 'close_me'");
+        String handle = await Driver.GetCurrentWindowHandleAsync();
+        await (await Driver.FindElementAsync(By.Id("new_window"))).ClickAsync();
+        await WaitForAsync(async () => { await Driver.SwitchTo().WindowAsync("close_me"); return true; }, "Could not find window with name 'close_me'");
 
-        IWebElement closeElement = WaitFor<IWebElement>(() =>
+        IWebElement closeElement = await WaitForAsync<IWebElement>(async () =>
         {
             try
             {
-                return Driver.FindElement(By.Id("close"));
+                return await Driver.FindElementAsync(By.Id("close"));
             }
             catch (NoSuchElementException)
             {
                 return null;
             }
         }, "No element to close window found");
-        closeElement.Click();
+        await closeElement.ClickAsync();
 
-        Driver.SwitchTo().Window(handle);
+        await Driver.SwitchTo().WindowAsync(handle);
     }
 }

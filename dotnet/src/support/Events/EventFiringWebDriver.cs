@@ -1112,7 +1112,7 @@ public class EventFiringWebDriver : IWebDriver, IJavaScriptExecutor, ITakesScree
         {
             try
             {
-                WebDriverNavigationEventArgs e = new WebDriverNavigationEventArgs(this.parentDriver);
+                WebDriverNavigationEventArgs e = new WebDriverNavigationEventArgs(this.parentDriver.WrappedDriver);
 
                 this.parentDriver.OnNavigatingBack(e);
                 await this.wrappedNavigation.BackAsync(cancellationToken).ConfigureAwait(false);
@@ -1143,7 +1143,7 @@ public class EventFiringWebDriver : IWebDriver, IJavaScriptExecutor, ITakesScree
         {
             try
             {
-                WebDriverNavigationEventArgs e = new WebDriverNavigationEventArgs(this.parentDriver);
+                WebDriverNavigationEventArgs e = new WebDriverNavigationEventArgs(this.parentDriver.WrappedDriver);
                 this.parentDriver.OnNavigatingForward(e);
                 await this.wrappedNavigation.ForwardAsync(cancellationToken).ConfigureAwait(false);
                 this.parentDriver.OnNavigatedForward(e);
@@ -1180,7 +1180,7 @@ public class EventFiringWebDriver : IWebDriver, IJavaScriptExecutor, ITakesScree
 
             try
             {
-                WebDriverNavigationEventArgs e = new WebDriverNavigationEventArgs(this.parentDriver, url);
+                WebDriverNavigationEventArgs e = new WebDriverNavigationEventArgs(this.parentDriver.WrappedDriver, url);
                 this.parentDriver.OnNavigating(e);
                 await this.wrappedNavigation.GoToUrlAsync(url, cancellationToken).ConfigureAwait(false);
                 this.parentDriver.OnNavigated(e);

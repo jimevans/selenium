@@ -23,42 +23,42 @@ namespace OpenQA.Selenium.Tests;
 public class MiscTests : DriverTestFixture
 {
     [Test]
-    public void ShouldReturnTitleOfPageIfSet()
+    public async Task ShouldReturnTitleOfPageIfSet()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
 
-        Driver.Url = Urls.SimpleTestPage;
-        Assert.That(Driver.Title, Is.EqualTo("Hello WebDriver"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Hello WebDriver"));
     }
 
     [Test]
-    public void ShouldReportTheCurrentUrlCorrectly()
+    public async Task ShouldReportTheCurrentUrlCorrectly()
     {
-        Driver.Url = Urls.MacbethPage;
-        Assert.That(Driver.Url, Is.EqualTo(Urls.MacbethPage));
+        await Driver.Navigate().GoToUrlAsync(Urls.MacbethPage);
+        Assert.That(await Driver.GetUrlAsync(), Is.EqualTo(Urls.MacbethPage));
 
-        Driver.Url = Urls.SimpleTestPage;
-        Assert.That(Driver.Url, Is.EqualTo(Urls.SimpleTestPage));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        Assert.That(await Driver.GetUrlAsync(), Is.EqualTo(Urls.SimpleTestPage));
 
-        Driver.Url = Urls.JavascriptPage;
-        Assert.That(Driver.Url, Is.EqualTo(Urls.JavascriptPage));
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        Assert.That(await Driver.GetUrlAsync(), Is.EqualTo(Urls.JavascriptPage));
     }
 
     [Test]
-    public void ShouldReturnTagName()
+    public async Task ShouldReturnTagName()
     {
-        Driver.Url = Urls.FormsPage;
-        IWebElement selectBox = Driver.FindElement(By.Id("cheese"));
-        Assert.That(selectBox.TagName.ToLower(), Is.EqualTo("input"));
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement selectBox = await Driver.FindElementAsync(By.Id("cheese"));
+        Assert.That((await selectBox.GetTagNameAsync()).ToLower(), Is.EqualTo("input"));
     }
 
     [Test]
-    public void ShouldReturnTheSourceOfAPage()
+    public async Task ShouldReturnTheSourceOfAPage()
     {
         string pageSource;
-        Driver.Url = Urls.SimpleTestPage;
-        pageSource = Driver.PageSource.ToLower();
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        pageSource = (await Driver.GetPageSourceAsync()).ToLower();
 
         Assert.That(pageSource, Does.StartWith("<html"));
         Assert.That(pageSource, Does.EndWith("</html>"));
@@ -73,10 +73,10 @@ public class MiscTests : DriverTestFixture
     [IgnoreBrowser(Browser.Edge, "returns XML content formatted for display as HTML document")]
     [IgnoreBrowser(Browser.Safari, "returns XML content formatted for display as HTML document")]
     [IgnoreBrowser(Browser.IE, "returns XML content formatted for display as HTML document")]
-    public void ShouldBeAbleToGetTheSourceOfAnXmlDocument()
+    public async Task ShouldBeAbleToGetTheSourceOfAnXmlDocument()
     {
-        Driver.Url = Urls.SimpleXmlDocument;
-        string source = Driver.PageSource.ToLower();
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleXmlDocument);
+        string source = (await Driver.GetPageSourceAsync()).ToLower();
         source = System.Text.RegularExpressions.Regex.Replace(source, "\\s", string.Empty);
         Assert.That(source, Is.EqualTo("<xml><foo><bar>baz</bar></foo></xml>"));
     }
@@ -97,27 +97,27 @@ public class MiscTests : DriverTestFixture
     //}
 
     [Test]
-    public void ClickingShouldNotTrampleWOrHInGlobalScope()
+    public async Task ClickingShouldNotTrampleWOrHInGlobalScope()
     {
-        Driver.Url = Urls.WhereIs("globalscope.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("globalscope.html"));
         List<string> values = new List<string>() { "w", "h" };
 
         foreach (string val in values)
         {
-            Assert.That(GetGlobalVar(Driver, val), Is.EqualTo(val));
+            Assert.That(await GetGlobalVar(Driver, val), Is.EqualTo(val));
         }
 
-        Driver.FindElement(By.Id("toclick")).Click();
+        await (await Driver.FindElementAsync(By.Id("toclick"))).ClickAsync();
 
         foreach (string val in values)
         {
-            Assert.That(GetGlobalVar(Driver, val), Is.EqualTo(val));
+            Assert.That(await GetGlobalVar(Driver, val), Is.EqualTo(val));
         }
     }
 
-    private string GetGlobalVar(IWebDriver driver, string value)
+    private async Task<string> GetGlobalVar(IWebDriver driver, string value)
     {
-        object val = ((IJavaScriptExecutor)driver).ExecuteScript("return window." + value + ";");
+        object val = await ((IJavaScriptExecutor)driver).ExecuteScriptAsync("return window." + value + ";");
         return val == null ? "null" : val.ToString();
     }
 }

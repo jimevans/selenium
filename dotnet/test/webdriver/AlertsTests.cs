@@ -24,297 +24,297 @@ namespace OpenQA.Selenium.Tests;
 public class AlertsTests : DriverTestFixture
 {
     [Test]
-    public void ShouldBeAbleToOverrideTheWindowAlertMethod()
+    public async Task ShouldBeAbleToOverrideTheWindowAlertMethod()
     {
-        Driver.Url = CreateAlertPage("cheese");
+        await Driver.Navigate().GoToUrlAsync(CreateAlertPage("cheese"));
 
-        ((IJavaScriptExecutor)Driver).ExecuteScript(
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(
             "window.alert = function(msg) { document.getElementById('text').innerHTML = msg; }");
-        Driver.FindElement(By.Id("alert")).Click();
+        await (await Driver.FindElementAsync(By.Id("alert"))).ClickAsync();
     }
 
     [Test]
-    public void ShouldAllowUsersToAcceptAnAlertManually()
+    public async Task ShouldAllowUsersToAcceptAnAlertManually()
     {
-        Driver.Url = CreateAlertPage("cheese");
+        await Driver.Navigate().GoToUrlAsync(CreateAlertPage("cheese"));
 
-        Driver.FindElement(By.Id("alert")).Click();
+        await (await Driver.FindElementAsync(By.Id("alert"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        alert.Accept();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await alert.AcceptAsync();
 
         // If we can perform any action, we're good to go
-        Assert.That(Driver.Title, Is.EqualTo("Testing Alerts"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Testing Alerts"));
     }
 
     [Test]
-    public void ShouldThrowArgumentNullExceptionWhenKeysNull()
+    public async Task ShouldThrowArgumentNullExceptionWhenKeysNull()
     {
-        Driver.Url = CreateAlertPage("cheese");
+        await Driver.Navigate().GoToUrlAsync(CreateAlertPage("cheese"));
 
-        Driver.FindElement(By.Id("alert")).Click();
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
+        await (await Driver.FindElementAsync(By.Id("alert"))).ClickAsync();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
         try
         {
             Assert.That(
-                () => alert.SendKeys(null),
+                async () => await alert.SendKeysAsync(null),
                 Throws.ArgumentNullException);
         }
         finally
         {
-            alert.Accept();
+            await alert.AcceptAsync();
         }
     }
 
     [Test]
-    public void ShouldAllowUsersToAcceptAnAlertWithNoTextManually()
+    public async Task ShouldAllowUsersToAcceptAnAlertWithNoTextManually()
     {
-        Driver.Url = CreateAlertPage("");
+        await Driver.Navigate().GoToUrlAsync(CreateAlertPage(""));
 
-        Driver.FindElement(By.Id("alert")).Click();
+        await (await Driver.FindElementAsync(By.Id("alert"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        alert.Accept();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await alert.AcceptAsync();
 
         // If we can perform any action, we're good to go
-        Assert.That(Driver.Title, Is.EqualTo("Testing Alerts"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Testing Alerts"));
     }
 
     [Test]
-    public void ShouldAllowUsersToDismissAnAlertManually()
+    public async Task ShouldAllowUsersToDismissAnAlertManually()
     {
-        Driver.Url = CreateAlertPage("cheese");
+        await Driver.Navigate().GoToUrlAsync(CreateAlertPage("cheese"));
 
-        Driver.FindElement(By.Id("alert")).Click();
+        await (await Driver.FindElementAsync(By.Id("alert"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        alert.Dismiss();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await alert.DismissAsync();
 
         // If we can perform any action, we're good to go
-        Assert.That(Driver.Title, Is.EqualTo("Testing Alerts"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Testing Alerts"));
     }
 
     [Test]
-    public void ShouldAllowAUserToAcceptAPrompt()
+    public async Task ShouldAllowAUserToAcceptAPrompt()
     {
-        Driver.Url = CreatePromptPage(null);
+        await Driver.Navigate().GoToUrlAsync(CreatePromptPage(null));
 
-        Driver.FindElement(By.Id("prompt")).Click();
+        await (await Driver.FindElementAsync(By.Id("prompt"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        alert.Accept();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await alert.AcceptAsync();
 
         // If we can perform any action, we're good to go
-        Assert.That(Driver.Title, Is.EqualTo("Testing Prompt"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Testing Prompt"));
     }
 
     [Test]
-    public void ShouldAllowAUserToDismissAPrompt()
+    public async Task ShouldAllowAUserToDismissAPrompt()
     {
-        Driver.Url = CreatePromptPage(null);
+        await Driver.Navigate().GoToUrlAsync(CreatePromptPage(null));
 
-        Driver.FindElement(By.Id("prompt")).Click();
+        await (await Driver.FindElementAsync(By.Id("prompt"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        alert.Dismiss();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await alert.DismissAsync();
 
         // If we can perform any action, we're good to go
-        Assert.That(Driver.Title, Is.EqualTo("Testing Prompt"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Testing Prompt"));
     }
 
     [Test]
-    public void ShouldAllowAUserToSetTheValueOfAPrompt()
+    public async Task ShouldAllowAUserToSetTheValueOfAPrompt()
     {
-        Driver.Url = CreatePromptPage(null);
+        await Driver.Navigate().GoToUrlAsync(CreatePromptPage(null));
 
-        Driver.FindElement(By.Id("prompt")).Click();
+        await (await Driver.FindElementAsync(By.Id("prompt"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        alert.SendKeys("cheese");
-        alert.Accept();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await alert.SendKeysAsync("cheese");
+        await alert.AcceptAsync();
 
-        string result = Driver.FindElement(By.Id("text")).Text;
+        string result = await (await Driver.FindElementAsync(By.Id("text"))).GetTextAsync();
         Assert.That(result, Is.EqualTo("cheese"));
     }
 
     [Test]
-    public void SettingTheValueOfAnAlertThrows()
+    public async Task SettingTheValueOfAnAlertThrows()
     {
-        Driver.Url = CreateAlertPage("cheese");
+        await Driver.Navigate().GoToUrlAsync(CreateAlertPage("cheese"));
 
-        Driver.FindElement(By.Id("alert")).Click();
+        await (await Driver.FindElementAsync(By.Id("alert"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
 
         try
         {
             Assert.That(
-                () => alert.SendKeys("cheese"),
+                async () => await alert.SendKeysAsync("cheese"),
                 Throws.TypeOf<ElementNotInteractableException>());
         }
         finally
         {
-            alert.Accept();
+            await alert.AcceptAsync();
         }
     }
 
     [Test]
-    public void ShouldAllowTheUserToGetTheTextOfAnAlert()
+    public async Task ShouldAllowTheUserToGetTheTextOfAnAlert()
     {
-        Driver.Url = CreateAlertPage("cheese");
+        await Driver.Navigate().GoToUrlAsync(CreateAlertPage("cheese"));
 
-        Driver.FindElement(By.Id("alert")).Click();
+        await (await Driver.FindElementAsync(By.Id("alert"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        string value = alert.Text;
-        alert.Accept();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        string value = await alert.GetTextAsync();
+        await alert.AcceptAsync();
 
         Assert.That(value, Is.EqualTo("cheese"));
     }
 
     [Test]
-    public void ShouldAllowTheUserToGetTheTextOfAPrompt()
+    public async Task ShouldAllowTheUserToGetTheTextOfAPrompt()
     {
-        Driver.Url = CreatePromptPage(null);
+        await Driver.Navigate().GoToUrlAsync(CreatePromptPage(null));
 
-        Driver.FindElement(By.Id("prompt")).Click();
+        await (await Driver.FindElementAsync(By.Id("prompt"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        string value = alert.Text;
-        alert.Accept();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        string value = await alert.GetTextAsync();
+        await alert.AcceptAsync();
 
         Assert.That(value, Is.EqualTo("Enter something"));
     }
 
     [Test]
-    public void AlertShouldNotAllowAdditionalCommandsIfDismissed()
+    public async Task AlertShouldNotAllowAdditionalCommandsIfDismissed()
     {
-        Driver.Url = CreateAlertPage("cheese");
+        await Driver.Navigate().GoToUrlAsync(CreateAlertPage("cheese"));
 
-        Driver.FindElement(By.Id("alert")).Click();
+        await (await Driver.FindElementAsync(By.Id("alert"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        alert.Dismiss();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await alert.DismissAsync();
 
         Assert.That(
-            () => alert.Text,
+            async () => await alert.GetTextAsync(),
             Throws.TypeOf<NoAlertPresentException>());
     }
 
     [Test]
-    public void ShouldAllowUsersToAcceptAnAlertInAFrame()
+    public async Task ShouldAllowUsersToAcceptAnAlertInAFrame()
     {
         string iframe = Urls.CreateInlinePage(new InlinePage()
             .WithBody("<a href='#' id='alertInFrame' onclick='alert(\"framed cheese\");'>click me</a>"));
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
             .WithTitle("Testing Alerts")
-            .WithBody(String.Format("<iframe src='{0}' name='iframeWithAlert'></iframe>", iframe)));
+            .WithBody(String.Format("<iframe src='{0}' name='iframeWithAlert'></iframe>", iframe))));
 
-        Driver.SwitchTo().Frame("iframeWithAlert");
+        await Driver.SwitchTo().FrameAsync("iframeWithAlert");
 
-        Driver.FindElement(By.Id("alertInFrame")).Click();
+        await (await Driver.FindElementAsync(By.Id("alertInFrame"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        alert.Accept();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await alert.AcceptAsync();
 
         // If we can perform any action, we're good to go
-        Assert.That(Driver.Title, Is.EqualTo("Testing Alerts"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Testing Alerts"));
     }
 
     [Test]
-    public void ShouldAllowUsersToAcceptAnAlertInANestedFrame()
+    public async Task ShouldAllowUsersToAcceptAnAlertInANestedFrame()
     {
         string iframe = Urls.CreateInlinePage(new InlinePage()
             .WithBody("<a href='#' id='alertInFrame' onclick='alert(\"framed cheese\");'>click me</a>"));
         string iframe2 = Urls.CreateInlinePage(new InlinePage()
             .WithBody(string.Format("<iframe src='{0}' name='iframeWithAlert'></iframe>", iframe)));
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
             .WithTitle("Testing Alerts")
-            .WithBody(string.Format("<iframe src='{0}' name='iframeWithIframe'></iframe>", iframe2)));
+            .WithBody(string.Format("<iframe src='{0}' name='iframeWithIframe'></iframe>", iframe2))));
 
-        Driver.SwitchTo().Frame("iframeWithIframe").SwitchTo().Frame("iframeWithAlert");
+        await (await Driver.SwitchTo().FrameAsync("iframeWithIframe")).SwitchTo().FrameAsync("iframeWithAlert");
 
-        Driver.FindElement(By.Id("alertInFrame")).Click();
+        await (await Driver.FindElementAsync(By.Id("alertInFrame"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        alert.Accept();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await alert.AcceptAsync();
 
         // If we can perform any action, we're good to go
-        Assert.That(Driver.Title, Is.EqualTo("Testing Alerts"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Testing Alerts"));
     }
 
     [Test]
-    public void SwitchingToMissingAlertThrows()
+    public async Task SwitchingToMissingAlertThrows()
     {
-        Driver.Url = CreateAlertPage("cheese");
+        await Driver.Navigate().GoToUrlAsync(CreateAlertPage("cheese"));
 
         Assert.That(
-            () => AlertToBePresent(),
+            async () => await AlertToBePresent(),
             Throws.TypeOf<NoAlertPresentException>());
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
-    public void SwitchingToMissingAlertInAClosedWindowThrows()
+    public async Task SwitchingToMissingAlertInAClosedWindowThrows()
     {
         string blank = Urls.CreateInlinePage(new InlinePage());
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
             .WithBody(String.Format(
-                "<a id='open-new-window' href='{0}' target='newwindow'>open new window</a>", blank)));
+                "<a id='open-new-window' href='{0}' target='newwindow'>open new window</a>", blank))));
 
-        string mainWindow = Driver.CurrentWindowHandle;
+        string mainWindow = await Driver.GetCurrentWindowHandleAsync();
         try
         {
-            Driver.FindElement(By.Id("open-new-window")).Click();
-            WaitFor(WindowHandleCountToBe(2), "Window count was not 2");
-            WaitFor(WindowWithName("newwindow"), "Could not find window with name 'newwindow'");
-            Driver.Close();
-            WaitFor(WindowHandleCountToBe(1), "Window count was not 1");
+            await (await Driver.FindElementAsync(By.Id("open-new-window"))).ClickAsync();
+            await WaitForAsync(WindowHandleCountToBe(2), "Window count was not 2");
+            await WaitForAsync(WindowWithName("newwindow"), "Could not find window with name 'newwindow'");
+            await Driver.CloseAsync();
+            await WaitForAsync(WindowHandleCountToBe(1), "Window count was not 1");
 
             Assert.That(
-                () => AlertToBePresent().Accept(),
+                async () => await (await AlertToBePresent()).AcceptAsync(),
                 Throws.TypeOf<NoSuchWindowException>());
 
         }
         finally
         {
-            Driver.SwitchTo().Window(mainWindow);
-            WaitFor(ElementTextToEqual(Driver.FindElement(By.Id("open-new-window")), "open new window"), "Could not find element with text 'open new window'");
+            await Driver.SwitchTo().WindowAsync(mainWindow);
+            await WaitForAsync(ElementTextToEqual(await Driver.FindElementAsync(By.Id("open-new-window")), "open new window"), "Could not find element with text 'open new window'");
         }
     }
 
     [Test]
-    public void PromptShouldUseDefaultValueIfNoKeysSent()
+    public async Task PromptShouldUseDefaultValueIfNoKeysSent()
     {
-        Driver.Url = CreatePromptPage("This is a default value");
-        Driver.FindElement(By.Id("prompt")).Click();
+        await Driver.Navigate().GoToUrlAsync(CreatePromptPage("This is a default value"));
+        await (await Driver.FindElementAsync(By.Id("prompt"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        alert.Accept();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await alert.AcceptAsync();
 
-        IWebElement element = Driver.FindElement(By.Id("text"));
-        WaitFor(ElementTextToEqual(element, "This is a default value"), "Element text was not 'This is a default value'");
-        Assert.That(element.Text, Is.EqualTo("This is a default value"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("text"));
+        await WaitForAsync(ElementTextToEqual(element, "This is a default value"), "Element text was not 'This is a default value'");
+        Assert.That(await element.GetTextAsync(), Is.EqualTo("This is a default value"));
     }
 
     [Test]
-    public void PromptShouldHaveNullValueIfDismissed()
+    public async Task PromptShouldHaveNullValueIfDismissed()
     {
-        Driver.Url = CreatePromptPage("This is a default value");
-        Driver.FindElement(By.Id("prompt")).Click();
+        await Driver.Navigate().GoToUrlAsync(CreatePromptPage("This is a default value"));
+        await (await Driver.FindElementAsync(By.Id("prompt"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        alert.Dismiss();
-        IWebElement element = Driver.FindElement(By.Id("text"));
-        WaitFor(ElementTextToEqual(element, "null"), "Element text was not 'null'");
-        Assert.That(element.Text, Is.EqualTo("null"));
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await alert.DismissAsync();
+        IWebElement element = await Driver.FindElementAsync(By.Id("text"));
+        await WaitForAsync(ElementTextToEqual(element, "null"), "Element text was not 'null'");
+        Assert.That(await element.GetTextAsync(), Is.EqualTo("null"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Remote)]
-    public void HandlesTwoAlertsFromOneInteraction()
+    public async Task HandlesTwoAlertsFromOneInteraction()
     {
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
             .WithScripts(
                 """
                 function setInnerText(id, value) {
@@ -331,60 +331,60 @@ public class AlertsTests : DriverTestFixture
                 <a href='#' id='double-prompt' onclick='displayTwoPrompts();'>click me</a>
                 <div id='text1'></div>
                 <div id='text2'></div>
-                """));
+                """)));
 
-        Driver.FindElement(By.Id("double-prompt")).Click();
+        await (await Driver.FindElementAsync(By.Id("double-prompt"))).ClickAsync();
 
-        IAlert alert1 = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        alert1.SendKeys("brie");
-        alert1.Accept();
+        IAlert alert1 = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await alert1.SendKeysAsync("brie");
+        await alert1.AcceptAsync();
 
-        IAlert alert2 = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        alert2.SendKeys("cheddar");
-        alert2.Accept();
+        IAlert alert2 = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await alert2.SendKeysAsync("cheddar");
+        await alert2.AcceptAsync();
 
-        IWebElement element1 = Driver.FindElement(By.Id("text1"));
-        WaitFor(ElementTextToEqual(element1, "brie"), "Element text was not 'brie'");
-        Assert.That(element1.Text, Is.EqualTo("brie"));
-        IWebElement element2 = Driver.FindElement(By.Id("text2"));
-        WaitFor(ElementTextToEqual(element2, "cheddar"), "Element text was not 'cheddar'");
-        Assert.That(element2.Text, Is.EqualTo("cheddar"));
+        IWebElement element1 = await Driver.FindElementAsync(By.Id("text1"));
+        await WaitForAsync(ElementTextToEqual(element1, "brie"), "Element text was not 'brie'");
+        Assert.That(await element1.GetTextAsync(), Is.EqualTo("brie"));
+        IWebElement element2 = await Driver.FindElementAsync(By.Id("text2"));
+        await WaitForAsync(ElementTextToEqual(element2, "cheddar"), "Element text was not 'cheddar'");
+        Assert.That(await element2.GetTextAsync(), Is.EqualTo("cheddar"));
     }
 
     [Test]
-    public void ShouldHandleAlertOnPageLoad()
+    public async Task ShouldHandleAlertOnPageLoad()
     {
         string pageWithOnLoad = Urls.CreateInlinePage(new InlinePage()
             .WithOnLoad("""javascript:alert("onload")""")
             .WithBody("<p>Page with onload event handler</p>"));
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
-            .WithBody(string.Format("<a id='open-page-with-onload-alert' href='{0}'>open new page</a>", pageWithOnLoad)));
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
+            .WithBody(string.Format("<a id='open-page-with-onload-alert' href='{0}'>open new page</a>", pageWithOnLoad))));
 
-        Driver.FindElement(By.Id("open-page-with-onload-alert")).Click();
+        await (await Driver.FindElementAsync(By.Id("open-page-with-onload-alert"))).ClickAsync();
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        string value = alert.Text;
-        alert.Accept();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        string value = await alert.GetTextAsync();
+        await alert.AcceptAsync();
 
         Assert.That(value, Is.EqualTo("onload"));
-        IWebElement element = Driver.FindElement(By.TagName("p"));
-        WaitFor(ElementTextToEqual(element, "Page with onload event handler"), "Element text was not 'Page with onload event handler'");
+        IWebElement element = await Driver.FindElementAsync(By.TagName("p"));
+        await WaitForAsync(ElementTextToEqual(element, "Page with onload event handler"), "Element text was not 'Page with onload event handler'");
     }
 
     [Test]
 
-    public void ShouldHandleAlertOnPageLoadUsingGet()
+    public async Task ShouldHandleAlertOnPageLoadUsingGet()
     {
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
             .WithOnLoad("javascript:alert(\"onload\")")
-            .WithBody("<p>Page with onload event handler</p>"));
+            .WithBody("<p>Page with onload event handler</p>")));
 
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        string value = alert.Text;
-        alert.Accept();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        string value = await alert.GetTextAsync();
+        await alert.AcceptAsync();
 
         Assert.That(value, Is.EqualTo("onload"));
-        WaitFor(ElementTextToEqual(Driver.FindElement(By.TagName("p")), "Page with onload event handler"), "Could not find element with text 'Page with onload event handler'");
+        await WaitForAsync(ElementTextToEqual(await Driver.FindElementAsync(By.TagName("p")), "Page with onload event handler"), "Could not find element with text 'Page with onload event handler'");
     }
 
     [Test]
@@ -392,89 +392,89 @@ public class AlertsTests : DriverTestFixture
     [IgnoreBrowser(Browser.Chrome, "Test with onLoad alert hangs Chrome.")]
     [IgnoreBrowser(Browser.Edge, "Test with onLoad alert hangs Edge.")]
     [IgnoreBrowser(Browser.Safari, "Safari driver does not allow commands in any window when an alert is active")]
-    public void ShouldNotHandleAlertInAnotherWindow()
+    public async Task ShouldNotHandleAlertInAnotherWindow()
     {
         string pageWithOnLoad = Urls.CreateInlinePage(new InlinePage()
             .WithOnLoad("javascript:alert(\"onload\")")
             .WithBody("<p>Page with onload event handler</p>"));
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
             .WithBody(string.Format(
-                "<a id='open-new-window' href='{0}' target='newwindow'>open new window</a>", pageWithOnLoad)));
+                "<a id='open-new-window' href='{0}' target='newwindow'>open new window</a>", pageWithOnLoad))));
 
-        string mainWindow = Driver.CurrentWindowHandle;
+        string mainWindow = await Driver.GetCurrentWindowHandleAsync();
         string onloadWindow = null;
         try
         {
-            Driver.FindElement(By.Id("open-new-window")).Click();
-            List<String> allWindows = new List<string>(Driver.WindowHandles);
+            await (await Driver.FindElementAsync(By.Id("open-new-window"))).ClickAsync();
+            List<String> allWindows = new List<string>(await Driver.GetWindowHandlesAsync());
             allWindows.Remove(mainWindow);
             Assert.That(allWindows, Has.One.Items);
             onloadWindow = allWindows[0];
 
-            Assert.That(() =>
+            Assert.That(async () =>
             {
-                IWebElement el = Driver.FindElement(By.Id("open-new-window"));
-                WaitFor<IAlert>(AlertToBePresent, TimeSpan.FromSeconds(5), "No alert found");
+                IWebElement el = await Driver.FindElementAsync(By.Id("open-new-window"));
+                await WaitForAsync<IAlert>(AlertToBePresent, TimeSpan.FromSeconds(5), "No alert found");
             },
             Throws.InstanceOf<WebDriverException>());
 
         }
         finally
         {
-            Driver.SwitchTo().Window(onloadWindow);
-            WaitFor<IAlert>(AlertToBePresent, "No alert found").Dismiss();
-            Driver.Close();
-            Driver.SwitchTo().Window(mainWindow);
-            WaitFor(ElementTextToEqual(Driver.FindElement(By.Id("open-new-window")), "open new window"), "Could not find element with text 'open new window'");
+            await Driver.SwitchTo().WindowAsync(onloadWindow);
+            await (await WaitForAsync<IAlert>(AlertToBePresent, "No alert found")).DismissAsync();
+            await Driver.CloseAsync();
+            await Driver.SwitchTo().WindowAsync(mainWindow);
+            await WaitForAsync(ElementTextToEqual(await Driver.FindElementAsync(By.Id("open-new-window")), "open new window"), "Could not find element with text 'open new window'");
         }
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Driver chooses not to return text from unhandled alert")]
-    public void IncludesAlertTextInUnhandledAlertException()
+    public async Task IncludesAlertTextInUnhandledAlertException()
     {
-        Driver.Url = CreateAlertPage("cheese");
+        await Driver.Navigate().GoToUrlAsync(CreateAlertPage("cheese"));
 
-        Driver.FindElement(By.Id("alert")).Click();
-        WaitFor<IAlert>(AlertToBePresent, "No alert found");
+        await (await Driver.FindElementAsync(By.Id("alert"))).ClickAsync();
+        await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
 
         Assert.That(
-            () => Driver.Title,
+            async () => await Driver.GetTitleAsync(),
             Throws.TypeOf<UnhandledAlertException>().With.Property(nameof(UnhandledAlertException.AlertText)).EqualTo("cheese"));
     }
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    public void CanQuitWhenAnAlertIsPresent()
+    public async Task CanQuitWhenAnAlertIsPresent()
     {
-        Driver.Url = CreateAlertPage("cheese");
-        Driver.FindElement(By.Id("alert")).Click();
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        CloseDriver();
+        await Driver.Navigate().GoToUrlAsync(CreateAlertPage("cheese"));
+        await (await Driver.FindElementAsync(By.Id("alert"))).ClickAsync();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        await CloseDriverAsync();
     }
 
     [Test]
-    public void ShouldHandleAlertOnFormSubmit()
+    public async Task ShouldHandleAlertOnFormSubmit()
     {
-        Driver.Url = Urls.CreateInlinePage(new InlinePage()
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
             .WithTitle("Testing Alerts").
             WithBody("<form id='theForm' action='javascript:alert(\"Tasty cheese\");'>",
                 "<input id='unused' type='submit' value='Submit'>",
-                "</form>"));
+                "</form>")));
 
-        IWebElement element = Driver.FindElement(By.Id("theForm"));
-        element.Submit();
-        IAlert alert = WaitFor<IAlert>(AlertToBePresent, "No alert found");
-        string text = alert.Text;
-        alert.Accept();
+        IWebElement element = await Driver.FindElementAsync(By.Id("theForm"));
+        await element.SubmitAsync();
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+        string text = await alert.GetTextAsync();
+        await alert.AcceptAsync();
 
         Assert.That(text, Is.EqualTo("Tasty cheese"));
-        Assert.That(Driver.Title, Is.EqualTo("Testing Alerts"));
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Testing Alerts"));
     }
 
-    private IAlert AlertToBePresent()
+    private async Task<IAlert> AlertToBePresent()
     {
-        return Driver.SwitchTo().Alert();
+        return await Driver.SwitchTo().AlertAsync();
     }
 
     private string CreateAlertPage(string alertText)
@@ -501,20 +501,20 @@ public class AlertsTests : DriverTestFixture
                 "<div id='text'>acceptor</div>"));
     }
 
-    private void SetSimpleOnBeforeUnload(string returnText)
+    private async Task SetSimpleOnBeforeUnload(string returnText)
     {
-        ((IJavaScriptExecutor)Driver).ExecuteScript(
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(
             "var returnText = arguments[0]; window.onbeforeunload = function() { return returnText; }",
             returnText);
     }
 
-    private Func<IWebElement> ElementToBePresent(By locator)
+    private Func<Task<IWebElement>> ElementToBePresent(By locator)
     {
-        return () =>
+        return async () =>
         {
             try
             {
-                return Driver.FindElement(By.Id("open-page-with-onunload-alert"));
+                return await Driver.FindElementAsync(By.Id("open-page-with-onunload-alert"));
             }
             catch (NoSuchElementException)
             {
@@ -523,21 +523,21 @@ public class AlertsTests : DriverTestFixture
         };
     }
 
-    private Func<bool> ElementTextToEqual(IWebElement element, string text)
+    private Func<Task<bool>> ElementTextToEqual(IWebElement element, string text)
     {
-        return () =>
+        return async () =>
         {
-            return element.Text == text;
+            return await element.GetTextAsync() == text;
         };
     }
 
-    private Func<bool> WindowWithName(string name)
+    private Func<Task<bool>> WindowWithName(string name)
     {
-        return () =>
+        return async () =>
         {
             try
             {
-                Driver.SwitchTo().Window(name);
+                await Driver.SwitchTo().WindowAsync(name);
                 return true;
             }
             catch (NoSuchWindowException)
@@ -547,11 +547,11 @@ public class AlertsTests : DriverTestFixture
         };
     }
 
-    private Func<bool> WindowHandleCountToBe(int count)
+    private Func<Task<bool>> WindowHandleCountToBe(int count)
     {
-        return () =>
+        return async () =>
         {
-            return Driver.WindowHandles.Count == count;
+            return (await Driver.GetWindowHandlesAsync()).Count == count;
         };
     }
 }

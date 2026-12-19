@@ -49,7 +49,7 @@ public class DevToolsProfilerTests : DevToolsTestFixture
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
         await domains.Profiler.Enable();
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         await domains.Profiler.SetSamplingInterval(new CurrentCdpVersion.Profiler.SetSamplingIntervalCommandSettings()
         {
             Interval = 30
@@ -71,7 +71,7 @@ public class DevToolsProfilerTests : DevToolsTestFixture
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
         await domains.Profiler.Enable();
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         await domains.Profiler.StartPreciseCoverage(new CurrentCdpVersion.Profiler.StartPreciseCoverageCommandSettings()
         {
             CallCount = true,
@@ -96,7 +96,7 @@ public class DevToolsProfilerTests : DevToolsTestFixture
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
         await domains.Profiler.Enable();
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         ManualResetEventSlim startSync = new ManualResetEventSlim(false);
         EventHandler<CurrentCdpVersion.Profiler.ConsoleProfileStartedEventArgs> consoleProfileStartedHandler = (sender, e) =>
         {
@@ -107,7 +107,7 @@ public class DevToolsProfilerTests : DevToolsTestFixture
 
         await domains.Profiler.Start();
         startSync.Wait(TimeSpan.FromSeconds(5));
-        Driver.Navigate().Refresh();
+        await Driver.Navigate().RefreshAsync();
 
         ManualResetEventSlim finishSync = new ManualResetEventSlim(false);
         EventHandler<CurrentCdpVersion.Profiler.ConsoleProfileFinishedEventArgs> consoleProfileFinishedHandler = (sender, e) =>

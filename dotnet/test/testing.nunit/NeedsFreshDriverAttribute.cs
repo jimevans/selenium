@@ -31,7 +31,7 @@ public class NeedsFreshDriverAttribute : TestActionAttribute
     {
         if (test.Fixture is DriverTestFixture fixtureInstance && this.IsCreatedBeforeTest)
         {
-            fixtureInstance.CreateFreshDriver();
+            CreateFreshDriver(fixtureInstance);
         }
 
         base.BeforeTest(test);
@@ -41,9 +41,15 @@ public class NeedsFreshDriverAttribute : TestActionAttribute
     {
         if (test.Fixture is DriverTestFixture fixtureInstance && this.IsCreatedAfterTest)
         {
-            fixtureInstance.CreateFreshDriver();
+            CreateFreshDriver(fixtureInstance);
         }
 
         base.AfterTest(test);
+    }
+
+    // NUnit test actions are synchronous.
+    private static void CreateFreshDriver(DriverTestFixture fixture)
+    {
+        Task.Run(fixture.CreateFreshDriverAsync).GetAwaiter().GetResult();
     }
 }

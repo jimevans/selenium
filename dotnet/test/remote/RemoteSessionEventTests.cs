@@ -19,6 +19,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using OpenQA.Selenium.Testing.NUnit;
 
@@ -28,12 +29,12 @@ namespace OpenQA.Selenium.Remote;
 public class RemoteSessionEventTests : DriverTestFixture
 {
     [Test]
-    public void CanFireSessionEventWithPayload()
+    public async Task CanFireSessionEventWithPayload()
     {
-        RemoteWebDriver remoteDriver = new ChromeRemoteWebDriver();
+        RemoteWebDriver remoteDriver = await ChromeRemoteWebDriver.CreateAsync();
         try
         {
-            remoteDriver.Url = Urls.SimpleTestPage;
+            await remoteDriver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
             var payload = new Dictionary<string, object>
             {
@@ -41,7 +42,7 @@ public class RemoteSessionEventTests : DriverTestFixture
                 { "error", "Element not found" }
             };
 
-            var result = remoteDriver.FireSessionEvent("test:failed", payload);
+            var result = await remoteDriver.FireSessionEventAsync("test:failed", payload);
 
             Assert.That(result, Does.ContainKey("success"));
             Assert.That(result["success"], Is.True);
@@ -51,19 +52,19 @@ public class RemoteSessionEventTests : DriverTestFixture
         }
         finally
         {
-            remoteDriver.Quit();
+            await remoteDriver.QuitAsync();
         }
     }
 
     [Test]
-    public void CanFireSessionEventWithoutPayload()
+    public async Task CanFireSessionEventWithoutPayload()
     {
-        RemoteWebDriver remoteDriver = new ChromeRemoteWebDriver();
+        RemoteWebDriver remoteDriver = await ChromeRemoteWebDriver.CreateAsync();
         try
         {
-            remoteDriver.Url = Urls.SimpleTestPage;
+            await remoteDriver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-            var result = remoteDriver.FireSessionEvent("log:collect");
+            var result = await remoteDriver.FireSessionEventAsync("log:collect");
 
             Assert.That(result, Does.ContainKey("success"));
             Assert.That(result["success"], Is.True);
@@ -72,29 +73,29 @@ public class RemoteSessionEventTests : DriverTestFixture
         }
         finally
         {
-            remoteDriver.Quit();
+            await remoteDriver.QuitAsync();
         }
     }
 
     [Test]
-    public void FireSessionEventRequiresEventType()
+    public async Task FireSessionEventRequiresEventType()
     {
-        RemoteWebDriver remoteDriver = new ChromeRemoteWebDriver();
+        RemoteWebDriver remoteDriver = await ChromeRemoteWebDriver.CreateAsync();
         try
         {
-            Assert.Throws<ArgumentException>(() =>
+            await Assert.ThrowsAsync<ArgumentException>(async () =>
             {
-                remoteDriver.FireSessionEvent(null!);
+                await remoteDriver.FireSessionEventAsync(null!);
             });
 
-            Assert.Throws<ArgumentException>(() =>
+            await Assert.ThrowsAsync<ArgumentException>(async () =>
             {
-                remoteDriver.FireSessionEvent("");
+                await remoteDriver.FireSessionEventAsync("");
             });
         }
         finally
         {
-            remoteDriver.Quit();
+            await remoteDriver.QuitAsync();
         }
     }
 

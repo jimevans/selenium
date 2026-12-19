@@ -29,144 +29,144 @@ public class ElementElementFindingTests : DriverTestFixture
     #region FindElemement Tests
 
     [Test]
-    public void ShouldFindElementById()
+    public async Task ShouldFindElementById()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Id("test_id_div"));
-        IWebElement child = parent.FindElement(By.Id("test_id"));
-        Assert.That(child.Text, Is.EqualTo("inside"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Id("test_id_div"));
+        IWebElement child = await parent.FindElementAsync(By.Id("test_id"));
+        Assert.That(await child.GetTextAsync(), Is.EqualTo("inside"));
     }
 
     [Test]
-    public void ShouldFindElementByLinkText()
+    public async Task ShouldFindElementByLinkText()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("div1"));
-        IWebElement child = parent.FindElement(By.PartialLinkText("hello world"));
-        Assert.That(child.Text, Is.EqualTo("hello world"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("div1"));
+        IWebElement child = await parent.FindElementAsync(By.PartialLinkText("hello world"));
+        Assert.That(await child.GetTextAsync(), Is.EqualTo("hello world"));
     }
 
     [Test]
-    public void ShouldFindElementByName()
+    public async Task ShouldFindElementByName()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("div1"));
-        IWebElement child = parent.FindElement(By.Name("link1"));
-        Assert.That(child.Text, Is.EqualTo("hello world"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("div1"));
+        IWebElement child = await parent.FindElementAsync(By.Name("link1"));
+        Assert.That(await child.GetTextAsync(), Is.EqualTo("hello world"));
     }
 
     [Test]
-    public void ShouldFindElementByXPath()
+    public async Task ShouldFindElementByXPath()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Id("test_id_div"));
-        IWebElement child = parent.FindElement(By.XPath("p"));
-        Assert.That(child.Text, Is.EqualTo("inside"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Id("test_id_div"));
+        IWebElement child = await parent.FindElementAsync(By.XPath("p"));
+        Assert.That(await child.GetTextAsync(), Is.EqualTo("inside"));
     }
 
     [Test]
-    public void ShouldFindElementByClassName()
+    public async Task ShouldFindElementByClassName()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("classes"));
-        IWebElement child = parent.FindElement(By.ClassName("oneother"));
-        Assert.That(child.Text, Is.EqualTo("But not me"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("classes"));
+        IWebElement child = await parent.FindElementAsync(By.ClassName("oneother"));
+        Assert.That(await child.GetTextAsync(), Is.EqualTo("But not me"));
     }
 
     [Test]
-    public void ShouldFindElementByPartialLinkText()
+    public async Task ShouldFindElementByPartialLinkText()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("div1"));
-        IWebElement child = parent.FindElement(By.PartialLinkText(" world"));
-        Assert.That(child.Text, Is.EqualTo("hello world"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("div1"));
+        IWebElement child = await parent.FindElementAsync(By.PartialLinkText(" world"));
+        Assert.That(await child.GetTextAsync(), Is.EqualTo("hello world"));
     }
 
     [Test]
-    public void ShouldFindElementByTagName()
+    public async Task ShouldFindElementByTagName()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Id("test_id_div"));
-        IWebElement child = parent.FindElement(By.TagName("p"));
-        Assert.That(child.Text, Is.EqualTo("inside"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Id("test_id_div"));
+        IWebElement child = await parent.FindElementAsync(By.TagName("p"));
+        Assert.That(await child.GetTextAsync(), Is.EqualTo("inside"));
     }
     #endregion
 
     #region FindElemements Tests
 
     [Test]
-    public void ShouldFindElementsById()
+    public async Task ShouldFindElementsById()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("form2"));
-        ReadOnlyCollection<IWebElement> children = parent.FindElements(By.Id("2"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("form2"));
+        ReadOnlyCollection<IWebElement> children = await parent.FindElementsAsync(By.Id("2"));
         Assert.That(children, Has.Count.EqualTo(2));
     }
 
     [Test]
-    public void ShouldFindElementsByLinkText()
+    public async Task ShouldFindElementsByLinkText()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("div1"));
-        ReadOnlyCollection<IWebElement> children = parent.FindElements(By.PartialLinkText("hello world"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("div1"));
+        ReadOnlyCollection<IWebElement> children = await parent.FindElementsAsync(By.PartialLinkText("hello world"));
         Assert.That(children, Has.Count.EqualTo(2));
-        Assert.That(children[0].Text, Is.EqualTo("hello world"));
-        Assert.That(children[1].Text, Is.EqualTo("hello world"));
+        Assert.That(await children[0].GetTextAsync(), Is.EqualTo("hello world"));
+        Assert.That(await children[1].GetTextAsync(), Is.EqualTo("hello world"));
     }
 
     [Test]
-    public void ShouldFindElementsByName()
+    public async Task ShouldFindElementsByName()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("form2"));
-        ReadOnlyCollection<IWebElement> children = parent.FindElements(By.Name("selectomatic"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("form2"));
+        ReadOnlyCollection<IWebElement> children = await parent.FindElementsAsync(By.Name("selectomatic"));
         Assert.That(children, Has.Count.EqualTo(2));
     }
 
     [Test]
-    public void ShouldFindElementsByXPath()
+    public async Task ShouldFindElementsByXPath()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("classes"));
-        ReadOnlyCollection<IWebElement> children = parent.FindElements(By.XPath("span"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("classes"));
+        ReadOnlyCollection<IWebElement> children = await parent.FindElementsAsync(By.XPath("span"));
         Assert.That(children, Has.Count.EqualTo(3));
-        Assert.That(children[0].Text, Is.EqualTo("Find me"));
-        Assert.That(children[1].Text, Is.EqualTo("Also me"));
-        Assert.That(children[2].Text, Is.EqualTo("But not me"));
+        Assert.That(await children[0].GetTextAsync(), Is.EqualTo("Find me"));
+        Assert.That(await children[1].GetTextAsync(), Is.EqualTo("Also me"));
+        Assert.That(await children[2].GetTextAsync(), Is.EqualTo("But not me"));
     }
 
     [Test]
-    public void ShouldFindElementsByClassName()
+    public async Task ShouldFindElementsByClassName()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("classes"));
-        ReadOnlyCollection<IWebElement> children = parent.FindElements(By.ClassName("one"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("classes"));
+        ReadOnlyCollection<IWebElement> children = await parent.FindElementsAsync(By.ClassName("one"));
         Assert.That(children, Has.Count.EqualTo(2));
-        Assert.That(children[0].Text, Is.EqualTo("Find me"));
-        Assert.That(children[1].Text, Is.EqualTo("Also me"));
+        Assert.That(await children[0].GetTextAsync(), Is.EqualTo("Find me"));
+        Assert.That(await children[1].GetTextAsync(), Is.EqualTo("Also me"));
     }
 
     [Test]
-    public void ShouldFindElementsByPartialLinkText()
+    public async Task ShouldFindElementsByPartialLinkText()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("div1"));
-        ReadOnlyCollection<IWebElement> children = parent.FindElements(By.PartialLinkText("hello "));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("div1"));
+        ReadOnlyCollection<IWebElement> children = await parent.FindElementsAsync(By.PartialLinkText("hello "));
         Assert.That(children, Has.Count.EqualTo(2));
-        Assert.That(children[0].Text, Is.EqualTo("hello world"));
-        Assert.That(children[1].Text, Is.EqualTo("hello world"));
+        Assert.That(await children[0].GetTextAsync(), Is.EqualTo("hello world"));
+        Assert.That(await children[1].GetTextAsync(), Is.EqualTo("hello world"));
     }
 
     [Test]
-    public void ShouldFindElementsByTagName()
+    public async Task ShouldFindElementsByTagName()
     {
-        Driver.Url = Urls.NestedPage;
-        IWebElement parent = Driver.FindElement(By.Name("classes"));
-        ReadOnlyCollection<IWebElement> children = parent.FindElements(By.TagName("span"));
+        await Driver.Navigate().GoToUrlAsync(Urls.NestedPage);
+        IWebElement parent = await Driver.FindElementAsync(By.Name("classes"));
+        ReadOnlyCollection<IWebElement> children = await parent.FindElementsAsync(By.TagName("span"));
         Assert.That(children, Has.Count.EqualTo(3));
-        Assert.That(children[0].Text, Is.EqualTo("Find me"));
-        Assert.That(children[1].Text, Is.EqualTo("Also me"));
-        Assert.That(children[2].Text, Is.EqualTo("But not me"));
+        Assert.That(await children[0].GetTextAsync(), Is.EqualTo("Find me"));
+        Assert.That(await children[1].GetTextAsync(), Is.EqualTo("Also me"));
+        Assert.That(await children[2].GetTextAsync(), Is.EqualTo("But not me"));
     }
 
     #endregion

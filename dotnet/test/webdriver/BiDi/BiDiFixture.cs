@@ -37,7 +37,7 @@ public abstract class BiDiTestFixture
     public async Task BiDiSetUp()
     {
         var driverFactory = new DriverFactory(EnvironmentManager.Instance);
-        driver = driverFactory.CreateDriver(configureOptions: options =>
+        driver = await driverFactory.CreateDriverAsync(configureOptions: options =>
         {
             options.UseWebSocketUrl = true;
 

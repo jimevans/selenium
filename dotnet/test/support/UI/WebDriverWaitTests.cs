@@ -40,33 +40,33 @@ public class WebDriverWaitTests
     }
 
     [Test]
-    public void CanGetListOfOptions()
+    public async Task CanGetListOfOptions()
     {
         var mockDriver = new Mock<IWebDriver>();
         var condition = GetCondition(() => null, () => SOME_STRING);
 
         var wait = new WebDriverWait(new TickingClock(), mockDriver.Object, FIVE_SECONDS, ZERO_SECONDS);
-        Assert.That(wait.Until(condition), Is.EqualTo(SOME_STRING));
+        Assert.That(await wait.UntilAsync(condition), Is.EqualTo(SOME_STRING));
     }
 
     [Test]
-    public void WaitsForBaseObjectType()
+    public async Task WaitsForBaseObjectType()
     {
         var mockDriver = new Mock<IWebDriver>();
         var condition = GetCondition(() => null, () => new object());
 
         var wait = new WebDriverWait(new TickingClock(), mockDriver.Object, FIVE_SECONDS, ZERO_SECONDS);
-        Assert.That(wait.Until(condition), Is.Not.Null);
+        Assert.That(await wait.UntilAsync(condition), Is.Not.Null);
     }
 
     [Test]
-    public void WaitsUntilABooleanResultIsTrue()
+    public async Task WaitsUntilABooleanResultIsTrue()
     {
         var mockDriver = new Mock<IWebDriver>();
         var condition = GetCondition(() => false, () => true);
 
         var wait = new WebDriverWait(new TickingClock(), mockDriver.Object, FIVE_SECONDS, ZERO_SECONDS);
-        Assert.That(wait.Until(condition), Is.True);
+        Assert.That(await wait.UntilAsync(condition), Is.True);
     }
 
     [Test]
@@ -78,8 +78,8 @@ public class WebDriverWaitTests
 
         var wait = new WebDriverWait(new TickingClock(), mockDriver.Object, FIVE_SECONDS, ZERO_SECONDS);
 
-        Assert.That(() => wait.Until(nullableBooleanCondition), Throws.ArgumentException);
-        Assert.That(() => wait.Until(intCondition), Throws.ArgumentException);
+        Assert.That(async () => await wait.UntilAsync(nullableBooleanCondition), Throws.ArgumentException);
+        Assert.That(async () => await wait.UntilAsync(intCondition), Throws.ArgumentException);
     }
 
     [Test]
@@ -89,12 +89,12 @@ public class WebDriverWaitTests
         var wait = new WebDriverWait(GetClock(), mockDriver.Object, ONE_SECONDS, ZERO_SECONDS);
 
         Assert.That(
-            () => wait.Until(driver => false),
+            async () => await wait.UntilAsync(driver => Task.FromResult(false)),
             Throws.TypeOf<WebDriverTimeoutException>());
     }
 
     [Test]
-    public void SilentlyCapturesNoSuchElementExceptions()
+    public async Task SilentlyCapturesNoSuchElementExceptions()
     {
         var mockDriver = new Mock<IWebDriver>();
         var element = new Mock<IWebElement>();
@@ -102,22 +102,22 @@ public class WebDriverWaitTests
 
         var wait = new WebDriverWait(new TickingClock(), mockDriver.Object, FIVE_SECONDS, ZERO_SECONDS);
 
-        Assert.That(wait.Until(condition), Is.EqualTo(element.Object));
+        Assert.That(await wait.UntilAsync(condition), Is.EqualTo(element.Object));
     }
 
     [Test]
-    public void PassesWebDriverFromConstructorToExpectation()
+    public async Task PassesWebDriverFromConstructorToExpectation()
     {
         var mockDriver = new Mock<IWebDriver>();
-        mockDriver.SetupGet<string>(_ => _.CurrentWindowHandle).Returns(SOME_STRING);
+        mockDriver.Setup(_ => _.GetCurrentWindowHandleAsync(It.IsAny<CancellationToken>())).ReturnsAsync(SOME_STRING);
 
-        Func<IWebDriver, string> condition = driver => driver.CurrentWindowHandle;
+        Func<IWebDriver, Task<string>> condition = async driver => await driver.GetCurrentWindowHandleAsync();
 
         var wait = new WebDriverWait(new TickingClock(), mockDriver.Object, FIVE_SECONDS, ZERO_SECONDS);
 
-        Assert.That(wait.Until(condition), Is.EqualTo(SOME_STRING));
+        Assert.That(await wait.UntilAsync(condition), Is.EqualTo(SOME_STRING));
 
-        mockDriver.Verify(_ => _.CurrentWindowHandle, Times.Once);
+        mockDriver.Verify(_ => _.GetCurrentWindowHandleAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
@@ -129,13 +129,13 @@ public class WebDriverWaitTests
         var wait = new WebDriverWait(GetClock(), mockDriver.Object, ONE_SECONDS, ZERO_SECONDS);
 
         Assert.That(
-            () => wait.Until(condition),
+            async () => await wait.UntilAsync(condition),
             Throws.InstanceOf<WebDriverTimeoutException>().With.InnerException.InstanceOf<NoSuchElementException>());
     }
 
-    private Func<IWebDriver, T> GetCondition<T>(Func<T> first, Func<T> second)
+    private Func<IWebDriver, Task<T>> GetCondition<T>(Func<T> first, Func<T> second)
     {
-        return driver =>
+        return async driver =>
         {
             if (executed)
             {

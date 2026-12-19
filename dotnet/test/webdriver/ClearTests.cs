@@ -23,181 +23,181 @@ namespace OpenQA.Selenium.Tests;
 public class ClearTests : DriverTestFixture
 {
     [Test]
-    public void WritableTextInputShouldClear()
+    public async Task WritableTextInputShouldClear()
     {
-        Driver.Url = Urls.ReadOnlyPage;
-        IWebElement element = Driver.FindElement(By.Id("writableTextInput"));
-        element.Clear();
-        Assert.That(element.GetAttribute("value"), Is.Empty);
+        await Driver.Navigate().GoToUrlAsync(Urls.ReadOnlyPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("writableTextInput"));
+        await element.ClearAsync();
+        Assert.That(await element.GetAttributeAsync("value"), Is.Empty);
     }
 
     [Test]
-    public void TextInputShouldNotClearWhenDisabled()
+    public async Task TextInputShouldNotClearWhenDisabled()
     {
-        Driver.Url = Urls.ReadOnlyPage;
-        IWebElement element = Driver.FindElement(By.Id("textInputNotEnabled"));
-        Assert.That(element.Enabled, Is.False);
+        await Driver.Navigate().GoToUrlAsync(Urls.ReadOnlyPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("textInputNotEnabled"));
+        Assert.That(await element.IsEnabledAsync(), Is.False);
         Assert.That(
-            () => element.Clear(),
+            async () => await element.ClearAsync(),
             Throws.InstanceOf<InvalidElementStateException>());
     }
 
     [Test]
-    public void TextInputShouldNotClearWhenReadOnly()
+    public async Task TextInputShouldNotClearWhenReadOnly()
     {
-        Driver.Url = Urls.ReadOnlyPage;
-        IWebElement element = Driver.FindElement(By.Id("readOnlyTextInput"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ReadOnlyPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("readOnlyTextInput"));
         Assert.That(
-            () => element.Clear(),
+            async () => await element.ClearAsync(),
             Throws.InstanceOf<InvalidElementStateException>());
     }
 
     [Test]
-    public void WritableTextAreaShouldClear()
+    public async Task WritableTextAreaShouldClear()
     {
-        Driver.Url = Urls.ReadOnlyPage;
-        IWebElement element = Driver.FindElement(By.Id("writableTextArea"));
-        element.Clear();
-        Assert.That(element.GetAttribute("value"), Is.Empty);
+        await Driver.Navigate().GoToUrlAsync(Urls.ReadOnlyPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("writableTextArea"));
+        await element.ClearAsync();
+        Assert.That(await element.GetAttributeAsync("value"), Is.Empty);
     }
 
     [Test]
-    public void TextAreaShouldNotClearWhenDisabled()
+    public async Task TextAreaShouldNotClearWhenDisabled()
     {
-        Driver.Url = Urls.ReadOnlyPage;
-        IWebElement element = Driver.FindElement(By.Id("textAreaNotEnabled"));
-        Assert.That(() => element.Clear(), Throws.InstanceOf<InvalidElementStateException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.ReadOnlyPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("textAreaNotEnabled"));
+        Assert.That(async () => await element.ClearAsync(), Throws.InstanceOf<InvalidElementStateException>());
     }
 
     [Test]
-    public void TextAreaShouldNotClearWhenReadOnly()
+    public async Task TextAreaShouldNotClearWhenReadOnly()
     {
-        Driver.Url = Urls.ReadOnlyPage;
-        IWebElement element = Driver.FindElement(By.Id("textAreaReadOnly"));
+        await Driver.Navigate().GoToUrlAsync(Urls.ReadOnlyPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("textAreaReadOnly"));
         Assert.That(
-            () => element.Clear(),
+            async () => await element.ClearAsync(),
              Throws.InstanceOf<InvalidElementStateException>());
     }
 
     [Test]
-    public void ContentEditableAreaShouldClear()
+    public async Task ContentEditableAreaShouldClear()
     {
-        Driver.Url = Urls.ReadOnlyPage;
-        IWebElement element = Driver.FindElement(By.Id("content-editable"));
-        element.Clear();
+        await Driver.Navigate().GoToUrlAsync(Urls.ReadOnlyPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("content-editable"));
+        await element.ClearAsync();
 
-        Assert.That(element.Text, Is.Empty);
+        Assert.That(await element.GetTextAsync(), Is.Empty);
     }
 
     [Test]
-    public void ShouldBeAbleToClearNoTypeInput()
+    public async Task ShouldBeAbleToClearNoTypeInput()
     {
-        ShouldBeAbleToClearInput(By.Name("no_type"), "input with no type");
+        await ShouldBeAbleToClearInput(By.Name("no_type"), "input with no type");
     }
 
     [Test]
-    public void ShouldBeAbleToClearNumberInput()
+    public async Task ShouldBeAbleToClearNumberInput()
     {
-        ShouldBeAbleToClearInput(By.Name("number_input"), "42");
+        await ShouldBeAbleToClearInput(By.Name("number_input"), "42");
     }
 
     [Test]
-    public void ShouldBeAbleToClearEmailInput()
+    public async Task ShouldBeAbleToClearEmailInput()
     {
-        ShouldBeAbleToClearInput(By.Name("email_input"), "admin@localhost");
+        await ShouldBeAbleToClearInput(By.Name("email_input"), "admin@localhost");
     }
 
     [Test]
-    public void ShouldBeAbleToClearPasswordInput()
+    public async Task ShouldBeAbleToClearPasswordInput()
     {
-        ShouldBeAbleToClearInput(By.Name("password_input"), "qwerty");
+        await ShouldBeAbleToClearInput(By.Name("password_input"), "qwerty");
     }
 
     [Test]
-    public void ShouldBeAbleToClearSearchInput()
+    public async Task ShouldBeAbleToClearSearchInput()
     {
-        ShouldBeAbleToClearInput(By.Name("search_input"), "search");
+        await ShouldBeAbleToClearInput(By.Name("search_input"), "search");
     }
 
     [Test]
-    public void ShouldBeAbleToClearTelInput()
+    public async Task ShouldBeAbleToClearTelInput()
     {
-        ShouldBeAbleToClearInput(By.Name("tel_input"), "911");
+        await ShouldBeAbleToClearInput(By.Name("tel_input"), "911");
     }
 
     [Test]
-    public void ShouldBeAbleToClearTextInput()
+    public async Task ShouldBeAbleToClearTextInput()
     {
-        ShouldBeAbleToClearInput(By.Name("text_input"), "text input");
+        await ShouldBeAbleToClearInput(By.Name("text_input"), "text input");
     }
 
     [Test]
-    public void ShouldBeAbleToClearUrlInput()
+    public async Task ShouldBeAbleToClearUrlInput()
     {
-        ShouldBeAbleToClearInput(By.Name("url_input"), "https://selenium.dev/");
+        await ShouldBeAbleToClearInput(By.Name("url_input"), "https://selenium.dev/");
     }
 
     [Test]
-    public void ShouldBeAbleToClearRangeInput()
+    public async Task ShouldBeAbleToClearRangeInput()
     {
-        ShouldBeAbleToClearInput(By.Name("range_input"), "42", "50");
+        await ShouldBeAbleToClearInput(By.Name("range_input"), "42", "50");
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Driver does not support clearing color elements")]
-    public void ShouldBeAbleToClearColorInput()
+    public async Task ShouldBeAbleToClearColorInput()
     {
-        ShouldBeAbleToClearInput(By.Name("color_input"), "#00ffff", "#000000");
+        await ShouldBeAbleToClearInput(By.Name("color_input"), "#00ffff", "#000000");
     }
 
     [Test]
-    public void ShouldBeAbleToClearDateInput()
+    public async Task ShouldBeAbleToClearDateInput()
     {
-        ShouldBeAbleToClearInput(By.Name("date_input"), "2017-11-22");
+        await ShouldBeAbleToClearInput(By.Name("date_input"), "2017-11-22");
     }
 
     [Test]
-    public void ShouldBeAbleToClearDatetimeInput()
+    public async Task ShouldBeAbleToClearDatetimeInput()
     {
-        ShouldBeAbleToClearInput(By.Name("datetime_input"), "2017-11-22T11:22");
+        await ShouldBeAbleToClearInput(By.Name("datetime_input"), "2017-11-22T11:22");
     }
 
     [Test]
-    public void ShouldBeAbleToClearDatetimeLocalInput()
+    public async Task ShouldBeAbleToClearDatetimeLocalInput()
     {
-        ShouldBeAbleToClearInput(By.Name("datetime_local_input"), "2017-11-22T11:22");
+        await ShouldBeAbleToClearInput(By.Name("datetime_local_input"), "2017-11-22T11:22");
     }
 
     [Test]
-    public void ShouldBeAbleToClearTimeInput()
+    public async Task ShouldBeAbleToClearTimeInput()
     {
-        ShouldBeAbleToClearInput(By.Name("time_input"), "11:22");
+        await ShouldBeAbleToClearInput(By.Name("time_input"), "11:22");
     }
 
     [Test]
-    public void ShouldBeAbleToClearMonthInput()
+    public async Task ShouldBeAbleToClearMonthInput()
     {
-        ShouldBeAbleToClearInput(By.Name("month_input"), "2017-11");
+        await ShouldBeAbleToClearInput(By.Name("month_input"), "2017-11");
     }
 
     [Test]
-    public void ShouldBeAbleToClearWeekInput()
+    public async Task ShouldBeAbleToClearWeekInput()
     {
-        ShouldBeAbleToClearInput(By.Name("week_input"), "2017-W47");
+        await ShouldBeAbleToClearInput(By.Name("week_input"), "2017-W47");
     }
 
-    private void ShouldBeAbleToClearInput(By locator, string oldValue)
+    private async Task ShouldBeAbleToClearInput(By locator, string oldValue)
     {
-        ShouldBeAbleToClearInput(locator, oldValue, string.Empty);
+        await ShouldBeAbleToClearInput(locator, oldValue, string.Empty);
     }
 
-    private void ShouldBeAbleToClearInput(By locator, string oldValue, string clearedValue)
+    private async Task ShouldBeAbleToClearInput(By locator, string oldValue, string clearedValue)
     {
-        Driver.Url = Urls.WhereIs("inputs.html");
-        IWebElement element = Driver.FindElement(locator);
-        Assert.That(element.GetAttribute("value"), Is.EqualTo(oldValue));
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("inputs.html"));
+        IWebElement element = await Driver.FindElementAsync(locator);
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo(oldValue));
 
-        element.Clear();
-        Assert.That(element.GetAttribute("value"), Is.EqualTo(clearedValue));
+        await element.ClearAsync();
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo(clearedValue));
     }
 }

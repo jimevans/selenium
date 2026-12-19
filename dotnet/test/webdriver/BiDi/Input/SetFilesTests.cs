@@ -41,12 +41,12 @@ internal class SetFilesTests : BiDiTestFixture
     [Test]
     public async Task CanSetFiles()
     {
-        driver.Url = Urls.FormsPage;
+        await driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
         var nodesResult = await context.LocateNodesAsync(new CssLocator("[id='upload']"));
 
         await context.Input.SetFilesAsync(nodesResult.Nodes[0], [_tempFile]);
 
-        Assert.That(driver.FindElement(By.Id("upload")).GetAttribute("value"), Does.EndWith(Path.GetFileName(_tempFile)));
+        Assert.That(await (await driver.FindElementAsync(By.Id("upload"))).GetAttributeAsync("value"), Does.EndWith(Path.GetFileName(_tempFile)));
     }
 }

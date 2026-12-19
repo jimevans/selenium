@@ -25,17 +25,17 @@ namespace OpenQA.Selenium.Support.Tests.Events;
 public class EventFiringWebDriverElementTests : DriverTestFixture
 {
     [SetUp]
-    public void Setup()
+    public async Task Setup()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
     }
 
     [Test]
-    public void CanTakeEventFiringWebElementScreenshot()
+    public async Task CanTakeEventFiringWebElementScreenshot()
     {
         var firingDriver = new EventFiringWebDriver(Driver);
-        IWebElement element = firingDriver.FindElement(By.Name("checky"));
-        Screenshot screenshot = ((ITakesScreenshot)element).GetScreenshot();
+        IWebElement element = await firingDriver.FindElementAsync(By.Name("checky"));
+        Screenshot screenshot = await ((ITakesScreenshot)element).GetScreenshotAsync();
 
         Assert.That(screenshot, Is.Not.Null);
     }

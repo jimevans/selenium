@@ -89,7 +89,7 @@ internal class NetworkEventsTests : BiDiTestFixture
 
         await context.NavigateAsync(Urls.WhereIs("bidi/logEntryAdded.html"), new() { Wait = ReadinessState.Complete });
 
-        driver.Manage().Cookies.AddCookie(new("foo", "bar"));
+        await driver.Manage().Cookies.AddCookieAsync(new("foo", "bar"));
 
         await using var subscription = await bidi.Network.BeforeRequestSent.SubscribeAsync(e => tcs.TrySetResult(e));
 
@@ -111,7 +111,7 @@ internal class NetworkEventsTests : BiDiTestFixture
 
         await using var subscription = await context.Network.AuthRequired.SubscribeAsync(e => tcs.TrySetResult(e));
 
-        driver.Url = Urls.AuthenticationPage;
+        await driver.Navigate().GoToUrlAsync(Urls.AuthenticationPage);
 
         var res = await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
 

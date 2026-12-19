@@ -48,13 +48,13 @@ public class DriverFactory
         this.headless = environment.Configuration.Headless;
     }
 
-    public IWebDriver CreateDriver(DriverOptions driverOptions = null, bool logging = false, Action<DriverOptions> configureOptions = null)
+    public async Task<IWebDriver> CreateDriverAsync(DriverOptions driverOptions = null, bool logging = false, Action<DriverOptions> configureOptions = null)
     {
         if (this.browser == Browser.Remote)
         {
             var remoteOptions = new ChromeOptions();
             configureOptions?.Invoke(remoteOptions);
-            var remoteDriver = new RemoteWebDriver(RemoteSeleniumServer.ServerUri, remoteOptions);
+            var remoteDriver = await RemoteWebDriver.CreateAsync(RemoteSeleniumServer.ServerUri, remoteOptions);
             remoteDriver.FileDetector = new LocalFileDetector();
             return remoteDriver;
         }
@@ -88,11 +88,11 @@ public class DriverFactory
 
         return this.browser switch
         {
-            Browser.Chrome => new ChromeDriver((ChromeDriverService)service, (ChromeOptions)options),
-            Browser.Edge => new EdgeDriver((EdgeDriverService)service, (EdgeOptions)options),
-            Browser.IE => new InternetExplorerDriver((InternetExplorerDriverService)service, (InternetExplorerOptions)options),
-            Browser.Firefox => new FirefoxDriver((FirefoxDriverService)service, (FirefoxOptions)options),
-            Browser.Safari => new SafariDriver((SafariDriverService)service, (SafariOptions)options),
+            Browser.Chrome => await ChromeDriver.CreateAsync((ChromeOptions)options, (ChromeDriverService)service),
+            Browser.Edge => await EdgeDriver.CreateAsync((EdgeOptions)options, (EdgeDriverService)service),
+            Browser.IE => await InternetExplorerDriver.CreateAsync((InternetExplorerOptions)options, (InternetExplorerDriverService)service),
+            Browser.Firefox => await FirefoxDriver.CreateAsync((FirefoxOptions)options, (FirefoxDriverService)service),
+            Browser.Safari => await SafariDriver.CreateAsync((SafariOptions)options, (SafariDriverService)service),
             _ => throw new InvalidOperationException($"Unsupported browser: {this.browser}"),
         };
     }

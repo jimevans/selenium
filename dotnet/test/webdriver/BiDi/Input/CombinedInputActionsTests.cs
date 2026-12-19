@@ -28,7 +28,7 @@ internal class CombinedInputActionsTests : BiDiTestFixture
     //[Test]
     public async Task Paint()
     {
-        driver.Url = "https://kleki.com/";
+        await driver.Navigate().GoToUrlAsync("https://kleki.com/");
 
         await Task.Delay(3000);
 
@@ -58,7 +58,7 @@ internal class CombinedInputActionsTests : BiDiTestFixture
     [Test]
     public async Task TestShiftClickingOnMultiSelectionList()
     {
-        driver.Url = Urls.FormSelectionPage;
+        await driver.Navigate().GoToUrlAsync(Urls.FormSelectionPage);
 
         var options = (await context.LocateNodesAsync(new CssLocator("option"))).Nodes;
 
@@ -92,7 +92,7 @@ internal class CombinedInputActionsTests : BiDiTestFixture
             ]),
         ]);
 
-        var resultText = driver.FindElement(By.Id("result")).Text;
+        var resultText = await (await driver.FindElementAsync(By.Id("result"))).GetTextAsync();
 
         Assert.That(resultText, Is.EqualTo("roquefort parmigiano cheddar"));
     }

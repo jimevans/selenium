@@ -58,41 +58,41 @@ public class ProxySettingTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Safari, "SafariDriver does not support setting proxy")]
-    public void CanConfigureManualHttpProxy()
+    public async Task CanConfigureManualHttpProxy()
     {
         proxyServer.EnableLogResourcesOnResponse();
         Proxy proxyToUse = proxyServer.AsProxy();
-        InitLocalDriver(proxyToUse);
+        await InitLocalDriver(proxyToUse);
 
-        localDriver.Url = Urls.SimpleTestPage;
+        await localDriver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         Assert.That(proxyServer.HasBeenCalled("simpleTest.html"), Is.True);
     }
 
     [Test]
     [IgnoreBrowser(Browser.Safari, "SafariDriver does not support setting proxy")]
-    public void CanConfigureNoProxy()
+    public async Task CanConfigureNoProxy()
     {
         proxyServer.EnableLogResourcesOnResponse();
         Proxy proxyToUse = proxyServer.AsProxy();
         proxyToUse.AddBypassAddresses(Urls.HostName);
 
-        if (TestUtilities.IsInternetExplorer(Driver))
+        if (await TestUtilities.IsInternetExplorer(Driver))
         {
             proxyToUse.AddBypassAddress("<-localhost>");
         }
 
-        InitLocalDriver(proxyToUse);
+        await InitLocalDriver(proxyToUse);
 
-        localDriver.Url = Urls.SimpleTestPage;
+        await localDriver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         Assert.That(proxyServer.HasBeenCalled("simpleTest.html"), Is.False);
 
-        localDriver.Url = Urls.WhereIsViaNonLoopbackAddress("simpleTest.html");
+        await localDriver.Navigate().GoToUrlAsync(Urls.WhereIsViaNonLoopbackAddress("simpleTest.html"));
         Assert.That(proxyServer.HasBeenCalled("simpleTest.html"), Is.True);
     }
 
     [Test]
     [IgnoreBrowser(Browser.Safari, "SafariDriver does not support setting proxy")]
-    public void CanConfigureProxyThroughAutoConfigFile()
+    public async Task CanConfigureProxyThroughAutoConfigFile()
     {
         StringBuilder pacFileContentBuilder = new StringBuilder();
         pacFileContentBuilder.AppendLine("function FindProxyForURL(url, host) {");
@@ -105,16 +105,16 @@ public class ProxySettingTests : DriverTestFixture
             proxyServer.EnableContentOverwriteOnRequest();
             Proxy proxyToUse = new Proxy();
             proxyToUse.ProxyAutoConfigUrl = string.Format("http://{0}:{1}/proxy.pac", pacServer.HostName, pacServer.Port);
-            InitLocalDriver(proxyToUse);
-            localDriver.Url = Urls.SimpleTestPage;
-            Assert.That(localDriver.FindElement(By.TagName("h3")).Text, Is.EqualTo("Hello, world!"));
+            await InitLocalDriver(proxyToUse);
+            await localDriver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+            Assert.That(await (await localDriver.FindElementAsync(By.TagName("h3"))).GetTextAsync(), Is.EqualTo("Hello, world!"));
         }
     }
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "ChromeDriver is hanging")]
     [IgnoreBrowser(Browser.Safari, "SafariDriver does not support setting proxy")]
-    public void CanUseAutoConfigFileThatOnlyProxiesCertainHosts()
+    public async Task CanUseAutoConfigFileThatOnlyProxiesCertainHosts()
     {
         StringBuilder pacFileContentBuilder = new StringBuilder();
         pacFileContentBuilder.AppendLine("function FindProxyForURL(url, host) {");
@@ -130,11 +130,11 @@ public class ProxySettingTests : DriverTestFixture
             proxyServer.EnableContentOverwriteOnRequest();
             Proxy proxyToUse = new Proxy();
             proxyToUse.ProxyAutoConfigUrl = string.Format("http://{0}:{1}/proxy.pac", pacServer.HostName, pacServer.Port);
-            InitLocalDriver(proxyToUse);
-            localDriver.Url = Urls.SimpleTestPage;
-            Assert.That(localDriver.FindElement(By.TagName("h3")).Text, Is.EqualTo("Hello, world!"));
-            localDriver.Url = Urls.WhereIsViaNonLoopbackAddress("simpleTest.html");
-            Assert.That(localDriver.FindElement(By.TagName("h1")).Text, Is.EqualTo("Heading"));
+            await InitLocalDriver(proxyToUse);
+            await localDriver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+            Assert.That(await (await localDriver.FindElementAsync(By.TagName("h3"))).GetTextAsync(), Is.EqualTo("Hello, world!"));
+            await localDriver.Navigate().GoToUrlAsync(Urls.WhereIsViaNonLoopbackAddress("simpleTest.html"));
+            Assert.That(await (await localDriver.FindElementAsync(By.TagName("h1"))).GetTextAsync(), Is.EqualTo("Heading"));
         }
     }
 
@@ -146,17 +146,17 @@ public class ProxySettingTests : DriverTestFixture
         }
     }
 
-    private void InitLocalDriver(Proxy proxy)
+    private async Task InitLocalDriver(Proxy proxy)
     {
-        CloseDriver();
+        await CloseDriverAsync();
         if (localDriver != null)
         {
-            localDriver.Quit();
+            await localDriver.QuitAsync();
         }
 
         ProxyOptions options = new ProxyOptions();
         options.Proxy = proxy;
-        localDriver = CreateDriverInstance(options);
+        localDriver = await CreateDriverInstanceAsync(options);
     }
 
     private class ProxyOptions : DriverOptions

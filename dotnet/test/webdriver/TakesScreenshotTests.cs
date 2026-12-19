@@ -26,23 +26,23 @@ namespace OpenQA.Selenium.Tests;
 public class TakesScreenshotTests : DriverTestFixture
 {
     [TearDown]
-    public void SwitchToTop()
+    public async Task SwitchToTop()
     {
-        Driver.SwitchTo().DefaultContent();
+        await Driver.SwitchTo().DefaultContentAsync();
     }
 
     [Test]
-    public void GetScreenshotAsFile()
+    public async Task GetScreenshotAsFile()
     {
         if (Driver is not ITakesScreenshot screenshotCapableDriver)
         {
             return;
         }
 
-        Driver.Url = Urls.SimpleTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
         string filename = Path.Combine(Path.GetTempPath(), "snapshot" + new Random().Next().ToString() + ".png");
-        Screenshot screenImage = screenshotCapableDriver.GetScreenshot();
+        Screenshot screenImage = await screenshotCapableDriver.GetScreenshotAsync();
         screenImage.SaveAsFile(filename);
         Assert.That(File.Exists(filename), Is.True);
         Assert.That(new FileInfo(filename).Length, Is.GreaterThan(0));
@@ -50,29 +50,29 @@ public class TakesScreenshotTests : DriverTestFixture
     }
 
     [Test]
-    public void GetScreenshotAsBase64()
+    public async Task GetScreenshotAsBase64()
     {
         if (Driver is not ITakesScreenshot screenshotCapableDriver)
         {
             return;
         }
 
-        Driver.Url = Urls.SimpleTestPage;
-        Screenshot screenImage = screenshotCapableDriver.GetScreenshot();
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        Screenshot screenImage = await screenshotCapableDriver.GetScreenshotAsync();
         string base64 = screenImage.AsBase64EncodedString;
         Assert.That(base64.Length, Is.GreaterThan(0));
     }
 
     [Test]
-    public void GetScreenshotAsBinary()
+    public async Task GetScreenshotAsBinary()
     {
         if (Driver is not ITakesScreenshot screenshotCapableDriver)
         {
             return;
         }
 
-        Driver.Url = Urls.SimpleTestPage;
-        Screenshot screenImage = screenshotCapableDriver.GetScreenshot();
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        Screenshot screenImage = await screenshotCapableDriver.GetScreenshotAsync();
         byte[] bytes = screenImage.AsByteArray;
         Assert.That(bytes.Length, Is.GreaterThan(0));
     }
@@ -82,7 +82,7 @@ public class TakesScreenshotTests : DriverTestFixture
     [IgnoreBrowser(Browser.Chrome, "Color comparisons fail on Chrome")]
     [IgnoreBrowser(Browser.Edge, "Color comparisons fail on Edge")]
     [IgnoreBrowser(Browser.Firefox, "Not working properly in RBE, works locally with pinned browsers")]
-    public void ShouldCaptureScreenshotOfCurrentViewport()
+    public async Task ShouldCaptureScreenshotOfCurrentViewport()
     {
 #if NET10_0
         Assert.Ignore("Skipping test: this framework can not process colors.");
@@ -93,8 +93,8 @@ public class TakesScreenshotTests : DriverTestFixture
             return;
         }
 
-        Driver.Url = Urls.WhereIs("screen/screen.html");
-        Screenshot screenshot = screenshotCapableDriver.GetScreenshot();
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("screen/screen.html"));
+        Screenshot screenshot = await screenshotCapableDriver.GetScreenshotAsync();
 
         HashSet<string> actualColors = ScanActualColors(screenshot,
                                                     /* stepX in pixels */ 5,
@@ -111,21 +111,21 @@ public class TakesScreenshotTests : DriverTestFixture
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Color comparisons fail on Chrome")]
     [IgnoreBrowser(Browser.Edge, "Color comparisons fail on Edge")]
-    public void ShouldTakeScreenshotsOfAnElement()
+    public async Task ShouldTakeScreenshotsOfAnElement()
     {
 #if NET10_0
         Assert.Ignore("Skipping test: this framework can not process colors.");
 #endif
 
-        Driver.Url = Urls.WhereIs("screen/screen.html");
-        IWebElement element = Driver.FindElement(By.Id("cell11"));
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("screen/screen.html"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("cell11"));
 
         if (element is not ITakesScreenshot screenshotCapableElement)
         {
             return;
         }
 
-        Screenshot screenImage = screenshotCapableElement.GetScreenshot();
+        Screenshot screenImage = await screenshotCapableElement.GetScreenshotAsync();
         byte[] imageData = screenImage.AsByteArray;
         Assert.That(imageData, Is.Not.Null);
         Assert.That(imageData.Length, Is.GreaterThan(0));
@@ -139,7 +139,7 @@ public class TakesScreenshotTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "Color comparisons fail on IE")]
     [IgnoreBrowser(Browser.Chrome, "Color comparisons fail on Chrome")]
     [IgnoreBrowser(Browser.Edge, "Color comparisons fail on Edge")]
-    public void ShouldCaptureScreenshotAtFramePage()
+    public async Task ShouldCaptureScreenshotAtFramePage()
     {
 #if NET10_0
         Assert.Ignore("Skipping test: this framework can not process colors.");
@@ -150,17 +150,17 @@ public class TakesScreenshotTests : DriverTestFixture
             return;
         }
 
-        Driver.Url = Urls.WhereIs("screen/screen_frames.html");
-        WaitFor(FrameToBeAvailableAndSwitchedTo("frame1"), "Did not switch to frame1");
-        WaitFor(ElementToBeVisibleWithId("content"), "Did not find visible element with id content");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("screen/screen_frames.html"));
+        await WaitForAsync(FrameToBeAvailableAndSwitchedTo("frame1"), "Did not switch to frame1");
+        await WaitForAsync(ElementToBeVisibleWithId("content"), "Did not find visible element with id content");
 
-        Driver.SwitchTo().DefaultContent();
-        WaitFor(FrameToBeAvailableAndSwitchedTo("frame2"), "Did not switch to frame2");
-        WaitFor(ElementToBeVisibleWithId("content"), "Did not find visible element with id content");
+        await Driver.SwitchTo().DefaultContentAsync();
+        await WaitForAsync(FrameToBeAvailableAndSwitchedTo("frame2"), "Did not switch to frame2");
+        await WaitForAsync(ElementToBeVisibleWithId("content"), "Did not find visible element with id content");
 
-        Driver.SwitchTo().DefaultContent();
-        WaitFor(TitleToBe("screen test"), "Title was not expected value");
-        Screenshot screenshot = screenshotCapableDriver.GetScreenshot();
+        await Driver.SwitchTo().DefaultContentAsync();
+        await WaitForAsync(TitleToBe("screen test"), "Title was not expected value");
+        Screenshot screenshot = await screenshotCapableDriver.GetScreenshotAsync();
 
         HashSet<string> actualColors = ScanActualColors(screenshot,
                                                    /* stepX in pixels */ 5,
@@ -183,7 +183,7 @@ public class TakesScreenshotTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "Color comparisons fail on IE")]
     [IgnoreBrowser(Browser.Chrome, "Color comparisons fail on Chrome")]
     [IgnoreBrowser(Browser.Edge, "Color comparisons fail on Edge")]
-    public void ShouldCaptureScreenshotAtIFramePage()
+    public async Task ShouldCaptureScreenshotAtIFramePage()
     {
 #if NET10_0
         Assert.Ignore("Skipping test: this framework can not process colors.");
@@ -194,14 +194,14 @@ public class TakesScreenshotTests : DriverTestFixture
             return;
         }
 
-        Driver.Url = Urls.WhereIs("screen/screen_iframes.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("screen/screen_iframes.html"));
 
         // Resize the window to avoid scrollbars in screenshot
-        Size originalSize = Driver.Manage().Window.Size;
-        Driver.Manage().Window.Size = new Size(1040, 700);
+        Size originalSize = await Driver.Manage().Window.GetSizeAsync();
+        await Driver.Manage().Window.SetSizeAsync(new Size(1040, 700));
 
-        Screenshot screenshot = screenshotCapableDriver.GetScreenshot();
-        Driver.Manage().Window.Size = originalSize;
+        Screenshot screenshot = await screenshotCapableDriver.GetScreenshotAsync();
+        await Driver.Manage().Window.SetSizeAsync(originalSize);
 
         HashSet<string> actualColors = ScanActualColors(screenshot,
                                                    /* stepX in pixels */ 5,
@@ -221,35 +221,35 @@ public class TakesScreenshotTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldCaptureScreenshotAtFramePageAfterSwitching()
+    public async Task ShouldCaptureScreenshotAtFramePageAfterSwitching()
     {
         if (Driver is not ITakesScreenshot screenshotCapableDriver)
         {
             return;
         }
 
-        Driver.Url = Urls.WhereIs("screen/screen_frames.html");
-        Screenshot pageScreenshot = screenshotCapableDriver.GetScreenshot();
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("screen/screen_frames.html"));
+        Screenshot pageScreenshot = await screenshotCapableDriver.GetScreenshotAsync();
 
-        Driver.SwitchTo().Frame(Driver.FindElement(By.Id("frame2")));
-        Screenshot frameScreenshot = screenshotCapableDriver.GetScreenshot();
+        await Driver.SwitchTo().FrameAsync(await Driver.FindElementAsync(By.Id("frame2")));
+        Screenshot frameScreenshot = await screenshotCapableDriver.GetScreenshotAsync();
 
         Assert.That(frameScreenshot.AsBase64EncodedString, Is.EqualTo(pageScreenshot.AsBase64EncodedString));
     }
 
     [Test]
-    public void ShouldCaptureScreenshotAtIFramePageAfterSwitching()
+    public async Task ShouldCaptureScreenshotAtIFramePageAfterSwitching()
     {
         if (Driver is not ITakesScreenshot screenshotCapableDriver)
         {
             return;
         }
 
-        Driver.Url = Urls.WhereIs("screen/screen_iframes.html");
-        Screenshot pageScreenshot = screenshotCapableDriver.GetScreenshot();
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("screen/screen_iframes.html"));
+        Screenshot pageScreenshot = await screenshotCapableDriver.GetScreenshotAsync();
 
-        Driver.SwitchTo().Frame(Driver.FindElement(By.Id("iframe2")));
-        Screenshot frameScreenshot = screenshotCapableDriver.GetScreenshot();
+        await Driver.SwitchTo().FrameAsync(await Driver.FindElementAsync(By.Id("iframe2")));
+        Screenshot frameScreenshot = await screenshotCapableDriver.GetScreenshotAsync();
 
         Assert.That(frameScreenshot.AsBase64EncodedString, Is.EqualTo(pageScreenshot.AsBase64EncodedString));
     }
@@ -333,14 +333,14 @@ public class TakesScreenshotTests : DriverTestFixture
         return pixelColor;
     }
 
-    private Func<bool> FrameToBeAvailableAndSwitchedTo(string frameId)
+    private Func<Task<bool>> FrameToBeAvailableAndSwitchedTo(string frameId)
     {
-        return () =>
+        return async () =>
         {
             try
             {
-                IWebElement frameElement = Driver.FindElement(By.Id(frameId));
-                Driver.SwitchTo().Frame(frameElement);
+                IWebElement frameElement = await Driver.FindElementAsync(By.Id(frameId));
+                await Driver.SwitchTo().FrameAsync(frameElement);
             }
             catch (Exception)
             {
@@ -351,14 +351,14 @@ public class TakesScreenshotTests : DriverTestFixture
         };
     }
 
-    private Func<bool> ElementToBeVisibleWithId(string elementId)
+    private Func<Task<bool>> ElementToBeVisibleWithId(string elementId)
     {
-        return () =>
+        return async () =>
         {
             try
             {
-                IWebElement element = Driver.FindElement(By.Id(elementId));
-                return element.Displayed;
+                IWebElement element = await Driver.FindElementAsync(By.Id(elementId));
+                return await element.IsDisplayedAsync();
             }
             catch (Exception)
             {
@@ -367,8 +367,8 @@ public class TakesScreenshotTests : DriverTestFixture
         };
     }
 
-    private Func<bool> TitleToBe(string desiredTitle)
+    private Func<Task<bool>> TitleToBe(string desiredTitle)
     {
-        return () => Driver.Title == desiredTitle;
+        return async () => await Driver.GetTitleAsync() == desiredTitle;
     }
 }

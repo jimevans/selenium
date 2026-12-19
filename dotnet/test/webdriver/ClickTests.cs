@@ -23,105 +23,105 @@ namespace OpenQA.Selenium.Tests;
 public class ClickTests : DriverTestFixture
 {
     [SetUp]
-    public void SetupMethod()
+    public async Task SetupMethod()
     {
-        Driver.Url = Urls.ClicksPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.ClicksPage);
     }
 
     [TearDown]
-    public void TearDownMethod()
+    public async Task TearDownMethod()
     {
-        Driver.SwitchTo().DefaultContent();
+        await Driver.SwitchTo().DefaultContentAsync();
     }
 
     [Test]
-    public void CanClickOnALinkAndFollowIt()
+    public async Task CanClickOnALinkAndFollowIt()
     {
-        Driver.FindElement(By.Id("normal")).Click();
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await (await Driver.FindElementAsync(By.Id("normal"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
     }
 
     [Test]
-    public void CanClickOnALinkThatOverflowsAndFollowIt()
+    public async Task CanClickOnALinkThatOverflowsAndFollowIt()
     {
-        Driver.FindElement(By.Id("overflowLink")).Click();
+        await (await Driver.FindElementAsync(By.Id("overflowLink"))).ClickAsync();
 
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
     }
 
     [Test]
-    public void CanClickOnAnAnchorAndNotReloadThePage()
+    public async Task CanClickOnAnAnchorAndNotReloadThePage()
     {
-        ((IJavaScriptExecutor)Driver).ExecuteScript("document.latch = true");
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("document.latch = true");
 
-        Driver.FindElement(By.Id("anchor")).Click();
+        await (await Driver.FindElementAsync(By.Id("anchor"))).ClickAsync();
 
-        bool samePage = (bool)((IJavaScriptExecutor)Driver).ExecuteScript("return document.latch");
+        bool samePage = (bool)await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return document.latch");
 
         Assert.That(samePage, Is.True, "Latch was reset");
     }
 
     [Test]
-    public void CanClickOnALinkThatUpdatesAnotherFrame()
+    public async Task CanClickOnALinkThatUpdatesAnotherFrame()
     {
-        Driver.SwitchTo().Frame("source");
+        await Driver.SwitchTo().FrameAsync("source");
 
-        Driver.FindElement(By.Id("otherframe")).Click();
-        Driver.SwitchTo().DefaultContent().SwitchTo().Frame("target");
+        await (await Driver.FindElementAsync(By.Id("otherframe"))).ClickAsync();
+        await (await Driver.SwitchTo().DefaultContentAsync()).SwitchTo().FrameAsync("target");
 
-        Assert.That(Driver.PageSource, Does.Contain("Hello WebDriver"));
+        Assert.That(await Driver.GetPageSourceAsync(), Does.Contain("Hello WebDriver"));
     }
 
     [Test]
-    public void ElementsFoundByJsCanLoadUpdatesInAnotherFrame()
+    public async Task ElementsFoundByJsCanLoadUpdatesInAnotherFrame()
     {
-        Driver.SwitchTo().Frame("source");
+        await Driver.SwitchTo().FrameAsync("source");
 
-        IWebElement toClick = (IWebElement)((IJavaScriptExecutor)Driver).ExecuteScript("return document.getElementById('otherframe');");
-        toClick.Click();
-        Driver.SwitchTo().DefaultContent().SwitchTo().Frame("target");
+        IWebElement toClick = (IWebElement)await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return document.getElementById('otherframe');");
+        await toClick.ClickAsync();
+        await (await Driver.SwitchTo().DefaultContentAsync()).SwitchTo().FrameAsync("target");
 
-        Assert.That(Driver.PageSource, Does.Contain("Hello WebDriver"));
+        Assert.That(await Driver.GetPageSourceAsync(), Does.Contain("Hello WebDriver"));
     }
 
     [Test]
-    public void JsLocatedElementsCanUpdateFramesIfFoundSomehowElse()
+    public async Task JsLocatedElementsCanUpdateFramesIfFoundSomehowElse()
     {
-        Driver.SwitchTo().Frame("source");
+        await Driver.SwitchTo().FrameAsync("source");
 
         // Prime the cache of elements
-        Driver.FindElement(By.Id("otherframe"));
+        await Driver.FindElementAsync(By.Id("otherframe"));
 
         // This _should_ return the same element
-        IWebElement toClick = (IWebElement)((IJavaScriptExecutor)Driver).ExecuteScript("return document.getElementById('otherframe');");
-        toClick.Click();
-        Driver.SwitchTo().DefaultContent().SwitchTo().Frame("target");
+        IWebElement toClick = (IWebElement)await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return document.getElementById('otherframe');");
+        await toClick.ClickAsync();
+        await (await Driver.SwitchTo().DefaultContentAsync()).SwitchTo().FrameAsync("target");
 
-        Assert.That(Driver.PageSource, Does.Contain("Hello WebDriver"));
+        Assert.That(await Driver.GetPageSourceAsync(), Does.Contain("Hello WebDriver"));
     }
 
     [Test]
 
-    public void CanClickOnAnElementWithTopSetToANegativeNumber()
+    public async Task CanClickOnAnElementWithTopSetToANegativeNumber()
     {
-        Driver.Url = Urls.WhereIs("styledPage.html");
-        IWebElement searchBox = Driver.FindElement(By.Name("searchBox"));
-        searchBox.SendKeys("Cheese");
-        Driver.FindElement(By.Name("btn")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("styledPage.html"));
+        IWebElement searchBox = await Driver.FindElementAsync(By.Name("searchBox"));
+        await searchBox.SendKeysAsync("Cheese");
+        await (await Driver.FindElementAsync(By.Name("btn"))).ClickAsync();
 
-        string log = Driver.FindElement(By.Id("log")).Text;
+        string log = await (await Driver.FindElementAsync(By.Id("log"))).GetTextAsync();
         Assert.That(log, Is.EqualTo("click"));
     }
 
     [Test]
-    public void ShouldSetRelatedTargetForMouseOver()
+    public async Task ShouldSetRelatedTargetForMouseOver()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        Driver.FindElement(By.Id("movable")).Click();
+        await (await Driver.FindElementAsync(By.Id("movable"))).ClickAsync();
 
-        string log = Driver.FindElement(By.Id("result")).Text;
+        string log = await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync();
 
         // Note: It is not guaranteed that the relatedTarget property of the mouseover
         // event will be the parent, when using native events. Only check that the mouse
@@ -137,230 +137,230 @@ public class ClickTests : DriverTestFixture
     }
 
     [Test]
-    public void ShouldClickOnFirstBoundingClientRectWithNonZeroSize()
+    public async Task ShouldClickOnFirstBoundingClientRectWithNonZeroSize()
     {
-        Driver.FindElement(By.Id("twoClientRects")).Click();
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await (await Driver.FindElementAsync(By.Id("twoClientRects"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    public void ShouldOnlyFollowHrefOnce()
+    public async Task ShouldOnlyFollowHrefOnce()
     {
-        Driver.Url = Urls.ClicksPage;
-        int windowHandlesBefore = Driver.WindowHandles.Count;
+        await Driver.Navigate().GoToUrlAsync(Urls.ClicksPage);
+        int windowHandlesBefore = (await Driver.GetWindowHandlesAsync()).Count;
 
-        Driver.FindElement(By.Id("new-window")).Click();
-        WaitFor(() => { return Driver.WindowHandles.Count >= windowHandlesBefore + 1; }, "Window handles was not " + (windowHandlesBefore + 1).ToString());
-        Assert.That(Driver.WindowHandles, Has.Exactly(windowHandlesBefore + 1).Items);
+        await (await Driver.FindElementAsync(By.Id("new-window"))).ClickAsync();
+        await WaitForAsync(async () => { return (await Driver.GetWindowHandlesAsync()).Count >= windowHandlesBefore + 1; }, "Window handles was not " + (windowHandlesBefore + 1).ToString());
+        Assert.That(await Driver.GetWindowHandlesAsync(), Has.Exactly(windowHandlesBefore + 1).Items);
     }
 
     [Test]
-    public void ClickingLabelShouldSetCheckbox()
+    public async Task ClickingLabelShouldSetCheckbox()
     {
-        Driver.Url = Urls.FormsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
 
-        Driver.FindElement(By.Id("label-for-checkbox-with-label")).Click();
+        await (await Driver.FindElementAsync(By.Id("label-for-checkbox-with-label"))).ClickAsync();
 
-        Assert.That(Driver.FindElement(By.Id("checkbox-with-label")).Selected, "Checkbox should be selected");
+        Assert.That(await (await Driver.FindElementAsync(By.Id("checkbox-with-label"))).IsSelectedAsync(), "Checkbox should be selected");
     }
 
     [Test]
-    public void CanClickOnALinkWithEnclosedImage()
+    public async Task CanClickOnALinkWithEnclosedImage()
     {
-        Driver.FindElement(By.Id("link-with-enclosed-image")).Click();
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await (await Driver.FindElementAsync(By.Id("link-with-enclosed-image"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
     }
 
     [Test]
-    public void CanClickOnAnImageEnclosedInALink()
+    public async Task CanClickOnAnImageEnclosedInALink()
     {
-        Driver.FindElement(By.Id("link-with-enclosed-image")).FindElement(By.TagName("img")).Click();
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await (await (await Driver.FindElementAsync(By.Id("link-with-enclosed-image"))).FindElementAsync(By.TagName("img"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
     }
 
     [Test]
-    public void CanClickOnALinkThatContainsTextWrappedInASpan()
+    public async Task CanClickOnALinkThatContainsTextWrappedInASpan()
     {
-        Driver.FindElement(By.Id("link-with-enclosed-span")).Click();
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await (await Driver.FindElementAsync(By.Id("link-with-enclosed-span"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/653")]
-    public void CanClickOnALinkThatContainsEmbeddedBlockElements()
+    public async Task CanClickOnALinkThatContainsEmbeddedBlockElements()
     {
-        Driver.FindElement(By.Id("embeddedBlock")).Click();
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await (await Driver.FindElementAsync(By.Id("embeddedBlock"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
     }
 
     [Test]
-    public void CanClickOnAnElementEnclosedInALink()
+    public async Task CanClickOnAnElementEnclosedInALink()
     {
-        Driver.FindElement(By.Id("link-with-enclosed-span")).FindElement(By.TagName("span")).Click();
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await (await (await Driver.FindElementAsync(By.Id("link-with-enclosed-span"))).FindElementAsync(By.TagName("span"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
     }
 
     [Test]
-    public void ShouldBeAbleToClickOnAnElementInTheViewport()
+    public async Task ShouldBeAbleToClickOnAnElementInTheViewport()
     {
         string url = Urls.WhereIs("click_out_of_bounds.html");
 
-        Driver.Url = url;
-        IWebElement button = Driver.FindElement(By.Id("button"));
-        button.Click();
+        await Driver.Navigate().GoToUrlAsync(url);
+        IWebElement button = await Driver.FindElementAsync(By.Id("button"));
+        await button.ClickAsync();
     }
 
     [Test]
-    public void ClicksASurroundingStrongTag()
+    public async Task ClicksASurroundingStrongTag()
     {
-        Driver.Url = Urls.WhereIs("ClickTest_testClicksASurroundingStrongTag.html");
-        Driver.FindElement(By.TagName("a")).Click();
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("ClickTest_testClicksASurroundingStrongTag.html"));
+        await (await Driver.FindElementAsync(By.TagName("a"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1502636")]
-    public void CanClickAnImageMapArea()
+    public async Task CanClickAnImageMapArea()
     {
-        Driver.Url = Urls.WhereIs("click_tests/google_map.html");
-        Driver.FindElement(By.Id("rectG")).Click();
-        WaitFor(() => { return Driver.Title == "Target Page 1"; }, "Browser title was not 'Target Page 1'");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("click_tests/google_map.html"));
+        await (await Driver.FindElementAsync(By.Id("rectG"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "Target Page 1"; }, "Browser title was not 'Target Page 1'");
 
-        Driver.Url = Urls.WhereIs("click_tests/google_map.html");
-        Driver.FindElement(By.Id("circleO")).Click();
-        WaitFor(() => { return Driver.Title == "Target Page 2"; }, "Browser title was not 'Target Page 2'");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("click_tests/google_map.html"));
+        await (await Driver.FindElementAsync(By.Id("circleO"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "Target Page 2"; }, "Browser title was not 'Target Page 2'");
 
-        Driver.Url = Urls.WhereIs("click_tests/google_map.html");
-        Driver.FindElement(By.Id("polyLE")).Click();
-        WaitFor(() => { return Driver.Title == "Target Page 3"; }, "Browser title was not 'Target Page 3'");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("click_tests/google_map.html"));
+        await (await Driver.FindElementAsync(By.Id("polyLE"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "Target Page 3"; }, "Browser title was not 'Target Page 3'");
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1422272")]
-    public void ShouldBeAbleToClickOnAnElementGreaterThanTwoViewports()
+    public async Task ShouldBeAbleToClickOnAnElementGreaterThanTwoViewports()
     {
         string url = Urls.WhereIs("click_too_big.html");
-        Driver.Url = url;
+        await Driver.Navigate().GoToUrlAsync(url);
 
-        IWebElement element = Driver.FindElement(By.Id("click"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("click"));
 
-        element.Click();
+        await element.ClickAsync();
 
-        WaitFor(() => { return Driver.Title == "clicks"; }, "Browser title was not 'clicks'");
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "clicks"; }, "Browser title was not 'clicks'");
     }
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1937115")]
-    public void ShouldBeAbleToClickOnAnElementInFrameGreaterThanTwoViewports()
+    public async Task ShouldBeAbleToClickOnAnElementInFrameGreaterThanTwoViewports()
     {
         string url = Urls.WhereIs("click_too_big_in_frame.html");
-        Driver.Url = url;
+        await Driver.Navigate().GoToUrlAsync(url);
 
-        IWebElement frame = Driver.FindElement(By.Id("iframe1"));
-        Driver.SwitchTo().Frame(frame);
+        IWebElement frame = await Driver.FindElementAsync(By.Id("iframe1"));
+        await Driver.SwitchTo().FrameAsync(frame);
 
-        IWebElement element = Driver.FindElement(By.Id("click"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("click"));
 
-        element.Click();
+        await element.ClickAsync();
 
-        WaitFor(() => { return Driver.Title == "clicks"; }, "Browser title was not 'clicks'");
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "clicks"; }, "Browser title was not 'clicks'");
     }
 
     [Test]
-    public void ShouldBeAbleToClickOnRightToLeftLanguageLink()
+    public async Task ShouldBeAbleToClickOnRightToLeftLanguageLink()
     {
         String url = Urls.WhereIs("click_rtl.html");
-        Driver.Url = url;
+        await Driver.Navigate().GoToUrlAsync(url);
 
-        IWebElement element = Driver.FindElement(By.Id("ar_link"));
-        element.Click();
+        IWebElement element = await Driver.FindElementAsync(By.Id("ar_link"));
+        await element.ClickAsync();
 
-        WaitFor(() => Driver.Title == "clicks", "Expected title to be 'clicks'");
-        Assert.That(Driver.Title, Is.EqualTo("clicks"));
+        await WaitForAsync(async () => await Driver.GetTitleAsync() == "clicks", "Expected title to be 'clicks'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("clicks"));
     }
 
     [Test]
-    public void ShouldBeAbleToClickOnLinkInAbsolutelyPositionedFooter()
+    public async Task ShouldBeAbleToClickOnLinkInAbsolutelyPositionedFooter()
     {
         string url = Urls.WhereIs("fixedFooterNoScroll.html");
-        Driver.Url = url;
+        await Driver.Navigate().GoToUrlAsync(url);
 
-        Driver.FindElement(By.Id("link")).Click();
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await (await Driver.FindElementAsync(By.Id("link"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
     }
 
     [Test]
-    public void ShouldBeAbleToClickOnLinkInAbsolutelyPositionedFooterInQuirksMode()
+    public async Task ShouldBeAbleToClickOnLinkInAbsolutelyPositionedFooterInQuirksMode()
     {
         string url = Urls.WhereIs("fixedFooterNoScrollQuirksMode.html");
-        Driver.Url = url;
+        await Driver.Navigate().GoToUrlAsync(url);
 
-        Driver.FindElement(By.Id("link")).Click();
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await (await Driver.FindElementAsync(By.Id("link"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title was not 'XHTML Test Page'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
     }
 
     [Test]
-    public void ShouldBeAbleToClickOnLinksWithNoHrefAttribute()
+    public async Task ShouldBeAbleToClickOnLinksWithNoHrefAttribute()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.LinkText("No href"));
-        element.Click();
+        IWebElement element = await Driver.FindElementAsync(By.LinkText("No href"));
+        await element.ClickAsync();
 
-        WaitFor(() => Driver.Title == "Changed", "Expected title to be 'Changed'");
-        Assert.That(Driver.Title, Is.EqualTo("Changed"));
+        await WaitForAsync(async () => await Driver.GetTitleAsync() == "Changed", "Expected title to be 'Changed'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Changed"));
     }
 
     [Test]
-    public void ShouldBeAbleToClickOnALinkThatWrapsToTheNextLine()
+    public async Task ShouldBeAbleToClickOnALinkThatWrapsToTheNextLine()
     {
-        Driver.Url = Urls.WhereIs("click_tests/link_that_wraps.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("click_tests/link_that_wraps.html"));
 
-        Driver.FindElement(By.Id("link")).Click();
+        await (await Driver.FindElementAsync(By.Id("link"))).ClickAsync();
 
-        WaitFor(() => Driver.Title == "Submitted Successfully!", "Expected title to be 'Submitted Successfully!'");
-        Assert.That(Driver.Title, Is.EqualTo("Submitted Successfully!"));
+        await WaitForAsync(async () => await Driver.GetTitleAsync() == "Submitted Successfully!", "Expected title to be 'Submitted Successfully!'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Submitted Successfully!"));
     }
 
     [Test]
-    public void ShouldBeAbleToClickOnASpanThatWrapsToTheNextLine()
+    public async Task ShouldBeAbleToClickOnASpanThatWrapsToTheNextLine()
     {
-        Driver.Url = Urls.WhereIs("click_tests/span_that_wraps.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("click_tests/span_that_wraps.html"));
 
-        Driver.FindElement(By.Id("span")).Click();
+        await (await Driver.FindElementAsync(By.Id("span"))).ClickAsync();
 
-        WaitFor(() => Driver.Title == "Submitted Successfully!", "Expected title to be 'Submitted Successfully!'");
-        Assert.That(Driver.Title, Is.EqualTo("Submitted Successfully!"));
+        await WaitForAsync(async () => await Driver.GetTitleAsync() == "Submitted Successfully!", "Expected title to be 'Submitted Successfully!'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Submitted Successfully!"));
     }
 
     [Test]
-    public void ClickingOnADisabledElementIsANoOp()
+    public async Task ClickingOnADisabledElementIsANoOp()
     {
-        Driver.Url = Urls.WhereIs("click_tests/disabled_element.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("click_tests/disabled_element.html"));
 
-        IWebElement element = Driver.FindElement(By.Name("disabled"));
-        element.Click();
+        IWebElement element = await Driver.FindElementAsync(By.Name("disabled"));
+        await element.ClickAsync();
     }
 
     //------------------------------------------------------------------
     // Tests below here are not included in the Java test suite
     //------------------------------------------------------------------
     [Test]
-    public void ShouldBeAbleToClickLinkContainingLineBreak()
+    public async Task ShouldBeAbleToClickLinkContainingLineBreak()
     {
-        Driver.Url = Urls.SimpleTestPage;
-        Driver.FindElement(By.Id("multilinelink")).Click();
-        WaitFor(() => { return Driver.Title == "We Arrive Here"; }, "Browser title was not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        await (await Driver.FindElementAsync(By.Id("multilinelink"))).ClickAsync();
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "We Arrive Here"; }, "Browser title was not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
     }
 }

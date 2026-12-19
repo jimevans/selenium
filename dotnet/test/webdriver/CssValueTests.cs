@@ -23,42 +23,42 @@ namespace OpenQA.Selenium.Tests;
 public class CssValueTests : DriverTestFixture
 {
     [Test]
-    public void ShouldPickUpStyleOfAnElement()
+    public async Task ShouldPickUpStyleOfAnElement()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("green-parent"));
-        string backgroundColour = element.GetCssValue("background-color");
+        IWebElement element = await Driver.FindElementAsync(By.Id("green-parent"));
+        string backgroundColour = await element.GetCssValueAsync("background-color");
 
         Assert.That(backgroundColour, Is.EqualTo("#008000").Or.EqualTo("rgba(0, 128, 0, 1)").Or.EqualTo("rgb(0, 128, 0)"));
 
-        element = Driver.FindElement(By.Id("red-item"));
-        backgroundColour = element.GetCssValue("background-color");
+        element = await Driver.FindElementAsync(By.Id("red-item"));
+        backgroundColour = await element.GetCssValueAsync("background-color");
 
         Assert.That(backgroundColour, Is.EqualTo("#ff0000").Or.EqualTo("rgba(255, 0, 0, 1)").Or.EqualTo("rgb(255, 0, 0)"));
     }
 
     [Test]
-    public void GetCssValueShouldReturnStandardizedColour()
+    public async Task GetCssValueShouldReturnStandardizedColour()
     {
-        Driver.Url = Urls.WhereIs("colorPage.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("colorPage.html"));
 
-        IWebElement element = Driver.FindElement(By.Id("namedColor"));
-        string backgroundColour = element.GetCssValue("background-color");
+        IWebElement element = await Driver.FindElementAsync(By.Id("namedColor"));
+        string backgroundColour = await element.GetCssValueAsync("background-color");
         Assert.That(backgroundColour, Is.EqualTo("rgba(0, 128, 0, 1)").Or.EqualTo("rgb(0, 128, 0)"));
 
-        element = Driver.FindElement(By.Id("rgb"));
-        backgroundColour = element.GetCssValue("background-color");
+        element = await Driver.FindElementAsync(By.Id("rgb"));
+        backgroundColour = await element.GetCssValueAsync("background-color");
         Assert.That(backgroundColour, Is.EqualTo("rgba(0, 128, 0, 1)").Or.EqualTo("rgb(0, 128, 0)"));
     }
 
     [Test]
-    public void ShouldAllowInheritedStylesToBeUsed()
+    public async Task ShouldAllowInheritedStylesToBeUsed()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("green-item"));
-        string backgroundColour = element.GetCssValue("background-color");
+        IWebElement element = await Driver.FindElementAsync(By.Id("green-item"));
+        string backgroundColour = await element.GetCssValueAsync("background-color");
 
         Assert.That(backgroundColour, Is.EqualTo("transparent").Or.EqualTo("rgba(0, 0, 0, 0)"));
     }

@@ -22,6 +22,8 @@ using System.Drawing;
 
 namespace OpenQA.Selenium.Tests;
 
+// Implements the whole interface, including its obsolete synchronous members.
+#pragma warning disable CS0618 // Type or member is obsolete
 public class WebElementWrapper(IWebElement element) : IWebElement, IWrapsElement
 {
     public IWebElement WrappedElement { get; } = element;
@@ -185,3 +187,4 @@ public class WebElementWrapper(IWebElement element) : IWebElement, IWrapsElement
         return WrappedElement.GetShadowRootAsync(cancellationToken);
     }
 }
+#pragma warning restore CS0618 // Type or member is obsolete

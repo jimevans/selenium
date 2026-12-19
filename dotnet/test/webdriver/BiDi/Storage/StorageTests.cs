@@ -26,7 +26,7 @@ internal class StorageTests : BiDiTestFixture
     [Test]
     public async Task CanGetCookieByName()
     {
-        driver.Url = Urls.WhereIs("animals");
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("animals"));
 
         var cookiesResult = await bidi.Storage.GetCookiesAsync(new()
         {
@@ -44,7 +44,7 @@ internal class StorageTests : BiDiTestFixture
     [Test]
     public async Task CanGetCookieInDefaultUserContext()
     {
-        driver.Url = Urls.WhereIs("animals");
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("animals"));
 
         var userContextsResult = await bidi.Browser.GetUserContextsAsync();
 
@@ -65,7 +65,7 @@ internal class StorageTests : BiDiTestFixture
     [Test]
     public async Task CanAddCookie()
     {
-        driver.Url = Urls.WhereIs("animals");
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("animals"));
 
         var partitionKey = await context.Storage.SetCookieAsync(new("fish", "cod", Urls.HostName));
 
@@ -76,7 +76,7 @@ internal class StorageTests : BiDiTestFixture
     [IgnoreBrowser(Testing.NUnit.Browser.Edge, "GetCookiesAsync returns incorrect cookies: https://github.com/MicrosoftEdge/EdgeWebDriver/issues/194")]
     public async Task CanAddAndGetCookie()
     {
-        driver.Url = Urls.WhereIs("animals");
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("animals"));
 
         var expiry = DateTimeOffset.Now.AddDays(1);
 
@@ -110,10 +110,10 @@ internal class StorageTests : BiDiTestFixture
     [IgnoreBrowser(Testing.NUnit.Browser.Edge, "GetCookiesAsync returns incorrect cookies: https://github.com/MicrosoftEdge/EdgeWebDriver/issues/194")]
     public async Task CanGetAllCookies()
     {
-        driver.Url = Urls.WhereIs("animals");
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("animals"));
 
-        driver.Manage().Cookies.AddCookie(new("key1", "value1"));
-        driver.Manage().Cookies.AddCookie(new("key2", "value2"));
+        await driver.Manage().Cookies.AddCookieAsync(new("key1", "value1"));
+        await driver.Manage().Cookies.AddCookieAsync(new("key2", "value2"));
 
         var cookiesResult = await bidi.Storage.GetCookiesAsync();
 
@@ -126,10 +126,10 @@ internal class StorageTests : BiDiTestFixture
     [Test]
     public async Task CanDeleteAllCookies()
     {
-        driver.Url = Urls.WhereIs("animals");
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("animals"));
 
-        driver.Manage().Cookies.AddCookie(new("key1", "value1"));
-        driver.Manage().Cookies.AddCookie(new("key2", "value2"));
+        await driver.Manage().Cookies.AddCookieAsync(new("key1", "value1"));
+        await driver.Manage().Cookies.AddCookieAsync(new("key2", "value2"));
 
         var result = await bidi.Storage.DeleteCookiesAsync();
 
@@ -145,10 +145,10 @@ internal class StorageTests : BiDiTestFixture
     [IgnoreBrowser(Testing.NUnit.Browser.Edge, "GetCookiesAsync returns incorrect cookies: https://github.com/MicrosoftEdge/EdgeWebDriver/issues/194")]
     public async Task CanDeleteCookieWithName()
     {
-        driver.Url = Urls.WhereIs("animals");
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("animals"));
 
-        driver.Manage().Cookies.AddCookie(new("key1", "value1"));
-        driver.Manage().Cookies.AddCookie(new("key2", "value2"));
+        await driver.Manage().Cookies.AddCookieAsync(new("key1", "value1"));
+        await driver.Manage().Cookies.AddCookieAsync(new("key2", "value2"));
 
         var result = await bidi.Storage.DeleteCookiesAsync(new() { Filter = new() { Name = "key1" } });
 
@@ -164,16 +164,16 @@ internal class StorageTests : BiDiTestFixture
     [Test]
     public async Task AddCookiesWithDifferentPathsThatAreRelatedToOurs()
     {
-        driver.Url = Urls.WhereIs("animals");
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("animals"));
 
         await context.Storage.SetCookieAsync(new("fish", "cod", Urls.HostName)
         {
             Path = "/common/animals"
         });
 
-        driver.Url = Urls.WhereIs("simpleTest");
+        await driver.Navigate().GoToUrlAsync(Urls.WhereIs("simpleTest"));
 
-        var result = driver.Manage().Cookies.AllCookies;
+        var result = await driver.Manage().Cookies.GetAllCookiesAsync();
 
         Assert.That(result, Is.Empty);
     }

@@ -27,22 +27,22 @@ namespace OpenQA.Selenium.Tests.Interactions;
 public class BasicKeyboardInterfaceTests : DriverTestFixture
 {
     [SetUp]
-    public void Setup()
+    public async Task Setup()
     {
         //new Actions(driver).SendKeys(Keys.Null).Perform();
         if (Driver is IActionExecutor actionExecutor)
         {
-            actionExecutor.ResetInputState();
+            await actionExecutor.ResetInputStateAsync();
         }
     }
 
     [TearDown]
-    public void ReleaseModifierKeys()
+    public async Task ReleaseModifierKeys()
     {
         //new Actions(driver).SendKeys(Keys.Null).Perform();
         if (Driver is IActionExecutor actionExecutor)
         {
-            actionExecutor.ResetInputState();
+            await actionExecutor.ResetInputStateAsync();
         }
     }
 
@@ -59,156 +59,155 @@ public class BasicKeyboardInterfaceTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Remote, "API not implemented in driver")]
-    public void ShouldAllowBasicKeyboardInput()
+    public async Task ShouldAllowBasicKeyboardInput()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keyReporter = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
 
         // Scroll the element into view before attempting any actions on it.
-        ((IJavaScriptExecutor)Driver).ExecuteScript("arguments[0].scrollIntoView();", keyReporter);
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("arguments[0].scrollIntoView();", keyReporter);
 
         Actions actionProvider = new Actions(Driver);
         IAction sendLowercase = actionProvider.SendKeys(keyReporter, "abc def").Build();
 
-        sendLowercase.Perform();
+        await sendLowercase.PerformAsync();
 
-        Assert.That(keyReporter.GetAttribute("value"), Is.EqualTo("abc def"));
+        Assert.That(await keyReporter.GetAttributeAsync("value"), Is.EqualTo("abc def"));
 
     }
 
     [Test]
     [IgnoreBrowser(Browser.Remote, "API not implemented in driver")]
-    public void ShouldAllowSendingKeyDownOnly()
+    public async Task ShouldAllowSendingKeyDownOnly()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keysEventInput = Driver.FindElement(By.Id("theworks"));
+        IWebElement keysEventInput = await Driver.FindElementAsync(By.Id("theworks"));
 
         // Scroll the element into view before attempting any actions on it.
-        ((IJavaScriptExecutor)Driver).ExecuteScript("arguments[0].scrollIntoView();", keysEventInput);
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("arguments[0].scrollIntoView();", keysEventInput);
 
         Actions actionProvider = new Actions(Driver);
 
         IAction pressShift = actionProvider.KeyDown(keysEventInput, Keys.Shift).Build();
-        pressShift.Perform();
+        await pressShift.PerformAsync();
 
-        IWebElement keyLoggingElement = Driver.FindElement(By.Id("result"));
-        string logText = keyLoggingElement.Text;
+        IWebElement keyLoggingElement = await Driver.FindElementAsync(By.Id("result"));
+        string logText = await keyLoggingElement.GetTextAsync();
 
         IAction releaseShift = actionProvider.KeyDown(keysEventInput, Keys.Shift).Build();
-        releaseShift.Perform();
+        await releaseShift.PerformAsync();
 
         Assert.That(logText, Does.EndWith("keydown"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Remote, "API not implemented in driver")]
-    public void ShouldAllowSendingKeyUp()
+    public async Task ShouldAllowSendingKeyUp()
     {
-        Driver.Url = Urls.JavascriptPage;
-        IWebElement keysEventInput = Driver.FindElement(By.Id("theworks"));
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement keysEventInput = await Driver.FindElementAsync(By.Id("theworks"));
 
         // Scroll the element into view before attempting any actions on it.
-        ((IJavaScriptExecutor)Driver).ExecuteScript("arguments[0].scrollIntoView();", keysEventInput);
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("arguments[0].scrollIntoView();", keysEventInput);
 
         IAction pressShift = new Actions(Driver).KeyDown(keysEventInput, Keys.Shift).Build();
-        pressShift.Perform();
+        await pressShift.PerformAsync();
 
-        IWebElement keyLoggingElement = Driver.FindElement(By.Id("result"));
+        IWebElement keyLoggingElement = await Driver.FindElementAsync(By.Id("result"));
 
-        string eventsText = keyLoggingElement.Text;
-        Assert.That(keyLoggingElement.Text, Does.EndWith("keydown"));
+        string eventsText = await keyLoggingElement.GetTextAsync();
+        Assert.That(await keyLoggingElement.GetTextAsync(), Does.EndWith("keydown"));
 
         IAction releaseShift = new Actions(Driver).KeyUp(keysEventInput, Keys.Shift).Build();
 
-        releaseShift.Perform();
+        await releaseShift.PerformAsync();
 
-        eventsText = keyLoggingElement.Text;
-        Assert.That(keyLoggingElement.Text, Does.EndWith("keyup"));
+        eventsText = await keyLoggingElement.GetTextAsync();
+        Assert.That(await keyLoggingElement.GetTextAsync(), Does.EndWith("keyup"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Keypress and Keyup are getting switched")]
     [IgnoreBrowser(Browser.Remote, "API not implemented in driver")]
-    public void ShouldAllowSendingKeysWithShiftPressed()
+    public async Task ShouldAllowSendingKeysWithShiftPressed()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keysEventInput = Driver.FindElement(By.Id("theworks"));
+        IWebElement keysEventInput = await Driver.FindElementAsync(By.Id("theworks"));
 
-        keysEventInput.Click();
+        await keysEventInput.ClickAsync();
 
         IAction pressShift = new Actions(Driver).KeyDown(Keys.Shift).Build();
-        pressShift.Perform();
+        await pressShift.PerformAsync();
 
         IAction sendLowercase = new Actions(Driver).SendKeys("ab").Build();
-        sendLowercase.Perform();
+        await sendLowercase.PerformAsync();
 
         IAction releaseShift = new Actions(Driver).KeyUp(Keys.Shift).Build();
-        releaseShift.Perform();
+        await releaseShift.PerformAsync();
 
-        AssertThatFormEventsFiredAreExactly("focus keydown keydown keypress keyup keydown keypress keyup keyup");
+        await AssertThatFormEventsFiredAreExactly("focus keydown keydown keypress keyup keydown keypress keyup keyup");
 
-        Assert.That(keysEventInput.GetAttribute("value"), Is.EqualTo("AB"));
+        Assert.That(await keysEventInput.GetAttributeAsync("value"), Is.EqualTo("AB"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.Remote, "API not implemented in driver")]
-    public void ShouldAllowSendingKeysToActiveElement()
+    public async Task ShouldAllowSendingKeysToActiveElement()
     {
-        Driver.Url = Urls.BodyTypingPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.BodyTypingPage);
 
         Actions actionProvider = new Actions(Driver);
         IAction someKeys = actionProvider.SendKeys("ab").Build();
-        someKeys.Perform();
+        await someKeys.PerformAsync();
 
-        AssertThatBodyEventsFiredAreExactly("keypress keypress");
-        IWebElement formLoggingElement = Driver.FindElement(By.Id("result"));
-        AssertThatFormEventsFiredAreExactly(string.Empty);
+        await AssertThatBodyEventsFiredAreExactly("keypress keypress");
+        IWebElement formLoggingElement = await Driver.FindElementAsync(By.Id("result"));
+        await AssertThatFormEventsFiredAreExactly(string.Empty);
     }
 
     [Test]
-    public void ThrowsIllegalArgumentExceptionWithNullKeys()
+    public async Task ThrowsIllegalArgumentExceptionWithNullKeys()
     {
-        Driver.Url = Urls.JavascriptPage;
-        Assert.That(() => Driver.FindElement(By.Id("keyReporter")).SendKeys(null), Throws.InstanceOf<ArgumentNullException>());
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        Assert.That(async () => await (await Driver.FindElementAsync(By.Id("keyReporter"))).SendKeysAsync(null), Throws.InstanceOf<ArgumentNullException>());
     }
 
     [Test]
-    public void CanGenerateKeyboardShortcuts()
+    public async Task CanGenerateKeyboardShortcuts()
     {
-        Driver.Url = Urls.WhereIs("keyboard_shortcut.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("keyboard_shortcut.html"));
 
-        IWebElement body = Driver.FindElement(By.XPath("//body"));
-        AssertBackgroundColor(body, Color.White);
+        IWebElement body = await Driver.FindElementAsync(By.XPath("//body"));
+        await AssertBackgroundColor(body, Color.White);
 
-        new Actions(Driver).KeyDown(Keys.Shift).SendKeys("1").KeyUp(Keys.Shift).Perform();
-        AssertBackgroundColor(body, Color.Green);
+        await new Actions(Driver).KeyDown(Keys.Shift).SendKeys("1").KeyUp(Keys.Shift).PerformAsync();
+        await AssertBackgroundColor(body, Color.Green);
 
-        new Actions(Driver).KeyDown(Keys.Alt).SendKeys("1").KeyUp(Keys.Alt).Perform();
-        AssertBackgroundColor(body, Color.LightBlue);
+        await new Actions(Driver).KeyDown(Keys.Alt).SendKeys("1").KeyUp(Keys.Alt).PerformAsync();
+        await AssertBackgroundColor(body, Color.LightBlue);
 
-        new Actions(Driver)
+        await new Actions(Driver)
             .KeyDown(Keys.Shift).KeyDown(Keys.Alt)
             .SendKeys("1")
-            .KeyUp(Keys.Shift).KeyUp(Keys.Alt)
-            .Perform();
-        AssertBackgroundColor(body, Color.Silver);
+            .KeyUp(Keys.Shift).KeyUp(Keys.Alt).PerformAsync();
+        await AssertBackgroundColor(body, Color.Silver);
     }
 
     [Test]
-    public void SelectionSelectBySymbol()
+    public async Task SelectionSelectBySymbol()
     {
-        Driver.Url = Urls.WhereIs("single_text_input.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("single_text_input.html"));
 
-        IWebElement input = Driver.FindElement(By.Id("textInput"));
+        IWebElement input = await Driver.FindElementAsync(By.Id("textInput"));
 
-        new Actions(Driver).Click(input).SendKeys("abc def").Perform();
+        await new Actions(Driver).Click(input).SendKeys("abc def").PerformAsync();
 
-        WaitFor(() => input.GetAttribute("value") == "abc def", "did not send initial keys");
+        await WaitForAsync(async () => await input.GetAttributeAsync("value") == "abc def", "did not send initial keys");
 
-        if (!TestUtilities.IsInternetExplorer(Driver))
+        if (!await TestUtilities.IsInternetExplorer(Driver))
         {
             // When using drivers other than the IE, the click in
             // the below action sequence may fall inside the double-
@@ -218,23 +217,22 @@ public class BasicKeyboardInterfaceTests : DriverTestFixture
             // doing the second action.
             if (Driver is IActionExecutor executor)
             {
-                executor.ResetInputState();
+                await executor.ResetInputStateAsync();
             }
         }
 
-        new Actions(Driver).Click(input)
+        await new Actions(Driver).Click(input)
             .KeyDown(Keys.Shift)
             .SendKeys(Keys.Left)
             .SendKeys(Keys.Left)
             .KeyUp(Keys.Shift)
-            .SendKeys(Keys.Delete)
-            .Perform();
+            .SendKeys(Keys.Delete).PerformAsync();
 
-        Assert.That(input.GetAttribute("value"), Is.EqualTo("abc d"));
+        Assert.That(await input.GetAttributeAsync("value"), Is.EqualTo("abc d"));
     }
 
     [Test]
-    public void SelectionSelectByWord()
+    public async Task SelectionSelectByWord()
     {
         string controlModifier = Keys.Control;
         if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
@@ -242,15 +240,15 @@ public class BasicKeyboardInterfaceTests : DriverTestFixture
             controlModifier = Keys.Alt;
         }
 
-        Driver.Url = Urls.WhereIs("single_text_input.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("single_text_input.html"));
 
-        IWebElement input = Driver.FindElement(By.Id("textInput"));
+        IWebElement input = await Driver.FindElementAsync(By.Id("textInput"));
 
-        new Actions(Driver).Click(input).SendKeys("abc def").Perform();
+        await new Actions(Driver).Click(input).SendKeys("abc def").PerformAsync();
 
-        WaitFor(() => input.GetAttribute("value") == "abc def", "did not send initial keys");
+        await WaitForAsync(async () => await input.GetAttributeAsync("value") == "abc def", "did not send initial keys");
 
-        if (!TestUtilities.IsInternetExplorer(Driver))
+        if (!await TestUtilities.IsInternetExplorer(Driver))
         {
             // When using drivers other than the IE, the click in
             // the below action sequence may fall inside the double-
@@ -260,24 +258,23 @@ public class BasicKeyboardInterfaceTests : DriverTestFixture
             // doing the second action.
             if (Driver is IActionExecutor executor)
             {
-                executor.ResetInputState();
+                await executor.ResetInputStateAsync();
             }
         }
 
-        new Actions(Driver).Click(input)
+        await new Actions(Driver).Click(input)
             .KeyDown(Keys.Shift)
             .KeyDown(controlModifier)
             .SendKeys(Keys.Left)
             .KeyUp(controlModifier)
             .KeyUp(Keys.Shift)
-            .SendKeys(Keys.Delete)
-            .Perform();
+            .SendKeys(Keys.Delete).PerformAsync();
 
-        WaitFor(() => input.GetAttribute("value") == "abc ", "did not send editing keys");
+        await WaitForAsync(async () => await input.GetAttributeAsync("value") == "abc ", "did not send editing keys");
     }
 
     [Test]
-    public void SelectionSelectAll()
+    public async Task SelectionSelectAll()
     {
         string controlModifier = Keys.Control;
         if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
@@ -285,22 +282,21 @@ public class BasicKeyboardInterfaceTests : DriverTestFixture
             controlModifier = Keys.Command;
         }
 
-        Driver.Url = Urls.WhereIs("single_text_input.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("single_text_input.html"));
 
-        IWebElement input = Driver.FindElement(By.Id("textInput"));
+        IWebElement input = await Driver.FindElementAsync(By.Id("textInput"));
 
-        new Actions(Driver).Click(input).SendKeys("abc def").Perform();
+        await new Actions(Driver).Click(input).SendKeys("abc def").PerformAsync();
 
-        WaitFor(() => input.GetAttribute("value") == "abc def", "did not send initial keys");
+        await WaitForAsync(async () => await input.GetAttributeAsync("value") == "abc def", "did not send initial keys");
 
-        new Actions(Driver).Click(input)
+        await new Actions(Driver).Click(input)
             .KeyDown(controlModifier)
             .SendKeys("a")
             .KeyUp(controlModifier)
-            .SendKeys(Keys.Delete)
-            .Perform();
+            .SendKeys(Keys.Delete).PerformAsync();
 
-        Assert.That(input.GetAttribute("value"), Is.EqualTo(string.Empty));
+        Assert.That(await input.GetAttributeAsync("value"), Is.EqualTo(string.Empty));
     }
 
     //------------------------------------------------------------------
@@ -308,61 +304,61 @@ public class BasicKeyboardInterfaceTests : DriverTestFixture
     //------------------------------------------------------------------
     [Test]
     [IgnoreBrowser(Browser.Remote, "API not implemented in driver")]
-    public void ShouldAllowSendingKeysWithLeftShiftPressed()
+    public async Task ShouldAllowSendingKeysWithLeftShiftPressed()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement keysEventInput = Driver.FindElement(By.Id("theworks"));
+        IWebElement keysEventInput = await Driver.FindElementAsync(By.Id("theworks"));
 
-        keysEventInput.Click();
+        await keysEventInput.ClickAsync();
 
         IAction pressShift = new Actions(Driver).KeyDown(Keys.LeftShift).Build();
-        pressShift.Perform();
+        await pressShift.PerformAsync();
 
         IAction sendLowercase = new Actions(Driver).SendKeys("ab").Build();
-        sendLowercase.Perform();
+        await sendLowercase.PerformAsync();
 
         IAction releaseShift = new Actions(Driver).KeyUp(Keys.LeftShift).Build();
-        releaseShift.Perform();
+        await releaseShift.PerformAsync();
 
-        AssertThatFormEventsFiredAreExactly("focus keydown keydown keypress keyup keydown keypress keyup keyup");
+        await AssertThatFormEventsFiredAreExactly("focus keydown keydown keypress keyup keydown keypress keyup keyup");
 
-        Assert.That(keysEventInput.GetAttribute("value"), Is.EqualTo("AB"));
+        Assert.That(await keysEventInput.GetAttributeAsync("value"), Is.EqualTo("AB"));
     }
 
-    private void AssertThatFormEventsFiredAreExactly(string message, string expected)
+    private async Task AssertThatFormEventsFiredAreExactly(string message, string expected)
     {
-        Assert.That(Driver.FindElement(By.Id("result")).Text.Trim(), Is.EqualTo(expected), message);
+        Assert.That((await (await Driver.FindElementAsync(By.Id("result"))).GetTextAsync()).Trim(), Is.EqualTo(expected), message);
     }
 
-    private void AssertThatFormEventsFiredAreExactly(string expected)
+    private async Task AssertThatFormEventsFiredAreExactly(string expected)
     {
-        AssertThatFormEventsFiredAreExactly(string.Empty, expected);
+        await AssertThatFormEventsFiredAreExactly(string.Empty, expected);
     }
 
-    private void AssertThatBodyEventsFiredAreExactly(string expected)
+    private async Task AssertThatBodyEventsFiredAreExactly(string expected)
     {
-        Assert.That(Driver.FindElement(By.Id("body_result")).Text.Trim(), Is.EqualTo(expected));
+        Assert.That((await (await Driver.FindElementAsync(By.Id("body_result"))).GetTextAsync()).Trim(), Is.EqualTo(expected));
     }
 
-    private Func<bool> BackgroundColorToChangeFrom(IWebElement element, Color currentColor)
+    private Func<Task<bool>> BackgroundColorToChangeFrom(IWebElement element, Color currentColor)
     {
-        return () =>
+        return async () =>
         {
             string hexValue = string.Format("#{0:x2}{1:x2}{2:x2}", currentColor.R, currentColor.G, currentColor.B);
             string rgbValue = string.Format("rgb({0}, {1}, {2})", currentColor.R, currentColor.G, currentColor.B);
             string rgbaValue = string.Format("rgba({0}, {1}, {2}, 1)", currentColor.R, currentColor.G, currentColor.B);
-            string actual = element.GetCssValue("background-color");
+            string actual = await element.GetCssValueAsync("background-color");
             return actual != hexValue && actual != rgbValue && actual != rgbaValue;
         };
     }
 
-    private void AssertBackgroundColor(IWebElement el, Color expected)
+    private async Task AssertBackgroundColor(IWebElement el, Color expected)
     {
         string hexValue = string.Format("#{0:x2}{1:x2}{2:x2}", expected.R, expected.G, expected.B);
         string rgbValue = string.Format("rgb({0}, {1}, {2})", expected.R, expected.G, expected.B);
         string rgbaValue = string.Format("rgba({0}, {1}, {2}, 1)", expected.R, expected.G, expected.B);
-        string actual = el.GetCssValue("background-color");
+        string actual = await el.GetCssValueAsync("background-color");
         Assert.That(actual, Is.EqualTo(hexValue).Or.EqualTo(rgbValue).Or.EqualTo(rgbaValue));
     }
 }

@@ -42,7 +42,7 @@ public class DefaultWaitTests
     }
 
     [Test]
-    public void ShouldWaitUntilReturnValueOfConditionIsNotNull()
+    public async Task ShouldWaitUntilReturnValueOfConditionIsNotNull()
     {
         var condition = GetCondition(() => defaultReturnValue,
                                      () => defaultReturnValue);
@@ -54,11 +54,11 @@ public class DefaultWaitTests
         wait.PollingInterval = TimeSpan.FromSeconds(2);
         wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(NoSuchFrameException));
 
-        Assert.That(wait.Until(condition), Is.EqualTo(defaultReturnValue));
+        Assert.That(await wait.UntilAsync(condition), Is.EqualTo(defaultReturnValue));
     }
 
     [Test]
-    public void ShouldWaitUntilABooleanResultIsTrue()
+    public async Task ShouldWaitUntilABooleanResultIsTrue()
     {
         var condition = GetCondition(() => true,
                                      () => true);
@@ -70,11 +70,11 @@ public class DefaultWaitTests
         wait.PollingInterval = TimeSpan.FromSeconds(2);
         wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(NoSuchFrameException));
 
-        Assert.That(wait.Until(condition), Is.True);
+        Assert.That(await wait.UntilAsync(condition), Is.True);
     }
 
     [Test]
-    public void ChecksTimeoutAfterConditionSoZeroTimeoutWaitsCanSucceed()
+    public async Task ChecksTimeoutAfterConditionSoZeroTimeoutWaitsCanSucceed()
     {
         var condition = GetCondition(() => null,
                                      () => defaultReturnValue);
@@ -84,11 +84,11 @@ public class DefaultWaitTests
         IWait<IWebDriver> wait = new DefaultWait<IWebDriver>(mockDriver.Object, mockClock.Object);
         wait.Timeout = TimeSpan.FromMilliseconds(0);
 
-        Assert.Throws<WebDriverTimeoutException>(() => wait.Until(condition), "Timed out after 0 seconds");
+        await Assert.ThrowsAsync<WebDriverTimeoutException>(async () => await wait.UntilAsync(condition), "Timed out after 0 seconds");
     }
 
     [Test]
-    public void CanIgnoreMultipleExceptions()
+    public async Task CanIgnoreMultipleExceptions()
     {
         var condition = GetCondition(() => { throw new NoSuchElementException(); },
                                      () => { throw new NoSuchFrameException(); },
@@ -101,11 +101,11 @@ public class DefaultWaitTests
         wait.PollingInterval = TimeSpan.FromSeconds(2);
         wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(NoSuchFrameException));
 
-        Assert.That(wait.Until(condition), Is.EqualTo(defaultReturnValue));
+        Assert.That(await wait.UntilAsync(condition), Is.EqualTo(defaultReturnValue));
     }
 
     [Test]
-    public void PropagatesUnIgnoredExceptions()
+    public async Task PropagatesUnIgnoredExceptions()
     {
         var ex = new NoSuchWindowException("");
         var condition = GetCondition<object>(() => { NonInlineableThrow(ex); return null; });
@@ -117,7 +117,7 @@ public class DefaultWaitTests
         wait.PollingInterval = TimeSpan.FromSeconds(2);
         wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(NoSuchFrameException));
 
-        var caughtException = Assert.Throws<NoSuchWindowException>(() => wait.Until(condition));
+        var caughtException = await Assert.ThrowsAsync<NoSuchWindowException>(async () => await wait.UntilAsync(condition));
         Assert.That(caughtException, Is.SameAs(ex));
 
         // Regression test for issue #6343
@@ -125,7 +125,7 @@ public class DefaultWaitTests
     }
 
     [Test]
-    public void TimeoutMessageIncludesLastIgnoredException()
+    public async Task TimeoutMessageIncludesLastIgnoredException()
     {
         var ex = new NoSuchWindowException("");
         var condition = GetCondition<object>(() => { throw ex; });
@@ -137,12 +137,12 @@ public class DefaultWaitTests
         wait.PollingInterval = TimeSpan.FromSeconds(2);
         wait.IgnoreExceptionTypes(typeof(NoSuchWindowException));
 
-        var caughtException = Assert.Throws<WebDriverTimeoutException>(() => wait.Until(condition));
+        var caughtException = await Assert.ThrowsAsync<WebDriverTimeoutException>(async () => await wait.UntilAsync(condition));
         Assert.That(caughtException.InnerException, Is.SameAs(ex));
     }
 
     [Test]
-    public void TmeoutMessageIncludesCustomMessage()
+    public async Task TmeoutMessageIncludesCustomMessage()
     {
         var condition = GetCondition(() => false);
         mockClock.Setup(_ => _.LaterBy(It.Is<TimeSpan>(x => x == TimeSpan.FromMilliseconds(0)))).Returns(startDate.Add(TimeSpan.FromSeconds(2)));
@@ -152,7 +152,7 @@ public class DefaultWaitTests
         wait.Timeout = TimeSpan.FromMilliseconds(0);
         wait.Message = "Expected custom timeout message";
 
-        Assert.Throws<WebDriverTimeoutException>(() => wait.Until(condition), "Timed out after 0 seconds: Expected custom timeout message");
+        await Assert.ThrowsAsync<WebDriverTimeoutException>(async () => await wait.UntilAsync(condition), "Timed out after 0 seconds: Expected custom timeout message");
     }
 
     // Prevent inlining, because there is an assertion for the stack frame of this method
@@ -162,9 +162,9 @@ public class DefaultWaitTests
         throw exception;
     }
 
-    private Func<IWebDriver, T> GetCondition<T>(params Func<T>[] functions)
+    private Func<IWebDriver, Task<T>> GetCondition<T>(params Func<T>[] functions)
     {
-        return driver =>
+        return async driver =>
         {
             try
             {

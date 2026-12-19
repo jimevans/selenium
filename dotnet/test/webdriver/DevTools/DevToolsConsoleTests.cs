@@ -45,8 +45,8 @@ public class DevToolsConsoleTests : DevToolsTestFixture
 
         await domains.Console.Enable();
 
-        Driver.Url = Urls.WhereIs("devToolsConsoleTest.html");
-        ((IJavaScriptExecutor)Driver).ExecuteScript("console.log('" + consoleMessage + "');");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("devToolsConsoleTest.html"));
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("console.log('" + consoleMessage + "');");
         sync.Wait(TimeSpan.FromSeconds(5));
         domains.Console.MessageAdded -= messageAddedHandler;
 

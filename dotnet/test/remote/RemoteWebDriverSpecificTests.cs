@@ -18,6 +18,7 @@
 // </copyright>
 
 using System;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Edge;
@@ -50,17 +51,17 @@ public class RemoteWebDriverSpecificTests : DriverTestFixture
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    public void ShouldBeAbleToCreateRemoteWebDriverWithNoSlashAtEndOfUri()
+    public async Task ShouldBeAbleToCreateRemoteWebDriverWithNoSlashAtEndOfUri()
     {
-        CloseDriver();
+        await CloseDriverAsync();
         DriverOptions options = OperatingSystem.IsWindows() ? new EdgeOptions() : new ChromeOptions();
-        RemoteWebDriver noSlashDriver = new RemoteWebDriver(RemoteSeleniumServer.ServerUri, options);
-        noSlashDriver.Url = Urls.JavascriptPage;
-        noSlashDriver.Quit();
+        RemoteWebDriver noSlashDriver = await RemoteWebDriver.CreateAsync(RemoteSeleniumServer.ServerUri, options);
+        await noSlashDriver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        await noSlashDriver.QuitAsync();
     }
 
     [Test]
-    public void ShouldBeAbleToSendFileToRemoteServer()
+    public async Task ShouldBeAbleToSendFileToRemoteServer()
     {
         IAllowsFileDetection fileDetectionDriver = Driver as IAllowsFileDetection;
         if (fileDetectionDriver == null)
@@ -70,18 +71,18 @@ public class RemoteWebDriverSpecificTests : DriverTestFixture
 
         fileDetectionDriver.FileDetector = new LocalFileDetector();
 
-        Driver.Url = Urls.UploadPage;
-        IWebElement uploadElement = Driver.FindElement(By.Id("upload"));
-        uploadElement.SendKeys(testFile.FullName);
-        Driver.FindElement(By.Id("go")).Submit();
+        await Driver.Navigate().GoToUrlAsync(Urls.UploadPage);
+        IWebElement uploadElement = await Driver.FindElementAsync(By.Id("upload"));
+        await uploadElement.SendKeysAsync(testFile.FullName);
+        await (await Driver.FindElementAsync(By.Id("go"))).SubmitAsync();
 
-        Driver.SwitchTo().Frame("upload_target");
+        await Driver.SwitchTo().FrameAsync("upload_target");
 
-        IWebElement body = Driver.FindElement(By.XPath("//body"));
-        Assert.That(body.Text, Is.EqualTo(LoremIpsumText), "Page source is: " + Driver.PageSource);
-        Driver.SwitchTo().DefaultContent();
-        uploadElement = Driver.FindElement(By.Id("upload"));
-        Console.WriteLine(uploadElement.Text);
+        IWebElement body = await Driver.FindElementAsync(By.XPath("//body"));
+        Assert.That(await body.GetTextAsync(), Is.EqualTo(LoremIpsumText), "Page source is: " + await Driver.GetPageSourceAsync());
+        await Driver.SwitchTo().DefaultContentAsync();
+        uploadElement = await Driver.FindElementAsync(By.Id("upload"));
+        Console.WriteLine(await uploadElement.GetTextAsync());
     }
 
     private void CreateTempFile(string content)

@@ -30,55 +30,55 @@ namespace OpenQA.Selenium.Tests.Interactions;
 public class CombinedInputActionsTests : DriverTestFixture
 {
     [SetUp]
-    public void Setup()
+    public async Task Setup()
     {
         // new Actions(driver).SendKeys(Keys.Null).Perform();
         if (Driver is IActionExecutor actionExecutor)
         {
-            actionExecutor.ResetInputState();
+            await actionExecutor.ResetInputStateAsync();
         }
     }
 
     [TearDown]
-    public void ReleaseModifierKeys()
+    public async Task ReleaseModifierKeys()
     {
         // new Actions(driver).SendKeys(Keys.Null).Perform();
         if (Driver is IActionExecutor actionExecutor)
         {
-            actionExecutor.ResetInputState();
+            await actionExecutor.ResetInputStateAsync();
         }
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "IE reports [0,0] as location for <option> elements")]
-    public void PlainClickingOnMultiSelectionList()
+    public async Task PlainClickingOnMultiSelectionList()
     {
-        Driver.Url = Urls.FormSelectionPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormSelectionPage);
 
-        ReadOnlyCollection<IWebElement> options = Driver.FindElements(By.TagName("option"));
+        ReadOnlyCollection<IWebElement> options = await Driver.FindElementsAsync(By.TagName("option"));
 
         Actions actionBuider = new Actions(Driver);
         IAction selectThreeOptions = actionBuider.Click(options[1])
             .Click(options[2])
             .Click(options[3]).Build();
 
-        selectThreeOptions.Perform();
+        await selectThreeOptions.PerformAsync();
 
-        IWebElement showButton = Driver.FindElement(By.Name("showselected"));
-        showButton.Click();
+        IWebElement showButton = await Driver.FindElementAsync(By.Name("showselected"));
+        await showButton.ClickAsync();
 
-        IWebElement resultElement = Driver.FindElement(By.Id("result"));
-        Assert.That(resultElement.Text, Is.EqualTo("cheddar"), "Should have picked the third option only.");
+        IWebElement resultElement = await Driver.FindElementAsync(By.Id("result"));
+        Assert.That(await resultElement.GetTextAsync(), Is.EqualTo("cheddar"), "Should have picked the third option only.");
     }
 
     [Test]
-    public void ShouldAllowSettingActivePointerWithKeyBoardActions()
+    public async Task ShouldAllowSettingActivePointerWithKeyBoardActions()
     {
-        Driver.Url = Urls.LoginPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.LoginPage);
 
-        IWebElement username = Driver.FindElement(By.Id("username-field"));
-        IWebElement password = Driver.FindElement(By.Id("password-field"));
-        IWebElement login = Driver.FindElement(By.Id("login-form-submit"));
+        IWebElement username = await Driver.FindElementAsync(By.Id("username-field"));
+        IWebElement password = await Driver.FindElementAsync(By.Id("password-field"));
+        IWebElement login = await Driver.FindElementAsync(By.Id("login-form-submit"));
 
         Actions actionProvider = new Actions(Driver);
         IAction loginAction = actionProvider
@@ -89,21 +89,21 @@ public class CombinedInputActionsTests : DriverTestFixture
         .Click()
         .Build();
 
-        loginAction.Perform();
+        await loginAction.PerformAsync();
 
-        IAlert alert = Driver.SwitchTo().Alert();
-        Assert.That(alert.Text, Is.EqualTo("You have successfully logged in."));
+        IAlert alert = await Driver.SwitchTo().AlertAsync();
+        Assert.That(await alert.GetTextAsync(), Is.EqualTo("You have successfully logged in."));
 
-        alert.Accept();
+        await alert.AcceptAsync();
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "IE reports [0,0] as location for <option> elements")]
-    public void ShiftClickingOnMultiSelectionList()
+    public async Task ShiftClickingOnMultiSelectionList()
     {
-        Driver.Url = Urls.FormSelectionPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormSelectionPage);
 
-        ReadOnlyCollection<IWebElement> options = Driver.FindElements(By.TagName("option"));
+        ReadOnlyCollection<IWebElement> options = await Driver.FindElementsAsync(By.TagName("option"));
 
         Actions actionBuider = new Actions(Driver);
         IAction selectThreeOptions = actionBuider.Click(options[1])
@@ -112,18 +112,18 @@ public class CombinedInputActionsTests : DriverTestFixture
             .Click(options[3])
             .KeyUp(Keys.Shift).Build();
 
-        selectThreeOptions.Perform();
+        await selectThreeOptions.PerformAsync();
 
-        IWebElement showButton = Driver.FindElement(By.Name("showselected"));
-        showButton.Click();
+        IWebElement showButton = await Driver.FindElementAsync(By.Name("showselected"));
+        await showButton.ClickAsync();
 
-        IWebElement resultElement = Driver.FindElement(By.Id("result"));
-        Assert.That(resultElement.Text, Is.EqualTo("roquefort parmigiano cheddar"), "Should have picked the last three options.");
+        IWebElement resultElement = await Driver.FindElementAsync(By.Id("result"));
+        Assert.That(await resultElement.GetTextAsync(), Is.EqualTo("roquefort parmigiano cheddar"), "Should have picked the last three options.");
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "IE reports [0,0] as location for <option> elements")]
-    public void ControlClickingOnMultiSelectionList()
+    public async Task ControlClickingOnMultiSelectionList()
     {
         string controlModifier = Keys.Control;
         if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
@@ -131,9 +131,9 @@ public class CombinedInputActionsTests : DriverTestFixture
             controlModifier = Keys.Command;
         }
 
-        Driver.Url = Urls.FormSelectionPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.FormSelectionPage);
 
-        ReadOnlyCollection<IWebElement> options = Driver.FindElements(By.TagName("option"));
+        ReadOnlyCollection<IWebElement> options = await Driver.FindElementsAsync(By.TagName("option"));
 
         Actions actionBuider = new Actions(Driver);
         IAction selectThreeOptions = actionBuider.Click(options[1])
@@ -141,17 +141,17 @@ public class CombinedInputActionsTests : DriverTestFixture
             .Click(options[3])
             .KeyUp(controlModifier).Build();
 
-        selectThreeOptions.Perform();
+        await selectThreeOptions.PerformAsync();
 
-        IWebElement showButton = Driver.FindElement(By.Name("showselected"));
-        showButton.Click();
+        IWebElement showButton = await Driver.FindElementAsync(By.Name("showselected"));
+        await showButton.ClickAsync();
 
-        IWebElement resultElement = Driver.FindElement(By.Id("result"));
-        Assert.That(resultElement.Text, Is.EqualTo("roquefort cheddar"), "Should have picked the first and third options.");
+        IWebElement resultElement = await Driver.FindElementAsync(By.Id("result"));
+        Assert.That(await resultElement.GetTextAsync(), Is.EqualTo("roquefort cheddar"), "Should have picked the first and third options.");
     }
 
     [Test]
-    public void ControlClickingOnCustomMultiSelectionList()
+    public async Task ControlClickingOnCustomMultiSelectionList()
     {
         string controlModifier = Keys.Control;
         if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
@@ -159,13 +159,13 @@ public class CombinedInputActionsTests : DriverTestFixture
             controlModifier = Keys.Command;
         }
 
-        Driver.Url = Urls.SelectableItemsPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectableItemsPage);
 
-        IWebElement reportingElement = Driver.FindElement(By.Id("infodiv"));
+        IWebElement reportingElement = await Driver.FindElementAsync(By.Id("infodiv"));
 
-        Assert.That(reportingElement.Text, Is.EqualTo("no info"));
+        Assert.That(await reportingElement.GetTextAsync(), Is.EqualTo("no info"));
 
-        ReadOnlyCollection<IWebElement> listItems = Driver.FindElements(By.TagName("li"));
+        ReadOnlyCollection<IWebElement> listItems = await Driver.FindElementsAsync(By.TagName("li"));
 
         IAction selectThreeItems = new Actions(Driver).KeyDown(controlModifier)
             .Click(listItems[1])
@@ -173,80 +173,77 @@ public class CombinedInputActionsTests : DriverTestFixture
             .Click(listItems[5])
             .KeyUp(controlModifier).Build();
 
-        selectThreeItems.Perform();
+        await selectThreeItems.PerformAsync();
 
-        Assert.That(reportingElement.Text, Is.EqualTo("#item2 #item4 #item6"));
+        Assert.That(await reportingElement.GetTextAsync(), Is.EqualTo("#item2 #item4 #item6"));
 
         // Now click on another element, make sure that's the only one selected.
-        new Actions(Driver).Click(listItems[6]).Build().Perform();
-        Assert.That(reportingElement.Text, Is.EqualTo("#item7"));
+        await new Actions(Driver).Click(listItems[6]).Build().PerformAsync();
+        Assert.That(await reportingElement.GetTextAsync(), Is.EqualTo("#item7"));
     }
 
     [Test]
-    public void CanMoveMouseToAnElementInAnIframeAndClick()
+    public async Task CanMoveMouseToAnElementInAnIframeAndClick()
     {
-        Driver.Url = Urls.WhereIs("click_tests/click_in_iframe.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("click_tests/click_in_iframe.html"));
 
-        WaitFor<IWebElement>(() => Driver.FindElement(By.Id("ifr")), "Did not find element");
-        Driver.SwitchTo().Frame("ifr");
+        await WaitForAsync<IWebElement>(async () => await Driver.FindElementAsync(By.Id("ifr")), "Did not find element");
+        await Driver.SwitchTo().FrameAsync("ifr");
 
         try
         {
-            IWebElement link = Driver.FindElement(By.Id("link"));
+            IWebElement link = await Driver.FindElementAsync(By.Id("link"));
 
-            new Actions(Driver)
+            await new Actions(Driver)
                 .MoveToElement(link)
-                .Click()
-                .Perform();
+                .Click().PerformAsync();
 
-            WaitFor(() => Driver.Title == "Submitted Successfully!", "Browser title not correct");
+            await WaitForAsync(async () => await Driver.GetTitleAsync() == "Submitted Successfully!", "Browser title not correct");
         }
         finally
         {
-            Driver.SwitchTo().DefaultContent();
+            await Driver.SwitchTo().DefaultContentAsync();
         }
     }
 
     [Test]
-    public void CanClickOnLinks()
+    public async Task CanClickOnLinks()
     {
-        this.NavigateToClicksPageAndClickLink();
+        await this.NavigateToClicksPageAndClickLink();
     }
 
     [Test]
-    public void CanClickOnLinksWithAnOffset()
+    public async Task CanClickOnLinksWithAnOffset()
     {
-        Driver.Url = Urls.ClicksPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.ClicksPage);
 
-        WaitFor(() => { return Driver.FindElement(By.Id("normal")); }, "Could not find element with id 'normal'");
-        IWebElement link = Driver.FindElement(By.Id("normal"));
+        await WaitForAsync(async () => { return await Driver.FindElementAsync(By.Id("normal")); }, "Could not find element with id 'normal'");
+        IWebElement link = await Driver.FindElementAsync(By.Id("normal"));
 
-        new Actions(Driver)
+        await new Actions(Driver)
             .MoveToElement(link, 1, 1)
-            .Click()
-            .Perform();
+            .Click().PerformAsync();
 
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title is not 'XHTML Test Page'");
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title is not 'XHTML Test Page'");
     }
 
     [Test]
-    public void ClickAfterMoveToAnElementWithAnOffsetShouldUseLastMousePosition()
+    public async Task ClickAfterMoveToAnElementWithAnOffsetShouldUseLastMousePosition()
     {
-        Driver.Url = Urls.ClickEventPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.ClickEventPage);
 
-        IWebElement element = Driver.FindElement(By.Id("eventish"));
-        Point location = element.Location;
-        Size size = element.Size;
+        IWebElement element = await Driver.FindElementAsync(By.Id("eventish"));
+        Point location = await element.GetLocationAsync();
+        Size size = await element.GetSizeAsync();
 
-        new Actions(Driver)
+        await new Actions(Driver)
             .MoveToElement(element, 20 - size.Width / 2, 10 - size.Height / 2)
-            .Click()
-            .Perform();
+            .Click().PerformAsync();
 
-        WaitFor<IWebElement>(() => Driver.FindElement(By.Id("pageX")), "Did not find element with ID pageX");
+        await WaitForAsync<IWebElement>(async () => await Driver.FindElementAsync(By.Id("pageX")), "Did not find element with ID pageX");
 
-        int x = Convert.ToInt16(Math.Round(Convert.ToDouble(Driver.FindElement(By.Id("pageX")).Text)));
-        int y = Convert.ToInt16(Math.Round(Convert.ToDouble(Driver.FindElement(By.Id("pageY")).Text)));
+        int x = Convert.ToInt16(Math.Round(Convert.ToDouble(await (await Driver.FindElementAsync(By.Id("pageX"))).GetTextAsync())));
+        int y = Convert.ToInt16(Math.Round(Convert.ToDouble(await (await Driver.FindElementAsync(By.Id("pageY"))).GetTextAsync())));
 
         Assert.That(FuzzyPositionMatching(location.X + 20, location.Y + 10, string.Format("{0},{1}", x, y)), Is.True);
     }
@@ -257,21 +254,20 @@ public class CombinedInputActionsTests : DriverTestFixture
      * up at the wrong coordinates.
      */
     [Test]
-    public void MouseMovementWorksWhenNavigatingToAnotherPage()
+    public async Task MouseMovementWorksWhenNavigatingToAnotherPage()
     {
-        NavigateToClicksPageAndClickLink();
+        await NavigateToClicksPageAndClickLink();
 
-        IWebElement linkId = Driver.FindElement(By.Id("linkId"));
-        new Actions(Driver)
+        IWebElement linkId = await Driver.FindElementAsync(By.Id("linkId"));
+        await new Actions(Driver)
             .MoveToElement(linkId, 1, 1)
-            .Click()
-            .Perform();
+            .Click().PerformAsync();
 
-        WaitFor(() => { return Driver.Title == "We Arrive Here"; }, "Browser title is not 'We Arrive Here'");
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "We Arrive Here"; }, "Browser title is not 'We Arrive Here'");
     }
 
     [Test]
-    public void ChordControlCutAndPaste()
+    public async Task ChordControlCutAndPaste()
     {
         string controlModifier = Keys.Control;
         if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
@@ -279,138 +275,134 @@ public class CombinedInputActionsTests : DriverTestFixture
             controlModifier = Keys.Command;
         }
 
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
-        IWebElement element = Driver.FindElement(By.Id("keyReporter"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("keyReporter"));
 
         // Must scroll element into view for W3C-compliant drivers.
-        ((IJavaScriptExecutor)Driver).ExecuteScript("arguments[0].scrollIntoView()", element);
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("arguments[0].scrollIntoView()", element);
 
-        new Actions(Driver)
-            .SendKeys(element, "abc def")
-            .Perform();
+        await new Actions(Driver)
+            .SendKeys(element, "abc def").PerformAsync();
 
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("abc def"));
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("abc def"));
 
         //TODO: Figure out why calling sendKey(Key.CONTROL + "a") and then
         //sendKeys("x") does not work on Linux.
-        new Actions(Driver).KeyDown(controlModifier)
-            .SendKeys("a" + "x")
-            .Perform();
+        await new Actions(Driver).KeyDown(controlModifier)
+            .SendKeys("a" + "x").PerformAsync();
 
         // Release keys before next step.
-        new Actions(Driver).SendKeys(Keys.Null).Perform();
+        await new Actions(Driver).SendKeys(Keys.Null).PerformAsync();
 
-        Assert.That(element.GetAttribute("value"), Is.Empty);
+        Assert.That(await element.GetAttributeAsync("value"), Is.Empty);
 
-        new Actions(Driver).KeyDown(controlModifier)
+        await new Actions(Driver).KeyDown(controlModifier)
             .SendKeys("v")
-            .SendKeys("v")
-            .Perform();
+            .SendKeys("v").PerformAsync();
 
-        new Actions(Driver).SendKeys(Keys.Null).Perform();
+        await new Actions(Driver).SendKeys(Keys.Null).PerformAsync();
 
-        Assert.That(element.GetAttribute("value"), Is.EqualTo("abc defabc def"));
+        Assert.That(await element.GetAttributeAsync("value"), Is.EqualTo("abc defabc def"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
     [NeedsFreshDriver(IsCreatedBeforeTest = true)]
-    public void CombiningShiftAndClickResultsInANewWindow()
+    public async Task CombiningShiftAndClickResultsInANewWindow()
     {
-        Driver.Url = Urls.LinkedImage;
-        IWebElement link = Driver.FindElement(By.Id("link"));
-        string originalTitle = Driver.Title;
+        await Driver.Navigate().GoToUrlAsync(Urls.LinkedImage);
+        IWebElement link = await Driver.FindElementAsync(By.Id("link"));
+        string originalTitle = await Driver.GetTitleAsync();
 
-        new Actions(Driver)
+        await new Actions(Driver)
             .MoveToElement(link)
             .KeyDown(Keys.Shift)
             .Click()
-            .KeyUp(Keys.Shift)
-            .Perform();
-        WaitFor(() => { return Driver.WindowHandles.Count > 1; }, "Did not receive new window");
-        Assert.That(Driver.WindowHandles, Has.Exactly(2).Items, "Should have opened a new window.");
-        Assert.That(Driver.Title, Is.EqualTo(originalTitle), "Should not have navigated away.");
+            .KeyUp(Keys.Shift).PerformAsync();
+        await WaitForAsync(async () => { return (await Driver.GetWindowHandlesAsync()).Count > 1; }, "Did not receive new window");
+        Assert.That(await Driver.GetWindowHandlesAsync(), Has.Exactly(2).Items, "Should have opened a new window.");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo(originalTitle), "Should not have navigated away.");
 
-        string originalHandle = Driver.CurrentWindowHandle;
-        foreach (string newHandle in Driver.WindowHandles)
+        string originalHandle = await Driver.GetCurrentWindowHandleAsync();
+        foreach (string newHandle in await Driver.GetWindowHandlesAsync())
         {
             if (newHandle != originalHandle)
             {
-                Driver.SwitchTo().Window(newHandle);
-                Driver.Close();
+                await Driver.SwitchTo().WindowAsync(newHandle);
+                await Driver.CloseAsync();
             }
         }
 
-        Driver.SwitchTo().Window(originalHandle);
+        await Driver.SwitchTo().WindowAsync(originalHandle);
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
-    public void HoldingDownShiftKeyWhileClicking()
+    public async Task HoldingDownShiftKeyWhileClicking()
     {
-        Driver.Url = Urls.ClickEventPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.ClickEventPage);
 
-        IWebElement toClick = Driver.FindElement(By.Id("eventish"));
+        IWebElement toClick = await Driver.FindElementAsync(By.Id("eventish"));
 
-        new Actions(Driver).MoveToElement(toClick).KeyDown(Keys.Shift).Click().KeyUp(Keys.Shift).Perform();
+        await new Actions(Driver).MoveToElement(toClick).KeyDown(Keys.Shift).Click().KeyUp(Keys.Shift).PerformAsync();
 
-        IWebElement shiftInfo = WaitFor(() => { return Driver.FindElement(By.Id("shiftKey")); }, "Could not find element with id 'shiftKey'");
-        Assert.That(shiftInfo.Text, Is.EqualTo("true"));
+        IWebElement shiftInfo = await WaitForAsync(async () => { return await Driver.FindElementAsync(By.Id("shiftKey")); }, "Could not find element with id 'shiftKey'");
+        Assert.That(await shiftInfo.GetTextAsync(), Is.EqualTo("true"));
     }
 
     [Test]
-    public void CanClickOnSuckerFishStyleMenu()
+    public async Task CanClickOnSuckerFishStyleMenu()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
         // Move to a different element to make sure the mouse is not over the
         // element with id 'item1' (from a previous test).
-        new Actions(Driver).MoveToElement(Driver.FindElement(By.Id("dynamo"))).Build().Perform();
+        await new Actions(Driver).MoveToElement(await Driver.FindElementAsync(By.Id("dynamo"))).Build().PerformAsync();
 
-        IWebElement element = Driver.FindElement(By.Id("menu1"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("menu1"));
 
-        IWebElement target = Driver.FindElement(By.Id("item1"));
-        Assert.That(target.Text, Is.Empty);
-        ((IJavaScriptExecutor)Driver).ExecuteScript("arguments[0].style.background = 'green'", element);
-        new Actions(Driver).MoveToElement(element).Build().Perform();
+        IWebElement target = await Driver.FindElementAsync(By.Id("item1"));
+        Assert.That(await target.GetTextAsync(), Is.Empty);
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("arguments[0].style.background = 'green'", element);
+        await new Actions(Driver).MoveToElement(element).Build().PerformAsync();
 
         // Intentionally wait to make sure hover persists.
         Thread.Sleep(2000);
 
-        target.Click();
+        await target.ClickAsync();
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        WaitFor(() => { return result.Text.Contains("item 1"); }, "Result element does not contain text 'item 1'");
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        await WaitForAsync(async () => { return (await result.GetTextAsync()).Contains("item 1"); }, "Result element does not contain text 'item 1'");
     }
 
     [Test]
-    public void CanClickOnSuckerFishMenuItem()
+    public async Task CanClickOnSuckerFishMenuItem()
     {
-        Driver.Url = Urls.JavascriptPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
 
         // Move to a different element to make sure the mouse is not over the
         // element with id 'item1' (from a previous test).
-        new Actions(Driver).MoveToElement(Driver.FindElement(By.Id("dynamo"))).Build().Perform();
+        await new Actions(Driver).MoveToElement(await Driver.FindElementAsync(By.Id("dynamo"))).Build().PerformAsync();
 
-        IWebElement element = Driver.FindElement(By.Id("menu1"));
+        IWebElement element = await Driver.FindElementAsync(By.Id("menu1"));
 
-        new Actions(Driver).MoveToElement(element).Build().Perform();
+        await new Actions(Driver).MoveToElement(element).Build().PerformAsync();
 
-        IWebElement target = Driver.FindElement(By.Id("item1"));
+        IWebElement target = await Driver.FindElementAsync(By.Id("item1"));
 
-        Assert.That(target.Displayed, "Target element was not displayed");
-        target.Click();
+        Assert.That(await target.IsDisplayedAsync(), "Target element was not displayed");
+        await target.ClickAsync();
 
-        IWebElement result = Driver.FindElement(By.Id("result"));
-        WaitFor(() => { return result.Text.Contains("item 1"); }, "Result element does not contain text 'item 1'");
+        IWebElement result = await Driver.FindElementAsync(By.Id("result"));
+        await WaitForAsync(async () => { return (await result.GetTextAsync()).Contains("item 1"); }, "Result element does not contain text 'item 1'");
     }
 
     [Test]
-    public void PerformsPause()
+    public async Task PerformsPause()
     {
         DateTime start = DateTime.Now;
-        new Actions(Driver).Pause(TimeSpan.FromMilliseconds(1200)).Build().Perform();
+        await new Actions(Driver).Pause(TimeSpan.FromMilliseconds(1200)).Build().PerformAsync();
         Assert.That(DateTime.Now - start > TimeSpan.FromMilliseconds(1200), Is.True);
     }
 
@@ -456,17 +448,16 @@ public class CombinedInputActionsTests : DriverTestFixture
         return Math.Abs(expectedX - gotX) < ALLOWED_DEVIATION && Math.Abs(expectedY - gotY) < ALLOWED_DEVIATION;
     }
 
-    private void NavigateToClicksPageAndClickLink()
+    private async Task NavigateToClicksPageAndClickLink()
     {
-        Driver.Url = Urls.ClicksPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.ClicksPage);
 
-        WaitFor(() => { return Driver.FindElement(By.Id("normal")); }, "Could not find element with id 'normal'");
-        IWebElement link = Driver.FindElement(By.Id("normal"));
+        await WaitForAsync(async () => { return await Driver.FindElementAsync(By.Id("normal")); }, "Could not find element with id 'normal'");
+        IWebElement link = await Driver.FindElementAsync(By.Id("normal"));
 
-        new Actions(Driver)
-            .Click(link)
-            .Perform();
+        await new Actions(Driver)
+            .Click(link).PerformAsync();
 
-        WaitFor(() => { return Driver.Title == "XHTML Test Page"; }, "Browser title is not 'XHTML Test Page'");
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title is not 'XHTML Test Page'");
     }
 }

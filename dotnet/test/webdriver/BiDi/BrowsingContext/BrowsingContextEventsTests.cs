@@ -32,7 +32,7 @@ internal class BrowsingContextEventsTests : BiDiTestFixture
 
         await using var subscription = await context.DownloadWillBegin.SubscribeAsync(e => tcs.TrySetResult(e));
 
-        driver.FindElement(By.Id("file-1")).Click();
+        await (await driver.FindElementAsync(By.Id("file-1"))).ClickAsync();
 
         var eventArgs = await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -51,7 +51,7 @@ internal class BrowsingContextEventsTests : BiDiTestFixture
 
         await using var subscription = await context.DownloadEnd.SubscribeAsync(e => tcs.TrySetResult(e));
 
-        driver.FindElement(By.Id("file-1")).Click();
+        await (await driver.FindElementAsync(By.Id("file-1"))).ClickAsync();
 
         var eventArgs = await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
 

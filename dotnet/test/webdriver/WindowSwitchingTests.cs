@@ -26,155 +26,155 @@ public class WindowSwitchingTests : DriverTestFixture
 {
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
-    public void ShouldSwitchFocusToANewWindowWhenItIsOpenedAndNotStopFutureOperations()
+    public async Task ShouldSwitchFocusToANewWindowWhenItIsOpenedAndNotStopFutureOperations()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        String current = Driver.CurrentWindowHandle;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        String current = await Driver.GetCurrentWindowHandleAsync();
 
-        Driver.FindElement(By.LinkText("Open new window")).Click();
-        Assert.That(Driver.Title, Is.EqualTo("XHTML Test Page"));
+        await (await Driver.FindElementAsync(By.LinkText("Open new window"))).ClickAsync();
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("XHTML Test Page"));
 
-        WaitFor(WindowCountToBe(2), "Window count was not 2");
-        WaitFor(WindowWithName("result"), "Could not find window with name 'result'");
-        WaitFor(() => { return Driver.Title == "We Arrive Here"; }, "Browser title was not 'We Arrive Here'");
-        Assert.That(Driver.Title, Is.EqualTo("We Arrive Here"));
+        await WaitForAsync(WindowCountToBe(2), "Window count was not 2");
+        await WaitForAsync(WindowWithName("result"), "Could not find window with name 'result'");
+        await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "We Arrive Here"; }, "Browser title was not 'We Arrive Here'");
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
 
-        Driver.Url = Urls.IframesPage;
-        string handle = Driver.CurrentWindowHandle;
-        Driver.FindElement(By.Id("iframe_page_heading"));
-        Driver.SwitchTo().Frame("iframe1");
-        Assert.That(handle, Is.EqualTo(Driver.CurrentWindowHandle));
-        Driver.SwitchTo().DefaultContent();
-        Driver.Close();
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        string handle = await Driver.GetCurrentWindowHandleAsync();
+        await Driver.FindElementAsync(By.Id("iframe_page_heading"));
+        await Driver.SwitchTo().FrameAsync("iframe1");
+        Assert.That(handle, Is.EqualTo(await Driver.GetCurrentWindowHandleAsync()));
+        await Driver.SwitchTo().DefaultContentAsync();
+        await Driver.CloseAsync();
 
-        Driver.SwitchTo().Window(current);
+        await Driver.SwitchTo().WindowAsync(current);
         //Assert.That(driver.Title, Is.EqualTo("TML Test Page"));
     }
 
     [Test]
-    public void ShouldThrowNoSuchWindowException()
+    public async Task ShouldThrowNoSuchWindowException()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        String current = Driver.CurrentWindowHandle;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        String current = await Driver.GetCurrentWindowHandleAsync();
 
         Assert.That(
-            () => Driver.SwitchTo().Window("invalid name"),
+            async () => await Driver.SwitchTo().WindowAsync("invalid name"),
             Throws.TypeOf<NoSuchWindowException>());
 
-        Driver.SwitchTo().Window(current);
+        await Driver.SwitchTo().WindowAsync(current);
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
-    public void ShouldThrowNoSuchWindowExceptionOnAnAttemptToGetItsHandle()
+    public async Task ShouldThrowNoSuchWindowExceptionOnAnAttemptToGetItsHandle()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        String current = Driver.CurrentWindowHandle;
-        int currentWindowHandles = Driver.WindowHandles.Count;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        String current = await Driver.GetCurrentWindowHandleAsync();
+        int currentWindowHandles = (await Driver.GetWindowHandlesAsync()).Count;
 
-        Driver.FindElement(By.LinkText("Open new window")).Click();
+        await (await Driver.FindElementAsync(By.LinkText("Open new window"))).ClickAsync();
 
-        WaitFor(WindowCountToBe(2), "Window count was not 2");
-        Assert.That(Driver.WindowHandles, Has.Exactly(2).Items);
+        await WaitForAsync(WindowCountToBe(2), "Window count was not 2");
+        Assert.That(await Driver.GetWindowHandlesAsync(), Has.Exactly(2).Items);
 
-        WaitFor(WindowWithName("result"), "Could not find window with name 'result'");
-        Driver.SwitchTo().Window("result");
-        Driver.Close();
+        await WaitForAsync(WindowWithName("result"), "Could not find window with name 'result'");
+        await Driver.SwitchTo().WindowAsync("result");
+        await Driver.CloseAsync();
 
         try
         {
             Assert.That(
-                () => Driver.CurrentWindowHandle,
+                async () => await Driver.GetCurrentWindowHandleAsync(),
                 Throws.TypeOf<NoSuchWindowException>());
         }
         finally
         {
-            Driver.SwitchTo().Window(current);
-        }
-    }
-
-    [Test]
-    [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
-    public void ShouldThrowNoSuchWindowExceptionOnAnyOperationIfAWindowIsClosed()
-    {
-        Driver.Url = Urls.XhtmlTestPage;
-        String current = Driver.CurrentWindowHandle;
-        int currentWindowHandles = Driver.WindowHandles.Count;
-
-        Driver.FindElement(By.LinkText("Open new window")).Click();
-
-        WaitFor(WindowCountToBe(2), "Window count was not 2");
-        Assert.That(Driver.WindowHandles, Has.Exactly(2).Items);
-
-        WaitFor(WindowWithName("result"), "Could not find window with name 'result'");
-        Driver.SwitchTo().Window("result");
-        Driver.Close();
-
-        try
-        {
-            Assert.That(
-                () => Driver.Title,
-                Throws.TypeOf<NoSuchWindowException>());
-
-            Assert.That(
-                () => Driver.FindElement(By.TagName("body")),
-                Throws.TypeOf<NoSuchWindowException>());
-        }
-        finally
-        {
-            Driver.SwitchTo().Window(current);
+            await Driver.SwitchTo().WindowAsync(current);
         }
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
-    public void ShouldThrowNoSuchWindowExceptionOnAnyElementOperationIfAWindowIsClosed()
+    public async Task ShouldThrowNoSuchWindowExceptionOnAnyOperationIfAWindowIsClosed()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        String current = Driver.CurrentWindowHandle;
-        int currentWindowHandles = Driver.WindowHandles.Count;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        String current = await Driver.GetCurrentWindowHandleAsync();
+        int currentWindowHandles = (await Driver.GetWindowHandlesAsync()).Count;
 
-        Driver.FindElement(By.LinkText("Open new window")).Click();
+        await (await Driver.FindElementAsync(By.LinkText("Open new window"))).ClickAsync();
 
-        WaitFor(WindowCountToBe(2), "Window count was not 2");
-        Assert.That(Driver.WindowHandles, Has.Exactly(2).Items);
+        await WaitForAsync(WindowCountToBe(2), "Window count was not 2");
+        Assert.That(await Driver.GetWindowHandlesAsync(), Has.Exactly(2).Items);
 
-        WaitFor(WindowWithName("result"), "Could not find window with name 'result'");
-        Driver.SwitchTo().Window("result");
-        IWebElement body = Driver.FindElement(By.TagName("body"));
-        Driver.Close();
+        await WaitForAsync(WindowWithName("result"), "Could not find window with name 'result'");
+        await Driver.SwitchTo().WindowAsync("result");
+        await Driver.CloseAsync();
 
         try
         {
             Assert.That(
-                () => body.Text,
+                async () => await Driver.GetTitleAsync(),
+                Throws.TypeOf<NoSuchWindowException>());
+
+            Assert.That(
+                async () => await Driver.FindElementAsync(By.TagName("body")),
                 Throws.TypeOf<NoSuchWindowException>());
         }
         finally
         {
-            Driver.SwitchTo().Window(current);
+            await Driver.SwitchTo().WindowAsync(current);
+        }
+    }
+
+    [Test]
+    [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
+    public async Task ShouldThrowNoSuchWindowExceptionOnAnyElementOperationIfAWindowIsClosed()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        String current = await Driver.GetCurrentWindowHandleAsync();
+        int currentWindowHandles = (await Driver.GetWindowHandlesAsync()).Count;
+
+        await (await Driver.FindElementAsync(By.LinkText("Open new window"))).ClickAsync();
+
+        await WaitForAsync(WindowCountToBe(2), "Window count was not 2");
+        Assert.That(await Driver.GetWindowHandlesAsync(), Has.Exactly(2).Items);
+
+        await WaitForAsync(WindowWithName("result"), "Could not find window with name 'result'");
+        await Driver.SwitchTo().WindowAsync("result");
+        IWebElement body = await Driver.FindElementAsync(By.TagName("body"));
+        await Driver.CloseAsync();
+
+        try
+        {
+            Assert.That(
+                async () => await body.GetTextAsync(),
+                Throws.TypeOf<NoSuchWindowException>());
+        }
+        finally
+        {
+            await Driver.SwitchTo().WindowAsync(current);
         }
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
     [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
-    public void ShouldBeAbleToIterateOverAllOpenWindows()
+    public async Task ShouldBeAbleToIterateOverAllOpenWindows()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        Driver.FindElement(By.Name("windowOne")).Click();
-        WaitFor(WindowCountToBe(2), "Window count was not 2");
-        Driver.FindElement(By.Name("windowTwo")).Click();
-        WaitFor(WindowCountToBe(3), "Window count was not 3");
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await (await Driver.FindElementAsync(By.Name("windowOne"))).ClickAsync();
+        await WaitForAsync(WindowCountToBe(2), "Window count was not 2");
+        await (await Driver.FindElementAsync(By.Name("windowTwo"))).ClickAsync();
+        await WaitForAsync(WindowCountToBe(3), "Window count was not 3");
 
-        ReadOnlyCollection<string> allWindowHandles = Driver.WindowHandles;
+        ReadOnlyCollection<string> allWindowHandles = await Driver.GetWindowHandlesAsync();
 
         // There should be three windows. We should also see each of the window titles at least once.
         List<string> seenHandles = new List<string>();
         foreach (string handle in allWindowHandles)
         {
             Assert.That(seenHandles, Has.No.Member(handle));
-            Driver.SwitchTo().Window(handle);
+            await Driver.SwitchTo().WindowAsync(handle);
             seenHandles.Add(handle);
         }
 
@@ -183,83 +183,83 @@ public class WindowSwitchingTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
-    public void ClickingOnAButtonThatClosesAnOpenWindowDoesNotCauseTheBrowserToHang()
+    public async Task ClickingOnAButtonThatClosesAnOpenWindowDoesNotCauseTheBrowserToHang()
     {
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        String currentHandle = Driver.CurrentWindowHandle;
+        String currentHandle = await Driver.GetCurrentWindowHandleAsync();
 
-        Driver.FindElement(By.Name("windowThree")).Click();
+        await (await Driver.FindElementAsync(By.Name("windowThree"))).ClickAsync();
 
-        Driver.SwitchTo().Window("result");
+        await Driver.SwitchTo().WindowAsync("result");
 
         try
         {
-            IWebElement closeElement = WaitFor(() => { return Driver.FindElement(By.Id("close")); }, "Could not find element with id 'close'");
-            closeElement.Click();
+            IWebElement closeElement = await WaitForAsync(async () => { return await Driver.FindElementAsync(By.Id("close")); }, "Could not find element with id 'close'");
+            await closeElement.ClickAsync();
         }
         finally
         {
-            Driver.SwitchTo().Window(currentHandle);
-            Driver.FindElement(By.Id("linkId"));
+            await Driver.SwitchTo().WindowAsync(currentHandle);
+            await Driver.FindElementAsync(By.Id("linkId"));
         }
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
-    public void CanCallGetWindowHandlesAfterClosingAWindow()
+    public async Task CanCallGetWindowHandlesAfterClosingAWindow()
     {
-        bool isIEDriver = TestUtilities.IsInternetExplorer(Driver);
-        bool isIE6 = TestUtilities.IsIE6(Driver);
+        bool isIEDriver = await TestUtilities.IsInternetExplorer(Driver);
+        bool isIE6 = await TestUtilities.IsIE6(Driver);
 
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        String currentHandle = Driver.CurrentWindowHandle;
+        String currentHandle = await Driver.GetCurrentWindowHandleAsync();
 
-        Driver.FindElement(By.Name("windowThree")).Click();
+        await (await Driver.FindElementAsync(By.Name("windowThree"))).ClickAsync();
 
-        Driver.SwitchTo().Window("result");
+        await Driver.SwitchTo().WindowAsync("result");
 
         try
         {
-            IWebElement closeElement = WaitFor(() => { return Driver.FindElement(By.Id("close")); }, "Could not find element with id 'close'");
-            closeElement.Click();
+            IWebElement closeElement = await WaitForAsync(async () => { return await Driver.FindElementAsync(By.Id("close")); }, "Could not find element with id 'close'");
+            await closeElement.ClickAsync();
             if (isIEDriver && !isIE6)
             {
-                IAlert alert = WaitFor<IAlert>(AlertToBePresent(), "No alert found");
-                alert.Accept();
+                IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent(), "No alert found");
+                await alert.AcceptAsync();
             }
-            ReadOnlyCollection<string> handles = Driver.WindowHandles;
+            ReadOnlyCollection<string> handles = await Driver.GetWindowHandlesAsync();
             // If we make it this far, we're all good.
         }
         finally
         {
-            Driver.SwitchTo().Window(currentHandle);
+            await Driver.SwitchTo().WindowAsync(currentHandle);
         }
     }
 
     [Test]
-    public void CanObtainAWindowHandle()
+    public async Task CanObtainAWindowHandle()
     {
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        String currentHandle = Driver.CurrentWindowHandle;
+        String currentHandle = await Driver.GetCurrentWindowHandleAsync();
 
         Assert.That(currentHandle, Is.Not.Null);
     }
 
     [Test]
-    public void FailingToSwitchToAWindowLeavesTheCurrentWindowAsIs()
+    public async Task FailingToSwitchToAWindowLeavesTheCurrentWindowAsIs()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        String current = Driver.CurrentWindowHandle;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        String current = await Driver.GetCurrentWindowHandleAsync();
 
         Assert.That(
-            () => Driver.SwitchTo().Window("i will never exist"),
+            async () => await Driver.SwitchTo().WindowAsync("i will never exist"),
             Throws.TypeOf<NoSuchWindowException>(),
             "Should not be able to change to a non-existent window");
 
-        String newHandle = Driver.CurrentWindowHandle;
+        String newHandle = await Driver.GetCurrentWindowHandleAsync();
 
         Assert.That(newHandle, Is.EqualTo(current));
     }
@@ -267,42 +267,42 @@ public class WindowSwitchingTests : DriverTestFixture
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
     [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
-    public void CanCloseWindowWhenMultipleWindowsAreOpen()
+    public async Task CanCloseWindowWhenMultipleWindowsAreOpen()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        Driver.FindElement(By.Name("windowOne")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await (await Driver.FindElementAsync(By.Name("windowOne"))).ClickAsync();
 
-        WaitFor(WindowCountToBe(2), "Window count was not 2");
+        await WaitForAsync(WindowCountToBe(2), "Window count was not 2");
 
-        ReadOnlyCollection<string> allWindowHandles = Driver.WindowHandles;
+        ReadOnlyCollection<string> allWindowHandles = await Driver.GetWindowHandlesAsync();
 
         // There should be two windows. We should also see each of the window titles at least once.
         Assert.That(allWindowHandles, Has.Exactly(2).Items);
         string handle1 = allWindowHandles[1];
-        Driver.SwitchTo().Window(handle1);
-        Driver.Close();
+        await Driver.SwitchTo().WindowAsync(handle1);
+        await Driver.CloseAsync();
 
-        WaitFor(WindowCountToBe(1), "Window count was not 1");
+        await WaitForAsync(WindowCountToBe(1), "Window count was not 1");
 
-        allWindowHandles = Driver.WindowHandles;
+        allWindowHandles = await Driver.GetWindowHandlesAsync();
         Assert.That(allWindowHandles, Has.One.Items);
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
     [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
-    public void CanCloseWindowAndSwitchBackToMainWindow()
+    public async Task CanCloseWindowAndSwitchBackToMainWindow()
     {
-        Driver.Url = Urls.XhtmlTestPage;
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        ReadOnlyCollection<string> currentWindowHandles = Driver.WindowHandles;
-        string mainHandle = Driver.CurrentWindowHandle;
+        ReadOnlyCollection<string> currentWindowHandles = await Driver.GetWindowHandlesAsync();
+        string mainHandle = await Driver.GetCurrentWindowHandleAsync();
 
-        Driver.FindElement(By.Name("windowOne")).Click();
+        await (await Driver.FindElementAsync(By.Name("windowOne"))).ClickAsync();
 
-        WaitFor(WindowCountToBe(2), "Window count was not 2");
+        await WaitForAsync(WindowCountToBe(2), "Window count was not 2");
 
-        ReadOnlyCollection<string> allWindowHandles = Driver.WindowHandles;
+        ReadOnlyCollection<string> allWindowHandles = await Driver.GetWindowHandlesAsync();
 
         // There should be two windows. We should also see each of the window titles at least once.
         Assert.That(allWindowHandles, Has.Exactly(2).Items);
@@ -311,48 +311,48 @@ public class WindowSwitchingTests : DriverTestFixture
         {
             if (handle != mainHandle)
             {
-                Driver.SwitchTo().Window(handle);
-                Driver.Close();
+                await Driver.SwitchTo().WindowAsync(handle);
+                await Driver.CloseAsync();
             }
         }
 
-        Driver.SwitchTo().Window(mainHandle);
+        await Driver.SwitchTo().WindowAsync(mainHandle);
 
-        string newHandle = Driver.CurrentWindowHandle;
+        string newHandle = await Driver.GetCurrentWindowHandleAsync();
         Assert.That(newHandle, Is.EqualTo(mainHandle));
 
-        Assert.That(Driver.WindowHandles, Has.One.Items);
+        Assert.That(await Driver.GetWindowHandlesAsync(), Has.One.Items);
     }
 
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
-    public void ClosingOnlyWindowShouldNotCauseTheBrowserToHang()
+    public async Task ClosingOnlyWindowShouldNotCauseTheBrowserToHang()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        Driver.Close();
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await Driver.CloseAsync();
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
     [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/610")]
-    public void ShouldFocusOnTheTopMostFrameAfterSwitchingToAWindow()
+    public async Task ShouldFocusOnTheTopMostFrameAfterSwitchingToAWindow()
     {
-        Driver.Url = Urls.WhereIs("window_switching_tests/page_with_frame.html");
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("window_switching_tests/page_with_frame.html"));
 
-        ReadOnlyCollection<string> currentWindowHandles = Driver.WindowHandles;
-        string mainWindow = Driver.CurrentWindowHandle;
+        ReadOnlyCollection<string> currentWindowHandles = await Driver.GetWindowHandlesAsync();
+        string mainWindow = await Driver.GetCurrentWindowHandleAsync();
 
-        Driver.FindElement(By.Id("a-link-that-opens-a-new-window")).Click();
-        WaitFor(WindowCountToBe(2), "Window count was not 2");
+        await (await Driver.FindElementAsync(By.Id("a-link-that-opens-a-new-window"))).ClickAsync();
+        await WaitForAsync(WindowCountToBe(2), "Window count was not 2");
 
-        Driver.SwitchTo().Frame("myframe");
+        await Driver.SwitchTo().FrameAsync("myframe");
 
-        Driver.SwitchTo().Window("newWindow");
-        Driver.Close();
-        Driver.SwitchTo().Window(mainWindow);
+        await Driver.SwitchTo().WindowAsync("newWindow");
+        await Driver.CloseAsync();
+        await Driver.SwitchTo().WindowAsync(mainWindow);
 
-        Driver.FindElement(By.Name("myframe"));
+        await Driver.FindElementAsync(By.Name("myframe"));
     }
 
     //------------------------------------------------------------------
@@ -360,69 +360,69 @@ public class WindowSwitchingTests : DriverTestFixture
     //------------------------------------------------------------------
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
-    public void ShouldGetBrowserHandles()
+    public async Task ShouldGetBrowserHandles()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        Driver.FindElement(By.LinkText("Open new window")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await (await Driver.FindElementAsync(By.LinkText("Open new window"))).ClickAsync();
 
-        WaitFor(WindowCountToBe(2), "Window count was not 2");
+        await WaitForAsync(WindowCountToBe(2), "Window count was not 2");
 
         string handle1, handle2;
-        handle1 = Driver.CurrentWindowHandle;
+        handle1 = await Driver.GetCurrentWindowHandleAsync();
 
         Thread.Sleep(1000);
-        Driver.SwitchTo().Window("result");
-        handle2 = Driver.CurrentWindowHandle;
+        await Driver.SwitchTo().WindowAsync("result");
+        handle2 = await Driver.GetCurrentWindowHandleAsync();
 
-        ReadOnlyCollection<string> handles = Driver.WindowHandles;
+        ReadOnlyCollection<string> handles = await Driver.GetWindowHandlesAsync();
 
         // At least the two handles we want should be there.
         Assert.That(handles, Does.Contain(handle1), "Should have contained current handle");
         Assert.That(handles, Does.Contain(handle2), "Should have contained result handle");
 
         // Some (semi-)clean up..
-        Driver.SwitchTo().Window(handle2);
-        Driver.Close();
-        Driver.SwitchTo().Window(handle1);
-        Driver.Url = Urls.MacbethPage;
+        await Driver.SwitchTo().WindowAsync(handle2);
+        await Driver.CloseAsync();
+        await Driver.SwitchTo().WindowAsync(handle1);
+        await Driver.Navigate().GoToUrlAsync(Urls.MacbethPage);
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    public void CloseShouldCloseCurrentHandleOnly()
+    public async Task CloseShouldCloseCurrentHandleOnly()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        Driver.FindElement(By.LinkText("Open new window")).Click();
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await (await Driver.FindElementAsync(By.LinkText("Open new window"))).ClickAsync();
 
-        WaitFor(WindowCountToBe(2), "Window count was not 2");
+        await WaitForAsync(WindowCountToBe(2), "Window count was not 2");
 
         string handle1, handle2;
-        handle1 = Driver.CurrentWindowHandle;
+        handle1 = await Driver.GetCurrentWindowHandleAsync();
 
-        Driver.SwitchTo().Window("result");
-        handle2 = Driver.CurrentWindowHandle;
+        await Driver.SwitchTo().WindowAsync("result");
+        handle2 = await Driver.GetCurrentWindowHandleAsync();
 
-        Driver.Close();
+        await Driver.CloseAsync();
 
         SleepBecauseWindowsTakeTimeToOpen();
 
-        ReadOnlyCollection<string> handles = Driver.WindowHandles;
+        ReadOnlyCollection<string> handles = await Driver.GetWindowHandlesAsync();
 
         Assert.That(handles, Has.No.Member(handle2), "Invalid handle still in handle list");
         Assert.That(handles, Contains.Item(handle1), "Valid handle not in handle list");
     }
 
     [Test]
-    public void ShouldBeAbleToCreateANewWindow()
+    public async Task ShouldBeAbleToCreateANewWindow()
     {
-        Driver.Url = Urls.XhtmlTestPage;
-        string originalHandle = Driver.CurrentWindowHandle;
-        Driver.SwitchTo().NewWindow(WindowType.Tab);
-        WaitFor(WindowCountToBe(2), "Window count was not 2");
-        string newWindowHandle = Driver.CurrentWindowHandle;
-        Driver.Close();
-        Driver.SwitchTo().Window(originalHandle);
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        string originalHandle = await Driver.GetCurrentWindowHandleAsync();
+        await Driver.SwitchTo().NewWindowAsync(WindowType.Tab);
+        await WaitForAsync(WindowCountToBe(2), "Window count was not 2");
+        string newWindowHandle = await Driver.GetCurrentWindowHandleAsync();
+        await Driver.CloseAsync();
+        await Driver.SwitchTo().WindowAsync(originalHandle);
         Assert.That(newWindowHandle, Is.Not.EqualTo(originalHandle));
     }
 
@@ -438,21 +438,21 @@ public class WindowSwitchingTests : DriverTestFixture
         }
     }
 
-    private Func<bool> WindowCountToBe(int desiredCount)
+    private Func<Task<bool>> WindowCountToBe(int desiredCount)
     {
-        return () =>
+        return async () =>
         {
-            return Driver.WindowHandles.Count == desiredCount;
+            return (await Driver.GetWindowHandlesAsync()).Count == desiredCount;
         };
     }
 
-    private Func<bool> WindowWithName(string name)
+    private Func<Task<bool>> WindowWithName(string name)
     {
-        return () =>
+        return async () =>
         {
             try
             {
-                Driver.SwitchTo().Window(name);
+                await Driver.SwitchTo().WindowAsync(name);
                 return true;
             }
             catch (NoSuchWindowException)
@@ -462,13 +462,13 @@ public class WindowSwitchingTests : DriverTestFixture
         };
     }
 
-    private Func<IAlert> AlertToBePresent()
+    private Func<Task<IAlert>> AlertToBePresent()
     {
-        return () =>
+        return async () =>
         {
             try
             {
-                return Driver.SwitchTo().Alert();
+                return await Driver.SwitchTo().AlertAsync();
             }
             catch (NoAlertPresentException)
             {

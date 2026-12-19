@@ -24,34 +24,34 @@ public class SvgDocumentTests : DriverTestFixture
 {
     [Test]
     [IgnoreBrowser(Browser.IE, "IE driver in Edge does not support clicking on SVG element")]
-    public void ClickOnSvgElement()
+    public async Task ClickOnSvgElement()
     {
-        if (TestUtilities.IsOldIE(Driver))
+        if (await TestUtilities.IsOldIE(Driver))
         {
             Assert.Ignore("SVG support only exists in IE9+");
         }
 
-        Driver.Url = Urls.SvgTestPage;
-        IWebElement rect = Driver.FindElement(By.Id("rect"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SvgTestPage);
+        IWebElement rect = await Driver.FindElementAsync(By.Id("rect"));
 
-        Assert.That(rect.GetAttribute("fill"), Is.EqualTo("blue"));
-        rect.Click();
-        Assert.That(rect.GetAttribute("fill"), Is.EqualTo("green"));
+        Assert.That(await rect.GetAttributeAsync("fill"), Is.EqualTo("blue"));
+        await rect.ClickAsync();
+        Assert.That(await rect.GetAttributeAsync("fill"), Is.EqualTo("green"));
     }
 
     [Test]
-    public void ExecuteScriptInSvgDocument()
+    public async Task ExecuteScriptInSvgDocument()
     {
-        if (TestUtilities.IsOldIE(Driver))
+        if (await TestUtilities.IsOldIE(Driver))
         {
             Assert.Ignore("SVG support only exists in IE9+");
         }
 
-        Driver.Url = Urls.SvgTestPage;
-        IWebElement rect = Driver.FindElement(By.Id("rect"));
+        await Driver.Navigate().GoToUrlAsync(Urls.SvgTestPage);
+        IWebElement rect = await Driver.FindElementAsync(By.Id("rect"));
 
-        Assert.That(rect.GetAttribute("fill"), Is.EqualTo("blue"));
-        ((IJavaScriptExecutor)Driver).ExecuteScript("document.getElementById('rect').setAttribute('fill', 'yellow');");
-        Assert.That(rect.GetAttribute("fill"), Is.EqualTo("yellow"));
+        Assert.That(await rect.GetAttributeAsync("fill"), Is.EqualTo("blue"));
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("document.getElementById('rect').setAttribute('fill', 'yellow');");
+        Assert.That(await rect.GetAttributeAsync("fill"), Is.EqualTo("yellow"));
     }
 }
