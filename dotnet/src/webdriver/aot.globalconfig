@@ -1,0 +1,11 @@
+is_global = true
+
+# Selenium has to work in trimmed, native AOT and single-file applications. These turn on the analyzers in
+# Microsoft.NET.ILLink.Tasks, and make the build fail on anything they report.
+build_property.EnableTrimAnalyzer = true
+build_property.EnableAotAnalyzer = true
+build_property.EnableSingleFileAnalyzer = true
+
+dotnet_analyzer_diagnostic.category-Trimming.severity = error
+dotnet_analyzer_diagnostic.category-AOT.severity = error
+dotnet_analyzer_diagnostic.category-SingleFile.severity = error

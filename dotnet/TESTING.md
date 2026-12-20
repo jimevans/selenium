@@ -65,6 +65,19 @@ By default on x64 Linux and macOS, Bazel uses pinned versions of the browser and
 
 Our CI runs the x64 Linux targets on Remote Build Execution (RBE), which only has network access for the Rust and Selenium Manager tests. We use GitHub Actions runners for checks that RBE cannot cover, such as OS-specific behavior and Selenium Manager on other platforms.
 
+### Native AOT
+
+Selenium has to work in applications published with native AOT, where reflection is off and unused code is removed. Two checks cover this:
+
+* The `net10.0` build of WebDriver fails on any trimming, AOT, or single-file warning. `dotnet/src/webdriver/aot.globalconfig` turns these on. If code is safe in a way that the analyzer cannot see, use `[UnconditionalSuppressMessage]` with a justification, because the native compiler ignores `#pragma`.
+* `dotnet/test/aot` is a small application that is compiled to native code and drives a real browser. It finds what the analyzers cannot, such as a type missing from a `JsonSerializerContext`. Add to it when Selenium sends or reads a new kind of data.
+
+```sh
+bazel test //dotnet/test/aot:aot-chrome //dotnet/test/aot:aot-firefox
+```
+
+These tests are manual, so `//dotnet/...` does not include them. They run on x64 Linux and Apple silicon, and need a C compiler.
+
 ### Running Tests in an IDE
 
 Bazel is the source of truth for CI and release verification, but for day-to-day development you can open `Selenium.slnx` in [Rider](https://www.jetbrains.com/rider/) or [Visual Studio](https://visualstudio.microsoft.com/) and run tests through the IDE's NUnit runner. IDE test runs can differ from Bazel in build configuration, browser selection, and environment, so use the Bazel commands above to verify changes against CI.
@@ -155,6 +168,7 @@ dotnet/test/
 ├── webdriver/                      # WebDriver tests
 │   └── *Tests.cs                   # Test fixture files
 ├── remote/                         # Remote/Grid tests
+├── aot/                            # Native AOT application that drives a browser
 └── support/                        # Support library tests
 ```
 

@@ -25,6 +25,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using System.Text.RegularExpressions;
+using OpenQA.Selenium.Internal;
 using OpenQA.Selenium.Internal.Logging;
 
 namespace OpenQA.Selenium.Manager;
@@ -155,7 +156,7 @@ public static partial class SeleniumManager
         // Covering the case when the application is hosted by another application, most likely
         // we can find Selenium Manager in the assembly location, because "AppContext.BaseDirectory"
         // might return the path of the host application.
-        var assemblyDirectory = Path.GetDirectoryName(typeof(SeleniumManager).Assembly.Location);
+        var assemblyDirectory = FileUtilities.GetAssemblyDirectory();
 
         if (assemblyDirectory is not null)
         {

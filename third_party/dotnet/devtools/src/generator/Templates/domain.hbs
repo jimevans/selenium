@@ -2,6 +2,9 @@
 
 #nullable enable
 
+// Everything that leads here from WebDriver is marked as unsafe for trimming and AOT, so report it there, not here.
+#pragma warning disable IL2026, IL3050
+
 namespace {{rootNamespace}}.{{domain.Name}}
 {
     using System;

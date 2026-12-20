@@ -1,0 +1,90 @@
+load("@bazel_skylib//rules:native_binary.bzl", "native_test")
+load("//common:browsers.bzl", "COMMON_TAGS", "chrome_data", "firefox_data")
+load("//dotnet:defs.bzl", "native_aot_binary", "nuget_package")
+
+# The platforms that have both pinned browsers and pinned native compiler packages.
+RUNTIME_IDENTIFIERS = {
+    "linux-x64": "//common:linux_x86_64",
+    "osx-arm64": "//common:macos_arm64",
+}
+
+[
+    native_aot_binary(
+        name = "aot-" + rid,
+        srcs = glob(["*.cs"]),
+        packages = [
+            nuget_package(package) + ":files"
+            for package in [
+                "Microsoft.DotNet.ILCompiler",
+                "Microsoft.NET.ILLink.Tasks",
+                "Microsoft.NETCore.App.Runtime." + rid,
+                "Microsoft.NETCore.App.Runtime.NativeAOT." + rid,
+                "runtime.%s.Microsoft.DotNet.ILCompiler" % rid,
+            ]
+        ],
+        project = "Selenium.Aot.csproj",
+        runtime_identifier = rid,
+        tags = ["manual"],
+        deps = ["//dotnet/src/webdriver:webdriver-net10.0"],
+    )
+    for rid in RUNTIME_IDENTIFIERS
+]
+
+# These are manual because they need a C compiler, which not every machine has.
+[
+    native_test(
+        name = "aot-" + browser,
+        size = "medium",
+        src = select({
+            setting: ":aot-" + rid
+            for rid, setting in RUNTIME_IDENTIFIERS.items()
+        }),
+        out = "aot-%s-test" % browser,
+        args = [browser] + select({
+            "//common:use_pinned_linux_" + browser: paths["linux"],
+            "//common:use_pinned_macos_" + browser: paths["macos"],
+        }),
+        data = data,
+        tags = COMMON_TAGS + [
+            browser,
+            "manual",
+            "skip-rbe",
+        ],
+        target_compatible_with = select({
+            setting: []
+            for setting in RUNTIME_IDENTIFIERS.values()
+        } | {
+            "//conditions:default": ["@platforms//:incompatible"],
+        }),
+    )
+    for browser, data, paths in [
+        (
+            "chrome",
+            chrome_data,
+            {
+                "linux": [
+                    "$(location @linux_chrome//:chrome-linux64/chrome)",
+                    "$(location @linux_chromedriver//:chromedriver)",
+                ],
+                "macos": [
+                    "$(location @mac_chrome//:Chrome.app)/Contents/MacOS/Chrome",
+                    "$(location @mac_chromedriver//:chromedriver)",
+                ],
+            },
+        ),
+        (
+            "firefox",
+            firefox_data,
+            {
+                "linux": [
+                    "$(location @linux_firefox//:firefox/firefox)",
+                    "$(location @linux_geckodriver//:geckodriver)",
+                ],
+                "macos": [
+                    "$(location @mac_firefox//:Firefox.app)/Contents/MacOS/firefox",
+                    "$(location @mac_geckodriver//:geckodriver)",
+                ],
+            },
+        ),
+    ]
+]

@@ -17,6 +17,7 @@
 // under the License.
 // </copyright>
 
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -29,15 +30,7 @@ namespace OpenQA.Selenium;
 /// </summary>
 public class Command
 {
-    private readonly static JsonSerializerOptions s_jsonSerializerOptions = new()
-    {
-        TypeInfoResolverChain =
-        {
-            CommandJsonSerializerContext.Default,
-            new DefaultJsonTypeInfoResolver()
-        },
-        Converters = { new ResponseValueJsonConverter() }
-    };
+    private readonly static JsonSerializerOptions s_jsonSerializerOptions = CreateSerializerOptions();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Command"/> class using a command name and a JSON-encoded string for the parameters.
@@ -91,7 +84,7 @@ public class Command
         {
             if (this.Parameters != null && this.Parameters.Count > 0)
             {
-                return JsonSerializer.Serialize(this.Parameters, s_jsonSerializerOptions);
+                return JsonSerializer.Serialize(this.Parameters, s_jsonSerializerOptions.GetTypeInfo(typeof(Dictionary<string, object?>)));
             }
             else
             {
@@ -107,6 +100,26 @@ public class Command
     public override string ToString()
     {
         return string.Concat("[", this.SessionId, "]: ", this.Name, " ", this.ParametersAsJsonString);
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reflection is only used where the application has left it on.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Reflection is only used where the application has left it on.")]
+    private static JsonSerializerOptions CreateSerializerOptions()
+    {
+        JsonSerializerOptions options = new()
+        {
+            TypeInfoResolverChain = { CommandJsonSerializerContext.Default },
+            Converters = { new ResponseValueJsonConverter() }
+        };
+
+        // Lets users pass types that the context does not list. Native AOT applications turn reflection off, and get an
+        // error that names the type instead.
+        if (JsonSerializer.IsReflectionEnabledByDefault)
+        {
+            options.TypeInfoResolverChain.Add(new DefaultJsonTypeInfoResolver());
+        }
+
+        return options;
     }
 
     /// <summary>
