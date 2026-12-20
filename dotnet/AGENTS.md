@@ -38,7 +38,10 @@ this.legacyThing.DoWork();
 ```
 
 ### Async patterns
-The codebase is migrating to async
+Asynchronous members hold the real code, and take a `CancellationToken`. Synchronous ones are obsolete and only call them.
+
+### WebDriver BiDi
+Chrome and Firefox sessions run over BiDi. Read `dotnet/src/webdriver/BiDi/README.md` before changing that code.
 
 ### Documentation
 Use XML documentation comments for public APIs:

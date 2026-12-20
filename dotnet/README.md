@@ -8,6 +8,11 @@ Before opening the VS Studio project, the first thing to do is to build everythi
 this: `bazel build dotnet/...` This first build may take a while, as it will download a bunch of required files. Make
 sure you've got a good Internet connection too!
 
+## WebDriver BiDi
+
+Chrome and Firefox sessions run over WebDriver BiDi. [How that works](src/webdriver/BiDi/README.md) is described next to
+the code.
+
 ## Updating dependencies
 
 We use [paket][] to manage our dependencies. In order to manage them, first `cd` into the `dotnet` directory, and make
