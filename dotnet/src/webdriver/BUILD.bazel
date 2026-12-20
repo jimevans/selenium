@@ -36,7 +36,6 @@ generated_resource_utilities(
     resources = {
         "//javascript/atoms/fragments:find-elements-typescript.js": "FindElementsAtom",
         "//javascript/atoms/fragments:is-displayed-typescript.js": "IsDisplayedAtom",
-        "//javascript/cdp-support:mutation-listener.js": "MutationListenerAtom",
         "//javascript/atoms/fragments:get-attribute-typescript.js": "GetAttributeAtom",
         "//dotnet/src/webdriver/BiDi/Scripts:preload.generated.js": "BiDiPreloadScript",
         "//dotnet/src/webdriver/BiDi/Scripts:page-call.generated.js": "BiDiPageCall",

@@ -1,4 +1,4 @@
-// <copyright file="NetworkSubscriptions.cs" company="Selenium Committers">
+// <copyright file="EventSubscriptions.cs" company="Selenium Committers">
 // Licensed to the Software Freedom Conservancy (SFC) under one
 // or more contributor license agreements.  See the NOTICE file
 // distributed with this work for additional information
@@ -22,15 +22,15 @@ using WebDriverBiDi.Session;
 namespace OpenQA.Selenium.BiDi;
 
 /// <summary>
-/// Subscribes to network events when they are first needed, and stays subscribed for the rest of the session.
+/// Subscribes to events when they are first needed, and stays subscribed for the rest of the session.
 /// </summary>
-internal sealed class NetworkSubscriptions
+internal sealed class EventSubscriptions
 {
     private readonly BiDiSession session;
     private readonly SemaphoreSlim subscriptionLock = new(1, 1);
     private readonly HashSet<string> subscribed = [];
 
-    public NetworkSubscriptions(BiDiSession session)
+    public EventSubscriptions(BiDiSession session)
     {
         this.session = session;
     }

@@ -69,6 +69,7 @@ internal sealed class BiDiSession : IAsyncDisposable
         this.CommandTimeout = commandTimeout;
         this.PromptBehavior = promptBehavior;
         this.Connection = new BiDiDriver(commandTimeout);
+        this.Subscriptions = new EventSubscriptions(this);
         this.IsFirefox = capabilities.TryGetValue(CapabilityType.BrowserName, out object? browser) && browser is "firefox";
         this.StrictFileInteractability = capabilities.TryGetValue(CapabilityType.UseStrictFileInteractability, out object? strict) && strict is true;
         if (capabilities.TryGetValue(CapabilityType.PageLoadStrategy, out object? strategy))
@@ -87,6 +88,11 @@ internal sealed class BiDiSession : IAsyncDisposable
     /// Gets the BiDi connection.
     /// </summary>
     public BiDiDriver Connection { get; }
+
+    /// <summary>
+    /// Gets the subscriptions to events that not every session needs.
+    /// </summary>
+    public EventSubscriptions Subscriptions { get; }
 
     /// <summary>
     /// Gets what events have said about windows, frames, navigations and prompts.

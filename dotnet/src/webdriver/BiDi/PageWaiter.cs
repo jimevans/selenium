@@ -103,15 +103,16 @@ internal sealed class PageWaiter
     }
 
     /// <summary>
-    /// Waits for a BiDi command, or for a prompt in the current window, which stops the command from finishing.
+    /// Waits for a BiDi command, or for a prompt in its window, which stops the command from finishing.
     /// </summary>
     /// <param name="command">The command.</param>
     /// <param name="timeout">How long to wait, or <see langword="null"/> for no limit.</param>
     /// <param name="timeoutError">The classic error to report if time runs out.</param>
     /// <param name="cancellationToken">A token that cancels the wait.</param>
+    /// <param name="window">The window that the command is for. The default is the current one.</param>
     /// <returns><see langword="true"/> if the command finished; <see langword="false"/> if a prompt opened.</returns>
     /// <exception cref="BiDiCommandException">If time ran out first.</exception>
-    public async Task<bool> FinishesBeforePromptAsync(Task command, TimeSpan? timeout, string timeoutError, CancellationToken cancellationToken)
+    public async Task<bool> FinishesBeforePromptAsync(Task command, TimeSpan? timeout, string timeoutError, CancellationToken cancellationToken, string? window = null)
     {
         using CancellationTokenSource timerSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Task timer = StartTimer(timeout, timerSource.Token);
@@ -126,7 +127,7 @@ internal sealed class PageWaiter
                     return true;
                 }
 
-                if (this.session.State.GetPrompt(this.session.CurrentWindow) is not null)
+                if (this.session.State.GetPrompt(window ?? this.session.CurrentWindow) is not null)
                 {
                     Abandon(command);
                     return false;
