@@ -45,13 +45,7 @@ public static class BiDiConnection
     public static BiDiDriver For(IWebDriver driver)
     {
         ArgumentNullException.ThrowIfNull(driver);
-        IWebDriver unwrapped = driver;
-        while (unwrapped is IWrapsDriver wrapper)
-        {
-            unwrapped = wrapper.WrappedDriver;
-        }
-
-        return ((unwrapped as IHasCommandExecutor)?.CommandExecutor as BiDiCommandExecutor)?.Connection
+        return ((BiDiCommandExecutor.Unwrap(driver) as IHasCommandExecutor)?.CommandExecutor as BiDiCommandExecutor)?.Connection
             ?? throw new WebDriverException("The session does not use WebDriver BiDi.");
     }
 }

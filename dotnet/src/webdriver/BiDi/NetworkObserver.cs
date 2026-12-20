@@ -27,15 +27,12 @@ namespace OpenQA.Selenium.BiDi;
 internal sealed class NetworkObserver
 {
     private readonly BiDiSession session;
-    private readonly NetworkErrors errors;
-    private readonly object queueLock = new();
-    private Task queue = Task.CompletedTask;
-    private bool isActive;
+    private readonly EventQueue events;
 
     public NetworkObserver(BiDiSession session, NetworkErrors errors)
     {
         this.session = session;
-        this.errors = errors;
+        this.events = new EventQueue(errors.Add);
         session.Connection.Network.OnBeforeRequestSent.AddObserver(this.ReportRequest);
         session.Connection.Network.OnResponseCompleted.AddObserver(this.ReportResponse);
     }
@@ -55,10 +52,7 @@ internal sealed class NetworkObserver
     /// </summary>
     public void Start()
     {
-        lock (this.queueLock)
-        {
-            this.isActive = true;
-        }
+        this.events.Start();
     }
 
     /// <summary>
@@ -67,11 +61,7 @@ internal sealed class NetworkObserver
     /// <returns>A task that completes when those already received have been raised.</returns>
     public Task StopAsync()
     {
-        lock (this.queueLock)
-        {
-            this.isActive = false;
-            return this.queue;
-        }
+        return this.events.StopAsync();
     }
 
     private static Dictionary<string, string> CreateDictionary(NetworkHeaders headers)
@@ -87,7 +77,7 @@ internal sealed class NetworkObserver
 
     private void ReportRequest(BeforeRequestSentEventArgs networkEvent)
     {
-        this.Enqueue(() =>
+        this.events.Add(() =>
         {
             NetworkRequestInfo request = NetworkConverter.ReadRequest(networkEvent, this.session.State);
             this.RequestSent?.Invoke(new NetworkRequestSentEventArgs(new HttpRequestData
@@ -102,7 +92,7 @@ internal sealed class NetworkObserver
 
     private void ReportResponse(ResponseCompletedEventArgs networkEvent)
     {
-        this.Enqueue(() =>
+        this.events.Add(() =>
         {
             NetworkResponseInfo response = NetworkConverter.ReadResponse(networkEvent.Response);
             HttpResponseData data = new()
@@ -119,31 +109,5 @@ internal sealed class NetworkObserver
 
             this.ResponseReceived?.Invoke(new NetworkResponseReceivedEventArgs(data));
         });
-    }
-
-    private void Enqueue(Action report)
-    {
-        lock (this.queueLock)
-        {
-            if (!this.isActive)
-            {
-                return;
-            }
-
-            // Subscribers must not run on the thread that delivers events, but they do expect them in order.
-            this.queue = this.queue.ContinueWith(_ => this.Run(report), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-        }
-    }
-
-    private void Run(Action report)
-    {
-        try
-        {
-            report();
-        }
-        catch (Exception ex)
-        {
-            this.errors.Add(ex);
-        }
     }
 }

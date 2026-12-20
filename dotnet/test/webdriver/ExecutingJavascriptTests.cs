@@ -471,16 +471,17 @@ public class ExecutingJavascriptTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
+    [IgnoreBrowser(Browser.Edge, "Edge sessions do not use WebDriver BiDi yet")]
+    [IgnoreBrowser(Browser.IE, "IE does not support WebDriver BiDi")]
+    [IgnoreBrowser(Browser.Safari, "Safari does not support WebDriver BiDi")]
     public async Task ShouldBeAbleToPinJavascriptCodeAndExecuteRepeatedly()
     {
-        using IJavaScriptEngine jsEngine = new JavaScriptEngine(Driver);
+        RequireBiDi();
+        await using IJavaScriptEngine jsEngine = new JavaScriptEngine(Driver);
 
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        PinnedScript script = await jsEngine.PinScript("return document.title;");
+        PinnedScript script = await jsEngine.PinScriptAsync("return document.title;");
         for (int i = 0; i < 5; i++)
         {
             object result = await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(script);
@@ -489,7 +490,7 @@ public class ExecutingJavascriptTests : DriverTestFixture
             Assert.That(result, Is.EqualTo("XHTML Test Page"));
         }
 
-        await jsEngine.UnpinScript(script);
+        await jsEngine.UnpinScriptAsync(script);
 
         Assert.That(
             async () => await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(script),
@@ -498,53 +499,54 @@ public class ExecutingJavascriptTests : DriverTestFixture
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
+    [IgnoreBrowser(Browser.Edge, "Edge sessions do not use WebDriver BiDi yet")]
+    [IgnoreBrowser(Browser.IE, "IE does not support WebDriver BiDi")]
+    [IgnoreBrowser(Browser.Safari, "Safari does not support WebDriver BiDi")]
     public async Task ShouldBeAbleToAddInitializationScriptAndExecuteOnNewDocument()
     {
         const string ScriptValue = "alert('notice')";
         const string ScriptName = "AlertScript";
 
-        using IJavaScriptEngine jsEngine = new JavaScriptEngine(Driver);
+        RequireBiDi();
+        await using IJavaScriptEngine jsEngine = new JavaScriptEngine(Driver);
 
-        var initScript = await jsEngine.AddInitializationScript(ScriptName, ScriptValue);
+        var initScript = await jsEngine.AddInitializationScriptAsync(ScriptName, ScriptValue);
 
         Assert.That(initScript, Is.Not.Null);
         Assert.That(initScript.ScriptSource, Is.EqualTo(ScriptValue));
         Assert.That(initScript.ScriptName, Is.EqualTo(ScriptName));
         Assert.That(initScript.ScriptId, Is.Not.Null);
 
-        await jsEngine.StartEventMonitoring();
+        await jsEngine.StartEventMonitoringAsync();
 
         await Driver.Navigate().RefreshAsync();
         await (await Driver.SwitchTo().AlertAsync()).AcceptAsync();
 
         Assert.That(jsEngine.InitializationScripts, Does.Contain(initScript));
-        await jsEngine.RemoveInitializationScript(ScriptName);
+        await jsEngine.RemoveInitializationScriptAsync(ScriptName);
 
         await Driver.Navigate().RefreshAsync();
         Assert.That(async () => await (await Driver.SwitchTo().AlertAsync()).AcceptAsync(), Throws.TypeOf<NoAlertPresentException>());
 
         Assert.That(jsEngine.InitializationScripts, Does.Not.Contain(initScript));
 
-        await jsEngine.AddInitializationScript(ScriptName, ScriptValue);
+        await jsEngine.AddInitializationScriptAsync(ScriptName, ScriptValue);
 
         await Driver.Navigate().RefreshAsync();
         await (await Driver.SwitchTo().AlertAsync()).AcceptAsync();
         Assert.That(jsEngine.InitializationScripts, Does.Contain(initScript));
 
-        await jsEngine.ClearInitializationScripts();
+        await jsEngine.ClearInitializationScriptsAsync();
 
         await Driver.Navigate().RefreshAsync();
         Assert.That(async () => await (await Driver.SwitchTo().AlertAsync()).AcceptAsync(), Throws.TypeOf<NoAlertPresentException>());
         Assert.That(jsEngine.InitializationScripts, Is.Empty);
 
-        await jsEngine.AddInitializationScript(ScriptName, ScriptValue);
+        await jsEngine.AddInitializationScriptAsync(ScriptName, ScriptValue);
         await Driver.Navigate().RefreshAsync();
         await (await Driver.SwitchTo().AlertAsync()).AcceptAsync();
 
-        await jsEngine.ClearAll();
+        await jsEngine.ClearAllAsync();
         await Driver.Navigate().RefreshAsync();
         Assert.That(async () => await (await Driver.SwitchTo().AlertAsync()).AcceptAsync(), Throws.TypeOf<NoAlertPresentException>());
         Assert.That(jsEngine.InitializationScripts, Is.Empty);
@@ -552,25 +554,26 @@ public class ExecutingJavascriptTests : DriverTestFixture
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
+    [IgnoreBrowser(Browser.Edge, "Edge sessions do not use WebDriver BiDi yet")]
+    [IgnoreBrowser(Browser.IE, "IE does not support WebDriver BiDi")]
+    [IgnoreBrowser(Browser.Safari, "Safari does not support WebDriver BiDi")]
     public async Task ShouldBeAbleToAddAndRemoveScriptCallbackBinding()
     {
         const string ScriptValue = "alert('Hello world')";
         const string ScriptName = "alert";
 
-        using IJavaScriptEngine jsEngine = new JavaScriptEngine(Driver);
+        RequireBiDi();
+        await using IJavaScriptEngine jsEngine = new JavaScriptEngine(Driver);
 
         var executedBindings = new List<string>();
         jsEngine.JavaScriptCallbackExecuted += AddToList;
-        await jsEngine.AddInitializationScript(ScriptName, ScriptValue);
-        await jsEngine.StartEventMonitoring();
+        await jsEngine.AddInitializationScriptAsync(ScriptName, ScriptValue);
+        await jsEngine.StartEventMonitoringAsync();
 
         await Driver.Navigate().RefreshAsync();
         await (await Driver.SwitchTo().AlertAsync()).AcceptAsync();
 
-        await jsEngine.AddScriptCallbackBinding(ScriptName);
+        await jsEngine.AddScriptCallbackBindingAsync(ScriptName);
 
         await Driver.Navigate().RefreshAsync();
         Assert.That(async () => await (await Driver.SwitchTo().AlertAsync()).AcceptAsync(), Throws.TypeOf<NoAlertPresentException>());
@@ -584,11 +587,11 @@ public class ExecutingJavascriptTests : DriverTestFixture
         Assert.That(jsEngine.ScriptCallbackBindings, Does.Contain(ScriptName));
         oldCount = executedBindings.Count;
 
-        await jsEngine.RemoveScriptCallbackBinding(ScriptName);
+        await jsEngine.RemoveScriptCallbackBindingAsync(ScriptName);
         Assert.That(jsEngine.ScriptCallbackBindings, Is.Empty);
-        await jsEngine.AddScriptCallbackBinding(ScriptName);
+        await jsEngine.AddScriptCallbackBindingAsync(ScriptName);
         Assert.That(jsEngine.ScriptCallbackBindings, Does.Contain(ScriptName));
-        await jsEngine.ClearScriptCallbackBindings();
+        await jsEngine.ClearScriptCallbackBindingsAsync();
         Assert.That(jsEngine.ScriptCallbackBindings, Is.Empty);
 
         jsEngine.JavaScriptCallbackExecuted -= AddToList;

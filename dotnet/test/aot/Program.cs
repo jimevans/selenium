@@ -58,6 +58,7 @@ internal static class Program
                 await CheckErrorsAsync(driver);
                 if (usesBiDi)
                 {
+                    await CheckJavaScriptEngineAsync(driver);
                     await CheckNetworkAsync(driver, server.Address);
                 }
             }
@@ -176,6 +177,22 @@ internal static class Program
         }
 
         Check("error", error, nameof(NoSuchElementException));
+    }
+
+    private static async Task CheckJavaScriptEngineAsync(WebDriver driver)
+    {
+        await using JavaScriptEngine engine = new(driver);
+        TaskCompletionSource<string?> message = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<string> change = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        engine.JavaScriptConsoleApiCalled += (_, e) => message.TrySetResult(e.MessageContent);
+        engine.DomMutated += (_, e) => change.TrySetResult(e.AttributeData.AttributeValue);
+        await engine.StartEventMonitoringAsync();
+        await engine.EnableDomMutationMonitoringAsync();
+
+        PinnedScript script = await engine.PinScriptAsync("console.log(arguments[0]); document.body.title = arguments[0]; return arguments[0];");
+        Check("pinned script", await driver.ExecuteScriptAsync(script, "cheese"), "cheese");
+        Check("console message", await message.Task.WaitAsync(TimeSpan.FromSeconds(30)), "cheese");
+        Check("changed attribute", await change.Task.WaitAsync(TimeSpan.FromSeconds(30)), "cheese");
     }
 
     private static async Task CheckNetworkAsync(WebDriver driver, string address)

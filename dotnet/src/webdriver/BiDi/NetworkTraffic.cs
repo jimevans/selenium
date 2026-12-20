@@ -29,7 +29,7 @@ internal sealed class NetworkTraffic
     private const string ResponseCompleted = "network.responseCompleted";
     private const string AuthRequired = "network.authRequired";
 
-    private readonly NetworkSubscriptions subscriptions;
+    private readonly EventSubscriptions subscriptions;
     private readonly RequestInterception requests;
     private readonly ResponseInterception responses;
     private readonly AuthenticationInterception authentication;
@@ -41,7 +41,7 @@ internal sealed class NetworkTraffic
     public NetworkTraffic(BiDiSession session)
     {
         NetworkAnswer answer = new(session, this.Errors);
-        this.subscriptions = new NetworkSubscriptions(session);
+        this.subscriptions = session.Subscriptions;
         this.requests = new RequestInterception(session, this.Errors, answer);
         this.responses = new ResponseInterception(session, this.Errors, answer);
         this.authentication = new AuthenticationInterception(session, this.Errors, answer);

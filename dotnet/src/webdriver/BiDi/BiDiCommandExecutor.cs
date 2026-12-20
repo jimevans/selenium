@@ -59,6 +59,11 @@ internal sealed class BiDiCommandExecutor : ICommandExecutor
     public ICommandExecutor HttpExecutor => this.httpExecutor;
 
     /// <summary>
+    /// Gets the BiDi session, or <see langword="null"/> if there is none.
+    /// </summary>
+    public BiDiSession? Session => this.session;
+
+    /// <summary>
     /// Gets the BiDi connection, or <see langword="null"/> if the session does not use BiDi.
     /// </summary>
     public BiDiDriver? Connection => this.session?.Connection;
@@ -67,6 +72,22 @@ internal sealed class BiDiCommandExecutor : ICommandExecutor
     /// Gets everything that deals with network traffic, or <see langword="null"/> if the session does not use BiDi.
     /// </summary>
     public NetworkTraffic? Network => this.runner?.Network;
+
+    /// <summary>
+    /// Finds the driver inside any that wrap it.
+    /// </summary>
+    /// <param name="driver">The driver, or an object that wraps it.</param>
+    /// <returns>The driver.</returns>
+    public static IWebDriver Unwrap(IWebDriver driver)
+    {
+        IWebDriver unwrapped = driver;
+        while (unwrapped is IWrapsDriver wrapper)
+        {
+            unwrapped = wrapper.WrappedDriver;
+        }
+
+        return unwrapped;
+    }
 
     /// <inheritdoc/>
     public bool TryAddCommand(string commandName, [NotNullWhen(true)] CommandInfo? info)

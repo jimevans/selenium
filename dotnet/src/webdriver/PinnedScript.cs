@@ -59,7 +59,7 @@ public sealed class PinnedScript
 
     internal static string MakeCreationScript(string scriptHandle, string scriptSource)
     {
-        return string.Format(CultureInfo.InvariantCulture, "function __webdriver_{0}(arguments) {{ {1} }}", scriptHandle, scriptSource);
+        return string.Format(CultureInfo.InvariantCulture, "() => {{ globalThis.__webdriver_{0} = function (arguments) {{ {1}\n}} }}", scriptHandle, scriptSource);
     }
 
     /// <summary>
@@ -75,7 +75,7 @@ public sealed class PinnedScript
     /// </summary>
     internal string MakeRemovalScript()
     {
-        return string.Format(CultureInfo.InvariantCulture, "__webdriver_{0} = undefined", this.Handle);
+        return string.Format(CultureInfo.InvariantCulture, "() => {{ delete globalThis.__webdriver_{0} }}", this.Handle);
     }
 
     /// <summary>

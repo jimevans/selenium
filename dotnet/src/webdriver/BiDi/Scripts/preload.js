@@ -27,6 +27,7 @@ import * as elements from './elements.js'
 import * as input from './input.js'
 import * as navigation from './navigation.js'
 import { prepareClick } from './click.js'
+import { observeAttributes, stopObservingAttributes } from './mutations.js'
 import { classicError, createAnswer, createErrorAnswer, readArguments } from './values.js'
 
 const functions = { ...elements, ...input, ...navigation, clear, findElements, getText, isDisplayed, prepareClick }
@@ -42,6 +43,6 @@ async function call(name, json, ...nodes) {
 }
 
 if (!globalThis.__selenium) {
-  globalThis.__selenium = { call }
+  globalThis.__selenium = { call, observeAttributes, stopObservingAttributes }
   navigation.startCounting()
 }

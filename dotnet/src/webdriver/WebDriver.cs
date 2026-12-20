@@ -159,6 +159,16 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     internal bool UsesBiDi => this.CommandExecutor is BiDi.BiDiCommandExecutor { Connection: not null };
 
     /// <summary>
+    /// Creates an element from its ID.
+    /// </summary>
+    /// <param name="id">The ID.</param>
+    /// <returns>The element.</returns>
+    internal IWebElement CreateElement(string id)
+    {
+        return this.ElementFactory.CreateElement(new() { [WebElement.ElementReferencePropertyName] = id });
+    }
+
+    /// <summary>
     /// Gets or sets the factory object used to create instances of <see cref="WebElement"/>
     /// or its subclasses.
     /// </summary>
