@@ -4,6 +4,7 @@
     <Project Path="src/webdriver/Selenium.WebDriver.csproj" />
   </Folder>
   <Folder Name="/test/">
+    <Project Path="test/aot/Selenium.Aot.csproj" />
     <Project Path="test/remote/Selenium.WebDriver.Remote.Tests.csproj" />
     <Project Path="test/support/Selenium.Support.Tests.csproj" />
     <Project Path="test/unit/webdriver/Selenium.WebDriver.UnitTests.csproj" />

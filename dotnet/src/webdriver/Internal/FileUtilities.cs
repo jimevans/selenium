@@ -19,7 +19,6 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Reflection;
 using OpenQA.Selenium.Internal.Logging;
 
 namespace OpenQA.Selenium.Internal;
@@ -158,20 +157,23 @@ internal static class FileUtilities
     }
 
     /// <summary>
+    /// Gets the directory that this assembly was loaded from.
+    /// </summary>
+    /// <returns>The directory, or <see langword="null"/> if the assembly is part of a single-file or native application.</returns>
+    [UnconditionalSuppressMessage("SingleFile", "IL3000", Justification = "Callers handle an assembly that has no location.")]
+    public static string? GetAssemblyDirectory()
+    {
+        string assemblyLocation = typeof(FileUtilities).Assembly.Location;
+        return string.IsNullOrEmpty(assemblyLocation) ? null : Path.GetDirectoryName(assemblyLocation);
+    }
+
+    /// <summary>
     /// Gets the directory of the currently executing assembly.
     /// </summary>
     /// <returns>The directory of the currently executing assembly.</returns>
     public static string GetCurrentDirectory()
     {
-        Assembly executingAssembly = typeof(FileUtilities).Assembly;
-        string? location = null;
-
-        // Make sure not to call Path.GetDirectoryName if assembly location is null or empty
-        string assemblyLocation = executingAssembly.Location;
-        if (!string.IsNullOrEmpty(assemblyLocation))
-        {
-            location = Path.GetDirectoryName(assemblyLocation);
-        }
+        string? location = GetAssemblyDirectory();
 
         if (string.IsNullOrEmpty(location))
         {
@@ -190,7 +192,7 @@ internal static class FileUtilities
         // If we're shadow copying, get the directory from the codebase instead
         if (AppDomain.CurrentDomain.ShadowCopyFiles)
         {
-            var codeBase = executingAssembly.CodeBase;
+            var codeBase = typeof(FileUtilities).Assembly.CodeBase;
 
             if (codeBase is not null)
             {

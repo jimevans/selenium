@@ -85,6 +85,7 @@ csharp_sourcelink_library(
         "**/*.cs",
     ]) + ["//dotnet/src/webdriver/DevTools:srcs"] + devtools_version_targets(),
     out = "Selenium.WebDriver",
+    analyzer_configs = ["aot.globalconfig"],
     defines = [
         "NET8_0_OR_GREATER",
         "NET10_0_OR_GREATER",
@@ -100,6 +101,7 @@ csharp_sourcelink_library(
         "//dotnet:__subpackages__",
     ],
     deps = [
+        nuget_package("Microsoft.NET.ILLink.Tasks"),
         nuget_package("WebDriverBiDi"),
     ],
 )

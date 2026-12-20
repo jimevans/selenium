@@ -19,3 +19,13 @@ nuget System.Diagnostics.DiagnosticSource 6.0.0
 nuget System.Text.Json 11.0.1
 nuget Runfiles 0.14.0
 nuget WebDriverBiDi 0.0.66
+
+# Checks that Selenium works in native AOT applications. Keep these on one version.
+nuget Microsoft.DotNet.ILCompiler 10.0.16
+nuget Microsoft.NET.ILLink.Tasks 10.0.16
+nuget Microsoft.NETCore.App.Runtime.NativeAOT.linux-x64 10.0.16
+nuget Microsoft.NETCore.App.Runtime.NativeAOT.osx-arm64 10.0.16
+nuget Microsoft.NETCore.App.Runtime.linux-x64 10.0.16
+nuget Microsoft.NETCore.App.Runtime.osx-arm64 10.0.16
+nuget runtime.linux-x64.Microsoft.DotNet.ILCompiler 10.0.16
+nuget runtime.osx-arm64.Microsoft.DotNet.ILCompiler 10.0.16
