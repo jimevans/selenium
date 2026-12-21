@@ -703,7 +703,7 @@ public class WebElement : IWebElement, IFindsElement, IWrapsDriver, ILocatable, 
 
         Response commandResponse = await this.ExecuteAsync(DriverCommand.GetElementAttribute, parameters, cancellationToken).ConfigureAwait(false);
 
-        return commandResponse.Value?.ToString();
+        return ScriptValueText.From(commandResponse.Value);
     }
 
     /// <summary>
@@ -713,6 +713,10 @@ public class WebElement : IWebElement, IFindsElement, IWrapsDriver, ILocatable, 
     /// <returns>The JavaScript property's current value. Returns a <see langword="null"/> if the
     /// value is not set or the property does not exist.</returns>
     /// <exception cref="StaleElementReferenceException">Thrown when the target element is no longer valid in the document DOM.</exception>
+    /// <remarks>
+    /// The value is returned as text: booleans as <c>true</c> or <c>false</c>, numbers in the invariant culture,
+    /// lists as <c>[a, b]</c> and objects as <c>{name=value, other=value}</c>, as the Java bindings write them.
+    /// </remarks>
     [Obsolete("Use GetDomPropertyAsync instead.")]
     public virtual string? GetDomProperty(string propertyName)
     {
@@ -727,6 +731,10 @@ public class WebElement : IWebElement, IFindsElement, IWrapsDriver, ILocatable, 
     /// <returns>A task that represents the asynchronous operation. The task result contains the following: The JavaScript property's current value. Returns a <see langword="null"/> if the
     /// value is not set or the property does not exist.</returns>
     /// <exception cref="StaleElementReferenceException">Thrown when the target element is no longer valid in the document DOM.</exception>
+    /// <remarks>
+    /// The value is returned as text: booleans as <c>true</c> or <c>false</c>, numbers in the invariant culture,
+    /// lists as <c>[a, b]</c> and objects as <c>{name=value, other=value}</c>, as the Java bindings write them.
+    /// </remarks>
     public virtual async Task<string?> GetDomPropertyAsync(string propertyName, CancellationToken cancellationToken = default)
     {
         Dictionary<string, object> parameters = new Dictionary<string, object>();
@@ -735,7 +743,7 @@ public class WebElement : IWebElement, IFindsElement, IWrapsDriver, ILocatable, 
 
         Response commandResponse = await this.ExecuteAsync(DriverCommand.GetElementProperty, parameters, cancellationToken).ConfigureAwait(false);
 
-        return commandResponse.Value?.ToString();
+        return ScriptValueText.From(commandResponse.Value);
     }
 
     /// <summary>

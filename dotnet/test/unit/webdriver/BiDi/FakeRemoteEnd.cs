@@ -92,7 +92,7 @@ public sealed class FakeRemoteEnd : IAsyncDisposable
     /// <summary>
     /// Gets the values that classic commands return, by the end of their path. Others return null.
     /// </summary>
-    public ConcurrentDictionary<string, string> HttpValues { get; } = new();
+    public ConcurrentDictionary<string, JsonNode> HttpValues { get; } = new();
 
     /// <summary>
     /// Gets or sets the page load strategy that new sessions report.
@@ -245,11 +245,11 @@ public sealed class FakeRemoteEnd : IAsyncDisposable
             value = new JsonObject { ["sessionId"] = $"session-{Interlocked.Increment(ref this.sessionCount)}", ["capabilities"] = capabilities };
         }
 
-        foreach (KeyValuePair<string, string> entry in this.HttpValues)
+        foreach (KeyValuePair<string, JsonNode> entry in this.HttpValues)
         {
             if (context.Request.Path.Value.EndsWith(entry.Key, StringComparison.Ordinal))
             {
-                value = entry.Value;
+                value = entry.Value?.DeepClone();
             }
         }
 

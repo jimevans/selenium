@@ -386,6 +386,10 @@ public interface IWebElement : ISearchContext
     /// <returns>The JavaScript property's current value. Returns a <see langword="null"/> if the
     /// value is not set or the property does not exist.</returns>
     /// <exception cref="StaleElementReferenceException">Thrown when the target element is no longer valid in the document DOM.</exception>
+    /// <remarks>
+    /// The value is returned as text: booleans as <c>true</c> or <c>false</c>, numbers in the invariant culture,
+    /// lists as <c>[a, b]</c> and objects as <c>{name=value, other=value}</c>, as the Java bindings write them.
+    /// </remarks>
     [Obsolete("Use GetDomPropertyAsync instead.")]
     string? GetDomProperty(string propertyName);
 
@@ -397,6 +401,10 @@ public interface IWebElement : ISearchContext
     /// <returns>A task that represents the asynchronous operation. The task result contains the following: The JavaScript property's current value. Returns a <see langword="null"/> if the
     /// value is not set or the property does not exist.</returns>
     /// <exception cref="StaleElementReferenceException">Thrown when the target element is no longer valid in the document DOM.</exception>
+    /// <remarks>
+    /// The value is returned as text: booleans as <c>true</c> or <c>false</c>, numbers in the invariant culture,
+    /// lists as <c>[a, b]</c> and objects as <c>{name=value, other=value}</c>, as the Java bindings write them.
+    /// </remarks>
     Task<string?> GetDomPropertyAsync(string propertyName, CancellationToken cancellationToken = default);
 
     /// <summary>
