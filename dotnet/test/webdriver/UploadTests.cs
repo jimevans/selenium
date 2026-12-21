@@ -17,8 +17,6 @@
 // under the License.
 // </copyright>
 
-using OpenQA.Selenium.Testing.NUnit.Environment;
-
 namespace OpenQA.Selenium.Tests;
 
 [TestFixture]
@@ -124,12 +122,9 @@ public class UploadTests : DriverTestFixture
 
     private void CreateTempFile(string content)
     {
-        string testFileName = System.IO.Path.Combine(EnvironmentManager.Instance.CurrentDirectory, "webdriver.tmp");
+        // A name of its own, so that runs at the same time do not delete each other's file.
+        string testFileName = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"webdriver-{Guid.NewGuid():N}.tmp");
         testFile = new System.IO.FileInfo(testFileName);
-        if (testFile.Exists)
-        {
-            testFile.Delete();
-        }
         System.IO.StreamWriter testFileWriter = testFile.CreateText();
         testFileWriter.WriteLine(content);
         testFileWriter.Close();
