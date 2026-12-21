@@ -117,7 +117,8 @@ public class DriverFactory
                 chromeOptions.AddUserProfilePreference("download.default_directory", downloadDirectory.Value);
                 if (this.headless)
                 {
-                    chromeOptions.AddArgument("--headless");
+                    // Headless Chromium otherwise starts on an 800x600 screen, with a viewport too short for some test pages.
+                    chromeOptions.AddArguments("--headless", "--window-size=1366,768");
                 }
                 if (!string.IsNullOrEmpty(this.browserBinaryLocation))
                 {
@@ -135,7 +136,8 @@ public class DriverFactory
                 edgeOptions.AddUserProfilePreference("download.default_directory", downloadDirectory.Value);
                 if (this.headless)
                 {
-                    edgeOptions.AddArgument("--headless");
+                    // Headless Chromium otherwise starts on an 800x600 screen, with a viewport too short for some test pages.
+                    edgeOptions.AddArguments("--headless", "--window-size=1366,768");
                 }
                 if (!string.IsNullOrEmpty(this.browserBinaryLocation))
                 {
