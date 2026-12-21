@@ -481,7 +481,7 @@ public class FrameSwitchingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "Chrome driver throws NoSuchElementException")]
+    [IgnoreBrowser(Browser.Chrome, "Chrome driver throws NoSuchElementException", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.Edge, "Edge driver throws NoSuchElementException")]
     [IgnoreBrowser(Browser.IE, "IE driver throws NoSuchElementException")]
     public async Task ShouldNotBeAbleToDoAnythingTheFrameIsDeletedFromUnderUs()
@@ -577,7 +577,7 @@ public class FrameSwitchingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox)]
+    [IgnoreBrowser(Browser.Firefox, OnlyOverClassicHttp = true)]
     public async Task ShouldBeAbleToSelectAFrameByName()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);

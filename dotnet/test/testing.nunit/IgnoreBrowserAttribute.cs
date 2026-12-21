@@ -36,6 +36,11 @@ public class IgnoreBrowserAttribute(Browser browser) : NUnitAttribute, IApplyToT
 
     public string Reason { get; } = string.Empty;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the test only fails over classic HTTP, and so runs over WebDriver BiDi.
+    /// </summary>
+    public bool OnlyOverClassicHttp { get; set; }
+
     public void ApplyToTest(Test test)
     {
         if (test.RunState != RunState.NotRunnable)
@@ -52,9 +57,11 @@ public class IgnoreBrowserAttribute(Browser browser) : NUnitAttribute, IApplyToT
 
             foreach (IgnoreBrowserAttribute browserToIgnoreAttr in ignoreAttributes)
             {
-                if (browserToIgnoreAttr != null && IgnoreTestForBrowser(browserToIgnoreAttr.Value))
+                if (browserToIgnoreAttr != null
+                    && IgnoreTestForBrowser(browserToIgnoreAttr.Value)
+                    && (!browserToIgnoreAttr.OnlyOverClassicHttp || EnvironmentManager.UsesClassicHttp))
                 {
-                    string ignoreReason = "Ignoring browser " + EnvironmentManager.Instance.Browser.ToString() + ".";
+                    string ignoreReason = "Ignoring browser " + EnvironmentManager.Instance.Browser.ToString() + (browserToIgnoreAttr.OnlyOverClassicHttp ? " over classic HTTP." : ".");
                     if (!string.IsNullOrEmpty(browserToIgnoreAttr.Reason))
                     {
                         ignoreReason = ignoreReason + " " + browserToIgnoreAttr.Reason;

@@ -636,7 +636,7 @@ public class ExecutingJavascriptTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "Browser does not return Date object.")]
+    [IgnoreBrowser(Browser.Chrome, "Browser does not return Date object.", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.Edge, "Browser does not return Date object.")]
     public async Task ShouldBeAbleToReturnADateObject()
     {

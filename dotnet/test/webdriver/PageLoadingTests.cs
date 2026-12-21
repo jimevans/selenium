@@ -299,7 +299,7 @@ public class PageLoadingTests : DriverTestFixture
     /// </summary>
     [Test]
     [IgnoreBrowser(Browser.IE, "Browser does, in fact, hang in this case.")]
-    [IgnoreBrowser(Browser.Firefox, "Browser does, in fact, hang in this case.")]
+    [IgnoreBrowser(Browser.Firefox, "Browser does, in fact, hang in this case.", OnlyOverClassicHttp = true)]
     public async Task ShouldNotHangIfDocumentOpenCallIsNeverFollowedByDocumentCloseCall()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.DocumentWrite);

@@ -435,7 +435,7 @@ public class ElementFindingTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Driver does not support XML namespaces in XPath")]
-    [IgnoreBrowser(Browser.Firefox, "Driver does not support XML namespaces in XPath")]
+    [IgnoreBrowser(Browser.Firefox, "Driver does not support XML namespaces in XPath", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.Safari, "Not yet implemented")]
     public async Task ShouldBeAbleToFindElementByXPathWithNamespace()
     {

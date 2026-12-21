@@ -226,7 +226,7 @@ public class ClickTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1502636")]
+    [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1502636", OnlyOverClassicHttp = true)]
     public async Task CanClickAnImageMapArea()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("click_tests/google_map.html"));
@@ -256,7 +256,7 @@ public class ClickTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1937115")]
+    [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1937115", OnlyOverClassicHttp = true)]
     public async Task ShouldBeAbleToClickOnAnElementInFrameGreaterThanTwoViewports()
     {
         string url = Urls.WhereIs("click_too_big_in_frame.html");

@@ -84,9 +84,8 @@ public class DriverFactory
             }
         }
 
-        if (System.Environment.GetEnvironmentVariable("SELENIUM_TEST_PROTOCOL") == "http")
+        if (EnvironmentManager.UsesClassicHttp)
         {
-            // Runs the tests over classic HTTP: bazel test --test_env=SELENIUM_TEST_PROTOCOL=http
             options.UseWebSocketUrl ??= false;
         }
 

@@ -188,7 +188,7 @@ public class CorrectEventFiringTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox)]
+    [IgnoreBrowser(Browser.Firefox, OnlyOverClassicHttp = true)]
     public async Task ShouldEmitOnChangeEventsWhenSelectingElements()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);

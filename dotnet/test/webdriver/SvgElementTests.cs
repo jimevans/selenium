@@ -25,7 +25,7 @@ namespace OpenQA.Selenium.Tests;
 public class SvgElementTests : DriverTestFixture
 {
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "wontfix: https://bugzilla.mozilla.org/show_bug.cgi?id=1428780")]
+    [IgnoreBrowser(Browser.Firefox, "wontfix: https://bugzilla.mozilla.org/show_bug.cgi?id=1428780", OnlyOverClassicHttp = true)]
     public async Task ShouldClickOnGraphVisualElements()
     {
         if (await TestUtilities.IsOldIE(Driver))

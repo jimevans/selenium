@@ -123,7 +123,7 @@ public class FormHandlingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox)]
+    [IgnoreBrowser(Browser.Firefox, OnlyOverClassicHttp = true)]
     public async Task ShouldSubmitAFormUsingTheNewlineLiteral()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);

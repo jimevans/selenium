@@ -29,7 +29,7 @@ public class ContentEditableTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Browser does not automatically focus body element in frame")]
+    [IgnoreBrowser(Browser.Firefox, "Browser does not automatically focus body element in frame", OnlyOverClassicHttp = true)]
     public async Task TypingIntoAnIFrameWithContentEditableOrDesignModeSet()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.RichTextPage);
@@ -88,7 +88,7 @@ public class ContentEditableTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "Typing into rich text editors broken since 149")]
+    [IgnoreBrowser(Browser.Chrome, "Typing into rich text editors broken since 149", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.Edge, "Typing into rich text editors broken since 149")]
     public async Task ShouldBeAbleToTypeIntoTinyMCE()
     {
@@ -104,7 +104,7 @@ public class ContentEditableTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "Typing into rich text editors broken since 149")]
+    [IgnoreBrowser(Browser.Chrome, "Typing into rich text editors broken since 149", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.Edge, "Typing into rich text editors broken since 149")]
     [IgnoreBrowser(Browser.Firefox, "Driver prepends text in contentEditable areas")]
     [IgnoreBrowser(Browser.IE, "Prepends text")]

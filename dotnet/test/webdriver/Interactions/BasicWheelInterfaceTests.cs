@@ -48,7 +48,7 @@ public class BasicWheelInterfaceTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Incorrectly throws out of bounds exception")]
+    [IgnoreBrowser(Browser.Firefox, "Incorrectly throws out of bounds exception", OnlyOverClassicHttp = true)]
     public async Task ShouldAllowScrollingToAnElement()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.ScrollFrameOutOfViewport);
@@ -62,7 +62,7 @@ public class BasicWheelInterfaceTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Incorrectly throws out of bounds exception")]
+    [IgnoreBrowser(Browser.Firefox, "Incorrectly throws out of bounds exception", OnlyOverClassicHttp = true)]
     public async Task ShouldScrollFromElementByGivenAmount()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.ScrollFrameOutOfViewport);
@@ -80,7 +80,7 @@ public class BasicWheelInterfaceTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Incorrectly throws out of bounds exception")]
+    [IgnoreBrowser(Browser.Firefox, "Incorrectly throws out of bounds exception", OnlyOverClassicHttp = true)]
     public async Task ShouldAllowScrollingFromElementByGivenAmountWithOffset()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.ScrollFrameOutOfViewport);
@@ -164,7 +164,7 @@ public class BasicWheelInterfaceTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Incorrectly throws out of bounds exception")]
+    [IgnoreBrowser(Browser.Firefox, "Incorrectly throws out of bounds exception", OnlyOverClassicHttp = true)]
     public async Task ShouldAllowScrollingToADoubleWrappedElement()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.ScrollFrameOutOfViewport);

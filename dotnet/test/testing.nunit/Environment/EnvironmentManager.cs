@@ -144,6 +144,12 @@ public class EnvironmentManager
 
     public Browser Browser { get; }
 
+    /// <summary>
+    /// Gets a value indicating whether sessions use classic HTTP instead of WebDriver BiDi:
+    /// bazel test --test_env=SELENIUM_TEST_PROTOCOL=http
+    /// </summary>
+    public static bool UsesClassicHttp => System.Environment.GetEnvironmentVariable("SELENIUM_TEST_PROTOCOL") == "http";
+
     internal TestEnvironment Configuration { get; }
 
     public string BrowserLocation { get; }

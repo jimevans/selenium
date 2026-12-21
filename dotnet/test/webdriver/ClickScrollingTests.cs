@@ -71,7 +71,7 @@ public class ClickScrollingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013")]
+    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013", OnlyOverClassicHttp = true)]
     public async Task ShouldBeAbleToClickOnAnElementHiddenByDoubleOverflow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scrolling_tests/page_with_double_overflow_auto.html"));
@@ -91,7 +91,7 @@ public class ClickScrollingTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Scroll bar gets in they way of clicking center element")]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013")]
+    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013", OnlyOverClassicHttp = true)]
     public async Task ShouldBeAbleToClickOnAnElementPartiallyHiddenByOverflow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scrolling_tests/page_with_partially_hidden_element.html"));
@@ -112,7 +112,7 @@ public class ClickScrollingTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.IE, "IE is scrolling Button2 to top of screen instead of bottom of screen as per spec")]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013")]
+    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013", OnlyOverClassicHttp = true)]
     public async Task ShouldNotScrollIfAlreadyScrolledAndElementIsInView()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scroll3.html"));
@@ -140,7 +140,7 @@ public class ClickScrollingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1314462")]
+    [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1314462", OnlyOverClassicHttp = true)]
     public async Task ShouldBeAbleToClickElementInAFrameThatIsOutOfView()
     {
         try
@@ -192,7 +192,7 @@ public class ClickScrollingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013")]
+    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013", OnlyOverClassicHttp = true)]
     public async Task ShouldBeAbleToClickElementThatIsOutOfViewInANestedFrame()
     {
         try
@@ -211,7 +211,7 @@ public class ClickScrollingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013")]
+    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2013", OnlyOverClassicHttp = true)]
     public async Task ShouldBeAbleToClickElementThatIsOutOfViewInANestedFrameThatIsOutOfView()
     {
         try
@@ -239,7 +239,7 @@ public class ClickScrollingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1314462")]
+    [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1314462", OnlyOverClassicHttp = true)]
     public async Task ShouldBeAbleToClickElementInATallFrame()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("scrolling_tests/page_with_tall_frame.html"));

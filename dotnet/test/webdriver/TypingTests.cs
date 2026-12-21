@@ -308,7 +308,7 @@ public class TypingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/646")]
+    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/646", OnlyOverClassicHttp = true)]
     public async Task NumericShiftKeys()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
@@ -338,7 +338,7 @@ public class TypingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/646")]
+    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/646", OnlyOverClassicHttp = true)]
     public async Task UppercaseAlphaKeys()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
@@ -355,7 +355,7 @@ public class TypingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/646")]
+    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/646", OnlyOverClassicHttp = true)]
     public async Task AllPrintableKeys()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
@@ -469,7 +469,7 @@ public class TypingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/646")]
+    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/646", OnlyOverClassicHttp = true)]
     public async Task ChordControlHomeShiftEndDelete()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
@@ -648,7 +648,7 @@ public class TypingTests : DriverTestFixture
     // Tests below here are not included in the Java test suite
     //------------------------------------------------------------------
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Browser does not automatically focus body element in frame")]
+    [IgnoreBrowser(Browser.Firefox, "Browser does not automatically focus body element in frame", OnlyOverClassicHttp = true)]
     public async Task TypingIntoAnIFrameWithContentEditableOrDesignModeSet()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.RichTextPage);
@@ -710,7 +710,7 @@ public class TypingTests : DriverTestFixture
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    [IgnoreBrowser(Browser.Chrome, "Typing into rich text editors broken since 149")]
+    [IgnoreBrowser(Browser.Chrome, "Typing into rich text editors broken since 149", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.Edge, "Typing into rich text editors broken since 149")]
     public async Task ShouldBeAbleToTypeIntoTinyMCE()
     {

@@ -101,7 +101,7 @@ public class ImplicitWaitTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Driver does not implement waiting for element visible for interaction")]
-    [IgnoreBrowser(Browser.Firefox, "Driver does not implement waiting for element visible for interaction")]
+    [IgnoreBrowser(Browser.Firefox, "Driver does not implement waiting for element visible for interaction", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.Safari, "Driver does not implement waiting for element visible for interaction")]
     public async Task ShouldImplicitlyWaitForAnElementToBeVisibleBeforeInteracting()
     {
