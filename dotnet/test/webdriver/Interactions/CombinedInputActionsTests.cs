@@ -460,4 +460,58 @@ public class CombinedInputActionsTests : DriverTestFixture
 
         await WaitForAsync(async () => { return await Driver.GetTitleAsync() == "XHTML Test Page"; }, "Browser title is not 'XHTML Test Page'");
     }
+
+    [Test]
+    [IgnoreBrowser(Browser.IE, "IE does not support pen input")]
+    [IgnoreBrowser(Browser.Firefox, "Firefox does not support pen pointers")]
+    [IgnoreBrowser(Browser.Safari, "Not yet implemented")]
+    public async Task ShouldSelectOptionsWithBothAPenAndAMouse()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.FormSelectionPage);
+        ReadOnlyCollection<IWebElement> options = await Driver.FindElementsAsync(By.TagName("option"));
+
+        IAction selectThreeOptions = new Actions(Driver)
+            .SetActivePointer(PointerKind.Pen, "default pen")
+            .Click(options[1])
+            .KeyDown(Keys.Shift)
+            .Click(options[1])
+            .SetActivePointer(PointerKind.Mouse, "default mouse")
+            .Click(options[3])
+            .KeyUp(Keys.Shift)
+            .Build();
+        await selectThreeOptions.PerformAsync();
+
+        await (await Driver.FindElementAsync(By.Name("showselected"))).ClickAsync();
+
+        IWebElement resultElement = await Driver.FindElementAsync(By.Id("result"));
+        Assert.That(await resultElement.GetTextAsync(), Is.EqualTo("roquefort parmigiano cheddar"), "Should have picked the last three options");
+    }
+
+    [Test]
+    [IgnoreBrowser(Browser.IE, "IE does not support pen input")]
+    [IgnoreBrowser(Browser.Firefox, "Firefox does not support pen pointers")]
+    [IgnoreBrowser(Browser.Safari, "Not yet implemented")]
+    public async Task ControlClickingWithMultiplePointers()
+    {
+        string controlModifier = RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? Keys.Command : Keys.Control;
+
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectableItemsPage);
+        IWebElement reportingElement = await Driver.FindElementAsync(By.Id("infodiv"));
+        Assert.That(await reportingElement.GetTextAsync(), Is.EqualTo("no info"));
+
+        ReadOnlyCollection<IWebElement> listItems = await Driver.FindElementsAsync(By.TagName("li"));
+        IAction selectThreeItems = new Actions(Driver)
+            .KeyDown(controlModifier)
+            .SetActivePointer(PointerKind.Pen, "default pen")
+            .Click(listItems[1])
+            .SetActivePointer(PointerKind.Mouse, "default mouse")
+            .Click(listItems[3])
+            .SetActivePointer(PointerKind.Pen, "default pen")
+            .Click(listItems[5])
+            .KeyUp(controlModifier)
+            .Build();
+        await selectThreeItems.PerformAsync();
+
+        Assert.That(await reportingElement.GetTextAsync(), Is.EqualTo("#item2 #item4 #item6"));
+    }
 }

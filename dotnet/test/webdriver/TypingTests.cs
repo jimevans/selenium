@@ -752,4 +752,22 @@ public class TypingTests : DriverTestFixture
     {
         return RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? Keys.Down : Keys.End;
     }
+
+    [Test]
+    public async Task CanTypeSingleNewLineCharacterIntoTextArea()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("emptyTextArea"));
+        await element.SendKeysAsync("\n");
+        await WaitForAsync(async () => await element.GetDomPropertyAsync("value") == "\n", "The text area did not get the new line");
+    }
+
+    [Test]
+    public async Task CanTypeMultipleNewLineCharactersIntoTextArea()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("emptyTextArea"));
+        await element.SendKeysAsync("\n\n\n");
+        await WaitForAsync(async () => await element.GetDomPropertyAsync("value") == "\n\n\n", "The text area did not get the new lines");
+    }
 }

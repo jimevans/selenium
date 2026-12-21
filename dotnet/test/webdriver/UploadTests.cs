@@ -129,4 +129,55 @@ public class UploadTests : DriverTestFixture
         testFileWriter.WriteLine(content);
         testFileWriter.Close();
     }
+
+    [Test]
+    [IgnoreBrowser(Browser.Safari, "Returns wrong text of the frame body")]
+    public async Task ShouldAllowUploadingSeveralFiles()
+    {
+        string[] contents = ["first " + LoremIpsumText, "second " + LoremIpsumText, "third " + LoremIpsumText];
+        List<string> paths = [];
+        try
+        {
+            foreach (string content in contents)
+            {
+                string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"webdriver-{Guid.NewGuid():N}.html");
+                System.IO.File.WriteAllText(path, "<div>" + content + "</div>");
+                paths.Add(path);
+            }
+
+            await Driver.Navigate().GoToUrlAsync(Urls.UploadPage);
+            await (await Driver.FindElementAsync(By.Id("upload"))).SendKeysAsync(string.Join("\n", paths));
+            await (await Driver.FindElementAsync(By.Id("go"))).ClickAsync();
+
+            await Driver.SwitchTo().FrameAsync("upload_target");
+            string expected = string.Join("\n", contents);
+            await WaitForAsync(async () => await (await Driver.FindElementAsync(By.XPath("//body"))).GetTextAsync() == expected, "The uploaded files did not appear");
+        }
+        finally
+        {
+            await Driver.SwitchTo().DefaultContentAsync();
+            foreach (string path in paths)
+            {
+                System.IO.File.Delete(path);
+            }
+        }
+    }
+
+    [Test]
+    [IgnoreBrowser(Browser.Chrome, "Chrome 153+ raises a JavaScript focus error instead of ElementNotInteractable", OnlyOverClassicHttp = true)]
+    [IgnoreBrowser(Browser.Edge, "Edge 153+ raises a JavaScript focus error instead of ElementNotInteractable")]
+    public async Task ShouldNotUploadWithAnInvisibleFileInputWhenStrictFileInteractabilityIsOn()
+    {
+        IWebDriver strictDriver = await CreateDriverInstanceAsync(configureOptions: options => options.UseStrictFileInteractability = true);
+        try
+        {
+            await strictDriver.Navigate().GoToUrlAsync(Urls.WhereIs("upload_invisible.html"));
+            IWebElement input = await strictDriver.FindElementAsync(By.Id("upload"));
+            Assert.That(async () => await input.SendKeysAsync(testFile.FullName), Throws.InstanceOf<ElementNotInteractableException>());
+        }
+        finally
+        {
+            await strictDriver.QuitAsync();
+        }
+    }
 }

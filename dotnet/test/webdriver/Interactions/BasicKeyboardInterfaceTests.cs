@@ -361,4 +361,34 @@ public class BasicKeyboardInterfaceTests : DriverTestFixture
         string actual = await el.GetCssValueAsync("background-color");
         Assert.That(actual, Is.EqualTo(hexValue).Or.EqualTo(rgbValue).Or.EqualTo(rgbaValue));
     }
+
+    [Test]
+    [IgnoreBrowser(Browser.Safari, "Not yet implemented")]
+    public async Task ShouldAllowBasicKeyboardInputOnActiveElement()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        IWebElement keyReporter = await Driver.FindElementAsync(By.Id("keyReporter"));
+        await keyReporter.ClickAsync();
+
+        await new Actions(Driver).SendKeys("abc def").Build().PerformAsync();
+
+        await WaitForAsync(async () => await keyReporter.GetDomPropertyAsync("value") == "abc def", "The keys did not reach the active element");
+    }
+
+    [Test]
+    public async Task ShouldMoveTheCaretWithTheLeftArrow()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("single_text_input.html"));
+        IWebElement textInput = await Driver.FindElementAsync(By.Id("textInput"));
+
+        await textInput.SendKeysAsync("bfmtv.frest");
+        for (int i = 0; i < 3; i++)
+        {
+            await textInput.SendKeysAsync(Keys.Left);
+        }
+
+        await textInput.SendKeysAsync(Keys.Space);
+
+        Assert.That(await textInput.GetDomPropertyAsync("value"), Is.EqualTo("bfmtv.fr est"));
+    }
 }

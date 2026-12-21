@@ -17,6 +17,8 @@
 // under the License.
 // </copyright>
 
+using System.Runtime.InteropServices;
+
 namespace OpenQA.Selenium.Tests;
 
 [TestFixture]
@@ -95,5 +97,28 @@ public class I18Tests : DriverTestFixture
         string text = await (await Driver.FindElementAsync(By.TagName("body"))).GetTextAsync();
 
         Assert.That(text, Is.EqualTo(shalom));
+    }
+
+    [Test]
+    [IgnoreBrowser(Browser.IE, "Not yet implemented")]
+    [IgnoreBrowser(Browser.Chrome, "Not yet implemented")]
+    [IgnoreBrowser(Browser.Edge, "Not yet implemented")]
+    public async Task ShouldBeAbleToInputJapanese()
+    {
+        Assume.That(RuntimeInformation.IsOSPlatform(OSPlatform.Linux), "IME is supported on Linux only.");
+
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement input = await Driver.FindElementAsync(By.Id("working"));
+
+        // This key activates the IBus input method for Japanese by default.
+        await input.SendKeysAsync(Keys.ZenkakuHankaku);
+
+        // The romaji for "Tokyo"; the space tells the input method to convert it.
+        await input.SendKeysAsync("toukyou ");
+        string elementValue = await input.GetDomPropertyAsync("value");
+        await input.SendKeysAsync(Keys.ZenkakuHankaku);
+
+        // Without an input method the romaji stays as it was typed.
+        Assert.That(elementValue, Is.AnyOf("\u6771\u4EAC", Keys.ZenkakuHankaku + "toukyou ", "toukyou "));
     }
 }

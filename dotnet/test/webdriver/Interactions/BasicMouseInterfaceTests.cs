@@ -526,4 +526,13 @@ public class BasicMouseInterfaceTests : DriverTestFixture
             return value == rgb || value == rgba;
         };
     }
+
+    [Test]
+    public async Task MovingPastViewPortThrowsException()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        Assert.That(
+            async () => await new Actions(Driver).MoveByOffset(-1000, -1000).Build().PerformAsync(),
+            Throws.InstanceOf<MoveTargetOutOfBoundsException>());
+    }
 }

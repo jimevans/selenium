@@ -30,11 +30,11 @@ public static class UploadHandler
         var form = await context.Request.ReadFormAsync();
         string content = string.Empty;
 
-        var uploadFile = form.Files["upload"];
-        if (uploadFile is not null)
+        // An input that takes several files sends each of them as a part with the same name.
+        foreach (var uploadFile in form.Files.GetFiles("upload"))
         {
             using var reader = new StreamReader(uploadFile.OpenReadStream());
-            content = await reader.ReadToEndAsync();
+            content += await reader.ReadToEndAsync();
         }
 
         // Slow down the upload so we can verify WebDriver waits.
