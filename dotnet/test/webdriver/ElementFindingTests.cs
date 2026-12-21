@@ -815,7 +815,6 @@ public class ElementFindingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Already updated to https://github.com/w3c/webdriver/issues/1594")]
     public async Task AnElementFoundInADifferentFrameIsStale()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.MissedJsReferencePage);

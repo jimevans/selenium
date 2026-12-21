@@ -50,7 +50,6 @@ public class JavascriptEnabledBrowserTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "Not working properly in Chrome")]
     [IgnoreBrowser(Browser.Edge, "Not working properly in Edge")]
     public async Task ShouldWaitForLoadsToCompleteAfterJavascriptCausesANewPageToLoad()
     {
@@ -62,7 +61,6 @@ public class JavascriptEnabledBrowserTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "Not working properly in Chrome")]
     [IgnoreBrowser(Browser.Edge, "Not working properly in Edge")]
     public async Task ShouldBeAbleToFindElementAfterJavascriptCausesANewPageToLoad()
     {
@@ -140,7 +138,6 @@ public class JavascriptEnabledBrowserTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Window demands focus to work.")]
     public async Task ChangeEventIsFiredAppropriatelyWhenFocusIsLost()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);

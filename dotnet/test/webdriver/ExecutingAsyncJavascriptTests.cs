@@ -341,7 +341,7 @@ public class ExecutingAsyncJavascriptTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Driver chooses not to return text from unhandled alert")]
+    [IgnoreBrowser(Browser.Firefox, "Firefox can run the unfinished script again in the next page, which opens the alert there too")]
     public async Task IncludesAlertTextInUnhandledAlertException()
     {
         await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromSeconds(5));

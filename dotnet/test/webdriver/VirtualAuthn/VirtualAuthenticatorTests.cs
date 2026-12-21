@@ -159,7 +159,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
+    [IgnoreBrowser(Browser.Firefox, "Firefox does not support credentials in virtual authenticators")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
     public async Task ShouldCreateAuthenticator()
     {
@@ -179,7 +179,6 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
     public async Task ShouldRemoveAuthenticator()
     {
@@ -195,7 +194,6 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
     public async Task ShouldSupportMultipleVirtualAuthenticatorsAtOnce()
     {
@@ -215,7 +213,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
+    [IgnoreBrowser(Browser.Firefox, "Firefox does not support credentials in virtual authenticators")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
     public async Task ShouldAddNonResidentCredential()
     {
@@ -240,7 +238,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
+    [IgnoreBrowser(Browser.Firefox, "Firefox does not support credentials in virtual authenticators")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
     public async Task ShouldAddNonResidentCredentialWhenAuthenticatorUsesU2FProtocol()
     {
@@ -271,7 +269,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
+    [IgnoreBrowser(Browser.Firefox, "Firefox does not support credentials in virtual authenticators")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
     public async Task ShouldAddResidentCredential()
     {
@@ -302,7 +300,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
+    [IgnoreBrowser(Browser.Firefox, "Firefox does not support credentials in virtual authenticators")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
     public async Task AddResidentCredentialNotSupportedWhenAuthenticatorUsesU2FProtocol()
     {
@@ -327,7 +325,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
+    [IgnoreBrowser(Browser.Firefox, "Firefox does not support credentials in virtual authenticators")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
     public async Task ShouldGetCredential()
     {
@@ -382,7 +380,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
+    [IgnoreBrowser(Browser.Firefox, "Firefox does not support credentials in virtual authenticators")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
     public async Task ShouldRemoveCredentialByRawId()
     {
@@ -409,7 +407,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
+    [IgnoreBrowser(Browser.Firefox, "Firefox does not support credentials in virtual authenticators")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
     public async Task ShouldRemoveCredentialByBase64UrlId()
     {
@@ -435,7 +433,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
+    [IgnoreBrowser(Browser.Firefox, "Firefox does not support credentials in virtual authenticators")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
     public async Task ShouldRemoveAllCredentials()
     {
@@ -474,7 +472,7 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
+    [IgnoreBrowser(Browser.Firefox, "Firefox does not support credentials in virtual authenticators")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
     public async Task TestSetUserVerified()
     {
@@ -515,7 +513,6 @@ public class VirtualAuthenticatorTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.IE, "IE does not support Virtual Authenticator")]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support Virtual Authenticator")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Virtual Authenticator")]
     public void ShouldThrowOnInvalidArguments()
     {

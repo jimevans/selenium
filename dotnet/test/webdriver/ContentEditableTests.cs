@@ -123,7 +123,6 @@ public class ContentEditableTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Browser does not automatically focus body element in frame")]
     [IgnoreBrowser(Browser.Safari, "Driver prepends text to contentEditable areas")]
     public async Task AppendsTextToEndOfContentEditableWithMultipleTextNodes()
     {

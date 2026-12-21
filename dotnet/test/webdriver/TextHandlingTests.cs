@@ -182,7 +182,6 @@ public class TextHandlingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Firefox is doubling the new lines")]
     public async Task ShouldBeAbleToSetMoreThanOneLineOfTextInATextArea()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);

@@ -445,7 +445,6 @@ public class AlertsTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Driver chooses not to return text from unhandled alert")]
     public async Task IncludesAlertTextInUnhandledAlertException()
     {
         await Driver.Navigate().GoToUrlAsync(CreateAlertPage("cheese"));

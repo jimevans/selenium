@@ -192,7 +192,6 @@ public class ClickTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/653")]
     public async Task CanClickOnALinkThatContainsEmbeddedBlockElements()
     {
         await (await Driver.FindElementAsync(By.Id("embeddedBlock"))).ClickAsync();
@@ -244,7 +243,6 @@ public class ClickTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=1422272")]
     public async Task ShouldBeAbleToClickOnAnElementGreaterThanTwoViewports()
     {
         string url = Urls.WhereIs("click_too_big.html");

@@ -335,7 +335,6 @@ public class WindowSwitchingTests : DriverTestFixture
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
     [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/610")]
     public async Task ShouldFocusOnTheTopMostFrameAfterSwitchingToAWindow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("window_switching_tests/page_with_frame.html"));

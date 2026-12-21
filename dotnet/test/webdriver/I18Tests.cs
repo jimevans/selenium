@@ -61,7 +61,6 @@ public class I18Tests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "ChromeDriver only supports characters in the BMP")]
     [IgnoreBrowser(Browser.Edge, "EdgeDriver only supports characters in the BMP")]
     public async Task ShouldBeAbleToEnterSupplementaryCharacters()
     {

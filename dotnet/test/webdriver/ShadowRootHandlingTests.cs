@@ -34,7 +34,6 @@ public class ShadowRootHandlingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support finding Shadow DOM elements")]
     public async Task ShouldFindElementUnderShadowRoot()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.ShadowRootPage);
@@ -55,7 +54,6 @@ public class ShadowRootHandlingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not support finding Shadow DOM elements")]
     public async Task ShouldGetShadowRootReferenceFromJavaScript()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.ShadowRootPage);

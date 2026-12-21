@@ -386,7 +386,6 @@ public class TypingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2015")]
     public async Task HomeAndEndAndPageUpAndPageDownKeys()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
@@ -489,7 +488,6 @@ public class TypingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2015")]
     public async Task ChordReverseShiftHomeSelectionDeletes()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
@@ -517,7 +515,6 @@ public class TypingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/2015")]
     public async Task ChordControlCutAndPaste()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);

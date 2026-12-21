@@ -193,7 +193,6 @@ public class CookieTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://github.com/mozilla/geckodriver/issues/1104")]
     public async Task GetCookiesInAFrame()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("animals"));

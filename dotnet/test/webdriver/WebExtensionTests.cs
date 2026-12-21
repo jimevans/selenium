@@ -27,7 +27,6 @@ public class WebExtensionTests : DriverTestFixture
 {
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not run unsigned extensions: https://bugzilla.mozilla.org/show_bug.cgi?id=2045054")]
     [IgnoreBrowser(Browser.Edge, "Edge sessions do not use WebDriver BiDi yet")]
     [IgnoreBrowser(Browser.IE, "IE does not support web extensions")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support installing web extensions")]

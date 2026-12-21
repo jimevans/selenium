@@ -164,7 +164,6 @@ public class PageLoadingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Browser doesn't see subsequent navigation to a fragment as a new navigation.")]
     public async Task ShouldBeAbleToGetAFragmentOnTheCurrentPage()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);

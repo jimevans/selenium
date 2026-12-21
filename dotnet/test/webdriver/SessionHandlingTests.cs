@@ -51,7 +51,6 @@ public class SessionHandlingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Firefox doesn't shut its server down immediately upon calling Close(), so a subsequent call could succeed.")]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     public async Task CallingAnyOperationAfterClosingTheLastWindowShouldThrowAnException()
     {

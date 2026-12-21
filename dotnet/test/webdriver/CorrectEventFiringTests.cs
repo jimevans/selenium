@@ -103,7 +103,6 @@ public class CorrectEventFiringTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Firefox does not report mouse move event when clicking")]
     public async Task ShouldFireMouseMoveEventWhenClicking()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
