@@ -231,6 +231,44 @@ public class ExecutingJavascriptTests : DriverTestFixture
     }
 
     [Test]
+    public async Task ReturningOverflownLongShouldReturnADouble()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
+        double expectedResult = 6.02214129e+23;
+        object result = await ExecuteScript("return arguments[0];", expectedResult);
+        Assert.That(result, Is.InstanceOf<double>());
+        Assert.That(result, Is.EqualTo(expectedResult));
+    }
+
+    [Test]
+    public async Task ShouldUnwrapDeeplyNestedWebElementsAsArguments()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        IWebElement expected = await Driver.FindElementAsync(By.Id("oneline"));
+
+        Dictionary<string, object> args = new Dictionary<string, object>
+        {
+            ["top"] = new Dictionary<string, object>
+            {
+                ["key"] = new List<object> { new Dictionary<string, object> { ["subkey"] = expected } },
+            },
+        };
+
+        object seen = await ExecuteScript("return arguments[0].top.key[0].subkey", args);
+
+        Assert.That(seen, Is.EqualTo(expected));
+    }
+
+    [Test]
+    [NeedsFreshDriver(IsCreatedBeforeTest = true)]
+    [IgnoreBrowser(Browser.Safari, "Ignored for Safari in the Java tests")]
+    public async Task ShouldBeAbleToExecuteScriptOnNoPage()
+    {
+        object text = await ExecuteScript("return 'test';");
+        Assert.That(text, Is.EqualTo("test"));
+    }
+
+    [Test]
     public async Task ShouldThrowAnExceptionWhenTheJavascriptIsBad()
     {
         if (!(Driver is IJavaScriptExecutor))
@@ -693,16 +731,6 @@ public class ExecutingJavascriptTests : DriverTestFixture
     //------------------------------------------------------------------
     // Tests below here are not included in the Java test suite
     //------------------------------------------------------------------
-    [Test]
-    [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
-    [Ignore("Reason for ignore: Failure indicates hang condition, which would break the test suite. Really needs a timeout set.")]
-    public void ShouldThrowExceptionIfExecutingOnNoPage()
-    {
-        Assert.That(
-            async () => await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return 1;"),
-            Throws.InstanceOf<WebDriverException>());
-    }
-
     [Test]
     public async Task ExecutingLargeJavaScript()
     {

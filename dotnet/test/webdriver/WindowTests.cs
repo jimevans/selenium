@@ -182,6 +182,44 @@ public class WindowTests : DriverTestFixture
         }
     }
 
+    [Test]
+    [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not support full screen")]
+    [IgnoreBrowser(Browser.Safari, "Ignored for Safari in the Java tests")]
+    public async Task ShouldBeAbleToFullScreenTheWindowFromFrame()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
+        await ChangeSizeTo(new Size(640, 400));
+
+        await Driver.SwitchTo().FrameAsync("fourth");
+        try
+        {
+            await FullScreen();
+        }
+        finally
+        {
+            await Driver.SwitchTo().DefaultContentAsync();
+        }
+    }
+
+    [Test]
+    [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not support full screen")]
+    [IgnoreBrowser(Browser.Safari, "Ignored for Safari in the Java tests")]
+    public async Task ShouldBeAbleToFullScreenTheWindowFromIframe()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.IframesPage);
+        await ChangeSizeTo(new Size(640, 400));
+
+        await Driver.SwitchTo().FrameAsync("iframe1-name");
+        try
+        {
+            await FullScreen();
+        }
+        finally
+        {
+            await Driver.SwitchTo().DefaultContentAsync();
+        }
+    }
+
     //------------------------------------------------------------------
     // Tests below here are not included in the Java test suite
     //------------------------------------------------------------------

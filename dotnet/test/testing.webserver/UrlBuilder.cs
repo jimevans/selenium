@@ -142,6 +142,7 @@ public class UrlBuilder
     public string AuthenticationPage => WhereIs("basicAuth");
     public string Html5Page => WhereIs("html5Page.html");
     public string ShadowRootPage => WhereIs("shadowRootPage.html");
+    public string ModernModalPage => WhereIs("modal_dialogs/modern_modal.html");
     public string ScrollFrameOutOfViewport => WhereIs("scrolling_tests/frame_with_nested_scrolling_frame_out_of_view.html");
     public string ScrollFrameInViewport => WhereIs("scrolling_tests/frame_with_nested_scrolling_frame.html");
     public string PrintPage => WhereIs("printPage.html");

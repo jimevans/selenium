@@ -31,6 +31,17 @@ public class ImplicitWaitTests : DriverTestFixture
     }
 
     [Test]
+    [NeedsFreshDriver(IsCreatedBeforeTest = true)]
+    public async Task ShouldSetAndGetImplicitWaitTimeout()
+    {
+        Assert.That(await Driver.Manage().Timeouts().GetImplicitWaitAsync(), Is.EqualTo(TimeSpan.Zero));
+
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromMilliseconds(3000));
+
+        Assert.That(await Driver.Manage().Timeouts().GetImplicitWaitAsync(), Is.EqualTo(TimeSpan.FromMilliseconds(3000)));
+    }
+
+    [Test]
     public async Task ShouldImplicitlyWaitForASingleElement()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.DynamicPage);
@@ -83,6 +94,16 @@ public class ImplicitWaitTests : DriverTestFixture
 
         await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromMilliseconds(500));
         ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(By.ClassName("redbox"));
+        Assert.That(elements, Is.Empty);
+    }
+
+    [Test]
+    public async Task ShouldStillFailToFindElementsByIdWhenImplicitWaitsAreEnabled()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.DynamicPage);
+
+        await Driver.Manage().Timeouts().SetImplicitWaitAsync(TimeSpan.FromMilliseconds(500));
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(By.Id("redbox"));
         Assert.That(elements, Is.Empty);
     }
 

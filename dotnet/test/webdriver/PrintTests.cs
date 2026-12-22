@@ -76,6 +76,22 @@ public class PrintTests : DriverTestFixture
     }
 
     [Test]
+    public async Task CanPrintWithValidParams()
+    {
+        var options = new PrintOptions()
+        {
+            Orientation = PrintOrientation.Landscape,
+            PageDimensions = new PrintOptions.PageSize(),
+        };
+
+        options.AddPageRangeToPrint("1-2");
+
+        var pdf = await printer.PrintAsync(options);
+
+        Assert.That(pdf.AsBase64EncodedString, Does.Contain(MagicString));
+    }
+
+    [Test]
     public void PageSizeCannotBeNull()
     {
         Assert.That(() => new PrintOptions { PageDimensions = null }, Throws.InstanceOf<ArgumentNullException>());

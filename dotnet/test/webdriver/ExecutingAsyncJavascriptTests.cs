@@ -56,6 +56,14 @@ public class ExecutingAsyncJavascriptTests : DriverTestFixture
     }
 
     [Test]
+    public async Task ShouldSetAndGetScriptTimeout()
+    {
+        await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromMilliseconds(3000));
+
+        Assert.That(await Driver.Manage().Timeouts().GetAsynchronousJavaScriptAsync(), Is.EqualTo(TimeSpan.FromSeconds(3)));
+    }
+
+    [Test]
     public async Task ShouldNotTimeoutIfCallbackInvokedImmediately()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);

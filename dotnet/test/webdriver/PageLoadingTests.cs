@@ -309,6 +309,25 @@ public class PageLoadingTests : DriverTestFixture
     }
 
     [Test]
+    [NeedsFreshDriver(IsCreatedBeforeTest = true)]
+    public async Task ShouldSetAndGetPageLoadTimeout()
+    {
+        ITimeouts timeouts = Driver.Manage().Timeouts();
+        Assert.That(await timeouts.GetPageLoadAsync(), Is.EqualTo(TimeSpan.FromMilliseconds(300_000)));
+
+        try
+        {
+            await timeouts.SetPageLoadAsync(TimeSpan.FromMilliseconds(3000));
+
+            Assert.That(await timeouts.GetPageLoadAsync(), Is.EqualTo(TimeSpan.FromMilliseconds(3000)));
+        }
+        finally
+        {
+            await timeouts.SetPageLoadAsync(TimeSpan.FromMilliseconds(300_000));
+        }
+    }
+
+    [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     public async Task PageLoadTimeoutCanBeChanged()
     {

@@ -289,6 +289,23 @@ public class ElementAttributeTests : DriverTestFixture
         Assert.That(await td2.GetAttributeAsync("colspan"), Is.EqualTo("2"), "td2 colspan should be 2");
     }
 
+    [Test]
+    public async Task ShouldTreatContenteditableAsEnumeratedButNotBoolean()
+    {
+        await CheckEnumeratedAttributeAsync("contenteditable", "true", "false", "yes", "no", "", "blabla");
+    }
+
+    [Test]
+    [IgnoreBrowser(Browser.Chrome, "GetAttribute treats draggable as a boolean attribute")]
+    [IgnoreBrowser(Browser.Edge, "GetAttribute treats draggable as a boolean attribute")]
+    [IgnoreBrowser(Browser.Firefox, "GetAttribute treats draggable as a boolean attribute")]
+    [IgnoreBrowser(Browser.IE, "GetAttribute treats draggable as a boolean attribute")]
+    [IgnoreBrowser(Browser.Safari, "GetAttribute treats draggable as a boolean attribute")]
+    public async Task ShouldTreatDraggableAsEnumeratedButNotBoolean()
+    {
+        await CheckEnumeratedAttributeAsync("draggable", "true", "false", "yes", "no", "", "blabla");
+    }
+
     // This is a test-case re-creating issue 900.
     [Test]
     public async Task ShouldReturnValueOfOnClickAttribute()
@@ -435,5 +452,20 @@ public class ElementAttributeTests : DriverTestFixture
         IWebElement wallace = await Driver.FindElementAsync(By.XPath("//div[@id='wallace']"));
         String className = await wallace.GetAttributeAsync("class");
         Assert.That(className, Is.EqualTo("gromit"));
+    }
+
+    private async Task CheckEnumeratedAttributeAsync(string name, params string[] values)
+    {
+        foreach (string value in values)
+        {
+            await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage().WithBody($"<div id=\"attr\" {name}=\"{value}\">")));
+            Assert.That(await (await Driver.FindElementAsync(By.Id("attr"))).GetAttributeAsync(name), Is.EqualTo(value));
+        }
+
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage().WithBody($"<div id=\"attr\" {name}>")));
+        Assert.That(await (await Driver.FindElementAsync(By.Id("attr"))).GetAttributeAsync(name), Is.Empty);
+
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage().WithBody("<div id=\"attr\">")));
+        Assert.That(await (await Driver.FindElementAsync(By.Id("attr"))).GetAttributeAsync(name), Is.Null);
     }
 }

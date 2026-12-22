@@ -59,6 +59,14 @@ public class FormHandlingTests : DriverTestFixture
     }
 
     [Test]
+    public async Task ShouldNotBeAbleToSubmitAFormThatDoesNotExist()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        IWebElement element = await Driver.FindElementAsync(By.Name("SearchableText"));
+        Assert.That(async () => await element.SubmitAsync(), Throws.InstanceOf<JavaScriptException>());
+    }
+
+    [Test]
     public async Task ShouldSubmitAFormWhenAnyInputElementWithinThatFormIsSubmitted()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);

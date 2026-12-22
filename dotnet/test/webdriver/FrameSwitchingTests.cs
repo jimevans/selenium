@@ -442,6 +442,35 @@ public class FrameSwitchingTests : DriverTestFixture
     }
 
     [Test]
+    [IgnoreBrowser(Browser.Safari, "Ignored for Safari in the Java tests")]
+    public async Task ShouldBeAbleToSwitchToFrameBySelector()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.DeletingFrame);
+        await SwitchToFrameWhenAvailableAsync(By.Id("iframe1"));
+
+        IWebElement killIframe = await Driver.FindElementAsync(By.Id("killIframe"));
+        await killIframe.ClickAsync();
+        await Driver.SwitchTo().DefaultContentAsync();
+
+        IWebElement addIFrame = await Driver.FindElementAsync(By.Id("addBackFrame"));
+        await addIFrame.ClickAsync();
+
+        await SwitchToFrameWhenAvailableAsync(By.Id("iframe1"));
+        await WaitForAsync(async () => await Driver.FindElementAsync(By.Id("success")), "Did not find element in frame");
+    }
+
+    [Test]
+    public async Task ShouldBeAbleToSwitchToAnIframeWhoseIdStartsWithADigit()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
+            .WithBody("<iframe id='1' srcdoc='<p id=\"inside\">inside</p>'></iframe>")));
+        await Driver.SwitchTo().FrameAsync("1");
+
+        IWebElement inside = await WaitForAsync(async () => await Driver.FindElementAsync(By.Id("inside")), "Did not find element in frame");
+        Assert.That(await inside.GetTextAsync(), Is.EqualTo("inside"));
+    }
+
+    [Test]
     public async Task ShouldBeAbleToSwitchToTheTopIfTheFrameIsDeletedFromUnderUsWithFrameIndex()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.DeletingFrame);
@@ -621,6 +650,16 @@ public class FrameSwitchingTests : DriverTestFixture
         }
 
         return text;
+    }
+
+    private async Task SwitchToFrameWhenAvailableAsync(By frameLocator)
+    {
+        await WaitForAsync(async () =>
+        {
+            IWebElement frame = await Driver.FindElementAsync(frameLocator);
+            await Driver.SwitchTo().FrameAsync(frame);
+            return true;
+        }, $"Could not switch to the frame found {frameLocator}");
     }
 
     private async Task AssertFrameNotPresent(string locator)
