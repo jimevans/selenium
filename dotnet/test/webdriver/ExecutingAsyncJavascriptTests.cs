@@ -215,11 +215,11 @@ public class ExecutingAsyncJavascriptTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, ".NET language bindings do not properly parse JavaScript stack trace")]
-    [IgnoreBrowser(Browser.Edge, ".NET language bindings do not properly parse JavaScript stack trace")]
-    [IgnoreBrowser(Browser.Firefox, ".NET language bindings do not properly parse JavaScript stack trace")]
-    [IgnoreBrowser(Browser.IE, ".NET language bindings do not properly parse JavaScript stack trace")]
-    [IgnoreBrowser(Browser.Safari, ".NET language bindings do not properly parse JavaScript stack trace")]
+    [IgnoreBrowser(Browser.Chrome, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses", OnlyOverClassicHttp = true)]
+    [IgnoreBrowser(Browser.Edge, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses")]
+    [IgnoreBrowser(Browser.Firefox, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses", OnlyOverClassicHttp = true)]
+    [IgnoreBrowser(Browser.IE, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses")]
+    [IgnoreBrowser(Browser.Safari, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses")]
     public async Task ShouldCatchErrorsWithMessageAndStacktraceWhenExecutingInitialScript()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.AjaxyPage);
