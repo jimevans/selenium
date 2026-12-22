@@ -64,6 +64,12 @@ public class ByTests
     }
 
     [Test]
+    public void EmptyTagNameIsRejected()
+    {
+        Assert.That(() => By.TagName(""), Throws.InstanceOf<InvalidSelectorException>().With.Message.StartsWith("Tag name must not be blank"));
+    }
+
+    [Test]
     public void NameWithASpaceIsEscapedInsideTheAttribute()
     {
         Assert.That(By.Name("frame 1").Criteria, Is.EqualTo("*[name =\"frame\\ 1\"]"));

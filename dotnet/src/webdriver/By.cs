@@ -289,11 +289,19 @@ public class By
     /// <param name="tagNameToFind">The tag name to find.</param>
     /// <returns>A <see cref="By"/> object the driver can use to find the elements.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="tagNameToFind"/> is null.</exception>
+    /// <exception cref="InvalidSelectorException">If <paramref name="tagNameToFind"/> is empty.</exception>
     public static By TagName(string tagNameToFind)
     {
         if (tagNameToFind == null)
         {
             throw new ArgumentNullException(nameof(tagNameToFind), "Cannot find elements when name tag name is null.");
+        }
+
+        // Drivers disagree about an empty tag name: some return no elements, others fail with
+        // an unrelated error. Rejecting it here gives the same answer everywhere, as Java does.
+        if (tagNameToFind.Length == 0)
+        {
+            throw new InvalidSelectorException("Tag name must not be blank");
         }
 
         return new By(TagNameMechanism, tagNameToFind)

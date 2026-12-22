@@ -237,7 +237,14 @@ public class ElementFindingTests : DriverTestFixture
     public async Task FindingASingleElementByEmptyTagNameShouldThrow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
-        Assert.That(async () => await Driver.FindElementAsync(By.TagName("")), Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await Driver.FindElementAsync(By.TagName("")), Throws.InstanceOf<InvalidSelectorException>());
+    }
+
+    [Test]
+    public async Task FindingMultipleElementsByEmptyTagNameShouldThrow()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+        Assert.That(async () => await Driver.FindElementsAsync(By.TagName("")), Throws.InstanceOf<InvalidSelectorException>());
     }
 
     [Test]
