@@ -46,6 +46,11 @@ public class IgnoreBrowserAttribute(Browser browser) : NUnitAttribute, IApplyToT
     /// </summary>
     public bool OnlyOverBiDi { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the test only fails in remote Bazel builds, and so runs locally.
+    /// </summary>
+    public bool OnlyInRemoteBuilds { get; set; }
+
     public void ApplyToTest(Test test)
     {
         if (test.RunState != RunState.NotRunnable)
@@ -65,9 +70,15 @@ public class IgnoreBrowserAttribute(Browser browser) : NUnitAttribute, IApplyToT
                 if (browserToIgnoreAttr != null
                     && IgnoreTestForBrowser(browserToIgnoreAttr.Value)
                     && (!browserToIgnoreAttr.OnlyOverClassicHttp || EnvironmentManager.UsesClassicHttp)
-                    && (!browserToIgnoreAttr.OnlyOverBiDi || !EnvironmentManager.UsesClassicHttp))
+                    && (!browserToIgnoreAttr.OnlyOverBiDi || !EnvironmentManager.UsesClassicHttp)
+                    && (!browserToIgnoreAttr.OnlyInRemoteBuilds || IsRemoteBuild))
                 {
                     string protocol = browserToIgnoreAttr.OnlyOverClassicHttp ? " over classic HTTP." : browserToIgnoreAttr.OnlyOverBiDi ? " over WebDriver BiDi." : ".";
+                    if (browserToIgnoreAttr.OnlyInRemoteBuilds)
+                    {
+                        protocol = " in remote builds" + protocol;
+                    }
+
                     string ignoreReason = "Ignoring browser " + EnvironmentManager.Instance.Browser.ToString() + protocol;
                     if (!string.IsNullOrEmpty(browserToIgnoreAttr.Reason))
                     {
@@ -79,6 +90,12 @@ public class IgnoreBrowserAttribute(Browser browser) : NUnitAttribute, IApplyToT
                 }
             }
         }
+    }
+
+    // The remote Bazel configuration sets this for every test, as Java's tests also expect.
+    private static bool IsRemoteBuild
+    {
+        get { return System.Environment.GetEnvironmentVariable("REMOTE_BUILD") == "1"; }
     }
 
     private bool IgnoreTestForBrowser(Browser browserToIgnore)

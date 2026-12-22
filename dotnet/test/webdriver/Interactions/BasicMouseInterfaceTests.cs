@@ -178,9 +178,9 @@ public class BasicMouseInterfaceTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "Not working properly in RBE, works locally with pinned browsers")]
-    [IgnoreBrowser(Browser.Edge, "Not working properly in RBE, works locally with pinned browsers")]
-    [IgnoreBrowser(Browser.Firefox, "Not working properly in RBE, works locally with pinned browsers")]
+    [IgnoreBrowser(Browser.Chrome, "Not working properly in RBE, works locally with pinned browsers", OnlyInRemoteBuilds = true)]
+    [IgnoreBrowser(Browser.Edge, "Not working properly in RBE, works locally with pinned browsers", OnlyInRemoteBuilds = true)]
+    [IgnoreBrowser(Browser.Firefox, "Not working properly in RBE, works locally with pinned browsers", OnlyInRemoteBuilds = true)]
     public async Task ShouldMoveToLocation()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.MouseInteractionPage);

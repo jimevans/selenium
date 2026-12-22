@@ -91,6 +91,7 @@ Skips use NUnit attributes. Browser values are `Browser.Chrome`, `Browser.Firefo
 | `[IgnoreBrowser(Browser.X, "reason")]` | Skip test for specific browser |
 | `[IgnoreBrowser(Browser.X, "reason", OnlyOverClassicHttp = true)]` | Skip test for a browser only when the session uses classic HTTP, because it passes over WebDriver BiDi |
 | `[IgnoreBrowser(Browser.X, "reason", OnlyOverBiDi = true)]` | Skip test for a browser only when the session uses WebDriver BiDi, because it passes over classic HTTP |
+| `[IgnoreBrowser(Browser.X, "reason", OnlyInRemoteBuilds = true)]` | Skip test for a browser only in remote Bazel builds (`REMOTE_BUILD=1`), because it passes locally |
 | `[IgnorePlatform("windows", "reason")]` | Skip test on specific OS |
 | `[IgnoreTarget("net10", "reason")]` | Skip test on the .NET 10 target framework |
 | `[Ignore("reason")]` | Skip test entirely (NUnit built-in) |
