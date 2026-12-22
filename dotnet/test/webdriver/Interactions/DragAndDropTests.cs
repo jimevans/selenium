@@ -215,7 +215,7 @@ public class DragAndDropTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Moving outside of view port throws exception in spec-compliant driver")]
+    [IgnoreBrowser(Browser.Firefox, "Geckodriver does not scroll an element a pointer moves to into view, so the pointer lands on the parent that hides it", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.IE, "Moving outside of view port throws exception in spec-compliant driver")]
     public async Task CanDragAnElementNotVisibleInTheCurrentViewportDueToAParentOverflow()
     {
