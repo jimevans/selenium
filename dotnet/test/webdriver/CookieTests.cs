@@ -465,8 +465,6 @@ public class CookieTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "Chrome rejects the test server's TLS with net::ERR_SSL_PROTOCOL_ERROR")]
-    [IgnoreBrowser(Browser.Edge, "Not tried yet; Chrome rejects the test server's TLS with net::ERR_SSL_PROTOCOL_ERROR")]
     [IgnoreBrowser(Browser.Firefox, "Java skips this in remote builds too", OnlyInRemoteBuilds = true)]
     [IgnoreBrowser(Browser.IE, "Browser does not handle untrusted SSL certificates.")]
     public async Task CanHandleSecureCookie()
@@ -483,8 +481,6 @@ public class CookieTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "Chrome rejects the test server's TLS with net::ERR_SSL_PROTOCOL_ERROR")]
-    [IgnoreBrowser(Browser.Edge, "Not tried yet; Chrome rejects the test server's TLS with net::ERR_SSL_PROTOCOL_ERROR")]
     [IgnoreBrowser(Browser.Firefox, "Java skips this in remote builds too", OnlyInRemoteBuilds = true)]
     [IgnoreBrowser(Browser.IE, "Browser does not handle untrusted SSL certificates.")]
     public async Task ShouldRetainCookieSecure()

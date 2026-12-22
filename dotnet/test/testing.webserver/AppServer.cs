@@ -143,8 +143,16 @@ public class AppServer : IAsyncDisposable
 
     private static X509Certificate2 GenerateSelfSignedCertificate()
     {
-        using var ecdsa = ECDsa.Create();
+        // ECDsa.Create() alone makes a P-521 key, which Chrome refuses in TLS; Chrome takes P-256.
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var request = new CertificateRequest("CN=localhost", ecdsa, HashAlgorithmName.SHA256);
+
+        // Chrome matches the host against the subject alternative names, not the common name.
+        var names = new SubjectAlternativeNameBuilder();
+        names.AddDnsName("localhost");
+        names.AddIpAddress(IPAddress.Loopback);
+        request.CertificateExtensions.Add(names.Build());
+
         return request.CreateSelfSigned(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddYears(1));
     }
 

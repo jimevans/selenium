@@ -271,8 +271,6 @@ public class PageLoadingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "Chrome rejects the test server's TLS with net::ERR_SSL_PROTOCOL_ERROR")]
-    [IgnoreBrowser(Browser.Edge, "Not tried yet; Chrome rejects the test server's TLS with net::ERR_SSL_PROTOCOL_ERROR")]
     [IgnoreBrowser(Browser.IE, "Browser does not support using insecure SSL certs")]
     [IgnoreBrowser(Browser.Safari, "Browser does not support using insecure SSL certs")]
     public async Task ShouldBeAbleToAccessPagesWithAnInsecureSslCertificate()

@@ -114,6 +114,8 @@ public class DriverFactory
                     chromeOptions.BrowserVersion = chromeConfig.BrowserVersion;
                 }
                 chromeOptions.AddArguments("--no-sandbox", "--disable-dev-shm-usage");
+                // The test server's HTTPS certificate is self-signed, so accept it, as Java's tests do.
+                chromeOptions.AcceptInsecureCertificates = true;
                 chromeOptions.AddUserProfilePreference("download.default_directory", downloadDirectory.Value);
                 if (this.headless)
                 {
@@ -133,6 +135,8 @@ public class DriverFactory
                     edgeOptions.BrowserVersion = edgeConfig.BrowserVersion;
                 }
                 edgeOptions.AddArguments("--no-sandbox", "--disable-dev-shm-usage");
+                // The test server's HTTPS certificate is self-signed, so accept it, as Java's tests do.
+                edgeOptions.AcceptInsecureCertificates = true;
                 edgeOptions.AddUserProfilePreference("download.default_directory", downloadDirectory.Value);
                 if (this.headless)
                 {
