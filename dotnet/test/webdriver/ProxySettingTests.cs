@@ -23,14 +23,18 @@ using System.Net.Sockets;
 using System.Text;
 using BenderProxy;
 using BenderProxy.Writers;
+using OpenQA.Selenium.Firefox;
 using OpenQA.Selenium.IE;
 
 namespace OpenQA.Selenium.Tests;
 
-[Ignore("Proxy Tests are not working")]
 [TestFixture]
 public class ProxySettingTests : DriverTestFixture
 {
+    // Browsers send loopback addresses straight to the server whatever the PAC file says, and .invalid
+    // names never resolve, so this page loads only if the proxy the PAC file names answers it.
+    private const string ProxyOnlyPage = "http://proxied.invalid/common/simpleTest.html";
+
     private IWebDriver localDriver;
     private ProxyServer proxyServer;
 
@@ -86,7 +90,8 @@ public class ProxySettingTests : DriverTestFixture
         await localDriver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         Assert.That(proxyServer.HasBeenCalled("simpleTest.html"), Is.False);
 
-        await localDriver.Navigate().GoToUrlAsync(Urls.WhereIsViaNonLoopbackAddress("simpleTest.html"));
+        // The test server listens only on loopback, so a second loopback name stands in for another host.
+        await localDriver.Navigate().GoToUrlAsync(Urls.WhereElseIs("simpleTest.html"));
         Assert.That(proxyServer.HasBeenCalled("simpleTest.html"), Is.True);
     }
 
@@ -106,19 +111,18 @@ public class ProxySettingTests : DriverTestFixture
             Proxy proxyToUse = new Proxy();
             proxyToUse.ProxyAutoConfigUrl = string.Format("http://{0}:{1}/proxy.pac", pacServer.HostName, pacServer.Port);
             await InitLocalDriver(proxyToUse);
-            await localDriver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+            await localDriver.Navigate().GoToUrlAsync(ProxyOnlyPage);
             Assert.That(await (await localDriver.FindElementAsync(By.TagName("h3"))).GetTextAsync(), Is.EqualTo("Hello, world!"));
         }
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "ChromeDriver is hanging")]
     [IgnoreBrowser(Browser.Safari, "SafariDriver does not support setting proxy")]
     public async Task CanUseAutoConfigFileThatOnlyProxiesCertainHosts()
     {
         StringBuilder pacFileContentBuilder = new StringBuilder();
         pacFileContentBuilder.AppendLine("function FindProxyForURL(url, host) {");
-        pacFileContentBuilder.AppendFormat("  if (url.indexOf('{0}') != -1) {{\n", Urls.HostName);
+        pacFileContentBuilder.AppendFormat("  if (url.indexOf('{0}') != -1) {{\n", new Uri(ProxyOnlyPage).Host);
         pacFileContentBuilder.AppendFormat("    return 'PROXY {0}';\n", proxyServer.BaseUrl);
         pacFileContentBuilder.AppendLine("  }");
         pacFileContentBuilder.AppendLine("  return 'DIRECT';");
@@ -131,9 +135,9 @@ public class ProxySettingTests : DriverTestFixture
             Proxy proxyToUse = new Proxy();
             proxyToUse.ProxyAutoConfigUrl = string.Format("http://{0}:{1}/proxy.pac", pacServer.HostName, pacServer.Port);
             await InitLocalDriver(proxyToUse);
-            await localDriver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+            await localDriver.Navigate().GoToUrlAsync(ProxyOnlyPage);
             Assert.That(await (await localDriver.FindElementAsync(By.TagName("h3"))).GetTextAsync(), Is.EqualTo("Hello, world!"));
-            await localDriver.Navigate().GoToUrlAsync(Urls.WhereIsViaNonLoopbackAddress("simpleTest.html"));
+            await localDriver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
             Assert.That(await (await localDriver.FindElementAsync(By.TagName("h1"))).GetTextAsync(), Is.EqualTo("Heading"));
         }
     }
@@ -143,6 +147,11 @@ public class ProxySettingTests : DriverTestFixture
         if (options is InternetExplorerOptions ieOptions)
         {
             ieOptions.EnsureCleanSession = true;
+        }
+
+        if (options is FirefoxOptions firefoxOptions)
+        {
+            firefoxOptions.SetPreference("network.proxy.allow_hijacking_localhost", true);
         }
     }
 
@@ -224,9 +233,10 @@ public class ProxySettingTests : DriverTestFixture
             {
                 if (disposing)
                 {
+                    // Stopping the listener wakes the thread blocked in GetContext, so it can see keepRunning.
                     this.keepRunning = false;
-                    this.listenerThread.Join(TimeSpan.FromSeconds(5));
                     this.listener.Stop();
+                    this.listenerThread.Join(TimeSpan.FromSeconds(5));
                 }
 
                 disposedValue = true;
@@ -266,6 +276,11 @@ public class ProxySettingTests : DriverTestFixture
                 }
                 catch (HttpListenerException)
                 {
+                }
+                catch (Exception ex) when (!this.keepRunning && (ex is ObjectDisposedException || ex is InvalidOperationException))
+                {
+                    // Dispose stopped the listener.
+                    break;
                 }
             }
         }
@@ -333,6 +348,7 @@ public class ProxySettingTests : DriverTestFixture
         {
             Proxy proxy = new Proxy();
             proxy.HttpProxy = this.BaseUrl;
+            proxy.AddBypassAddress("<-loopback>");
             return proxy;
         }
 
