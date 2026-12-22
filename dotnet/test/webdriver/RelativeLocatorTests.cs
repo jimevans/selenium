@@ -286,6 +286,147 @@ public class RelativeLocatorTests : DriverTestFixture
         Assert.That(elements, Is.Empty);
     }
 
+    [Test]
+    public async Task ShouldBeAbleToFindElementsBelowAnother()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
+
+        IWebElement anchor = await Driver.FindElementAsync(By.Id("mid"));
+
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("p")).Below(anchor));
+
+        Assert.That(await GetIds(elements), Is.EqualTo(new[] { "below" }));
+    }
+
+    [Test]
+    public async Task ShouldFindElementsAboveAnother()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
+
+        IWebElement anchor = await Driver.FindElementAsync(By.Id("center"));
+
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("td")).Above(anchor));
+
+        Assert.That(await GetIds(elements), Is.EqualTo(new[] { "top", "topLeft", "topRight" }));
+    }
+
+    [Test]
+    public async Task ShouldFindElementsBelowAnother()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
+
+        IWebElement anchor = await Driver.FindElementAsync(By.Id("center"));
+
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("td")).Below(anchor));
+
+        Assert.That(await GetIds(elements), Is.EqualTo(new[] { "bottom", "bottomLeft", "bottomRight" }));
+    }
+
+    [Test]
+    public async Task ShouldFindElementsLeftOfAnother()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
+
+        IWebElement anchor = await Driver.FindElementAsync(By.Id("center"));
+
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("td")).LeftOf(anchor));
+
+        Assert.That(await GetIds(elements), Is.EqualTo(new[] { "left", "topLeft", "bottomLeft" }));
+    }
+
+    [Test]
+    public async Task ShouldFindElementsRightOfAnother()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
+
+        IWebElement anchor = await Driver.FindElementAsync(By.Id("center"));
+
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("td")).RightOf(anchor));
+
+        Assert.That(await GetIds(elements), Is.EqualTo(new[] { "right", "topRight", "bottomRight" }));
+    }
+
+    [Test]
+    public async Task ShouldBeAbleToFindElementsStraightAboveAnother()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
+
+        IWebElement anchor = await Driver.FindElementAsync(By.Id("bottom"));
+
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("td")).StraightAbove(anchor));
+
+        Assert.That(await GetIds(elements), Is.EqualTo(new[] { "center", "top" }));
+    }
+
+    [Test]
+    public async Task ShouldBeAbleToFindElementsStraightBelowAnother()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
+
+        IWebElement anchor = await Driver.FindElementAsync(By.Id("top"));
+
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("td")).StraightBelow(anchor));
+
+        Assert.That(await GetIds(elements), Is.EqualTo(new[] { "center", "bottom" }));
+    }
+
+    [Test]
+    public async Task ShouldBeAbleToFindElementsStraightLeftOfAnother()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
+
+        IWebElement anchor = await Driver.FindElementAsync(By.Id("right"));
+
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("td")).StraightLeftOf(anchor));
+
+        Assert.That(await GetIds(elements), Is.EqualTo(new[] { "center", "left" }));
+    }
+
+    [Test]
+    public async Task ShouldBeAbleToFindElementsStraightRightOfAnother()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
+
+        IWebElement anchor = await Driver.FindElementAsync(By.Id("left"));
+
+        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("td")).StraightRightOf(anchor));
+
+        Assert.That(await GetIds(elements), Is.EqualTo(new[] { "center", "right" }));
+    }
+
+    [Test]
+    public async Task ShouldBeAbleToCombineStraightFilters()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("relative_locators.html"));
+
+        ReadOnlyCollection<IWebElement> seen = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("td")).StraightBelow(By.Id("topRight")).StraightRightOf(By.Id("bottomLeft")));
+
+        Assert.That(await GetIds(seen), Is.EqualTo(new[] { "bottomRight" }));
+    }
+
+    [Test]
+    public async Task ShouldFindCellThatSharesACollapsedBorderWithTheAnchorCell()
+    {
+        // Collapsed borders make neighbouring cells overlap by a border's width, which the locator must still allow for.
+        string url = Urls.CreateInlinePage(new InlinePage()
+            .WithDoctype()
+            .WithTitle("Collapsed Borders")
+            .WithStyles(
+                "table { border-collapse: collapse; table-layout: fixed; width: 450px; }",
+                "td, th { border: 1px solid black; box-sizing: border-box; width: 150px; height: 40px; padding: 4px; }")
+            .WithBody(
+                "<table>",
+                "<tr><th id=\"company\">Company</th><th id=\"contact\">Contact</th><th id=\"country\">Country</th></tr>",
+                "<tr><td id=\"alfreds\">Alfreds Futterkiste</td><td id=\"maria\">Maria Anders</td><td id=\"germany\">Germany</td></tr>",
+                "<tr><td id=\"centro\">Centro comercial Moctezuma</td><td id=\"francisco\">Francisco Chang</td><td id=\"mexico\">Mexico</td></tr>",
+                "</table>"));
+        await Driver.Navigate().GoToUrlAsync(url);
+
+        IWebElement cell = await Driver.FindElementAsync(RelativeBy.WithLocator(By.TagName("td")).RightOf(By.Id("alfreds")).Below(By.Id("contact")));
+
+        Assert.That(await cell.GetDomAttributeAsync("id"), Is.EqualTo("maria"));
+    }
+
     private static async Task<List<string>> GetIds(IEnumerable<IWebElement> elements)
     {
         List<string> ids = [];

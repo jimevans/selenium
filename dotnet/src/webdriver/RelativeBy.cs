@@ -273,6 +273,134 @@ public sealed class RelativeBy : By
     }
 
     /// <summary>
+    /// Locates an element straight above the specified element, overlapping it horizontally.
+    /// </summary>
+    /// <param name="element">The element to look straight above for elements.</param>
+    /// <returns>A <see cref="RelativeBy"/> object for use in finding the elements.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="element"/> is null.</exception>
+    public RelativeBy StraightAbove(IWebElement element)
+    {
+        if (element == null)
+        {
+            throw new ArgumentNullException(nameof(element), "Element relative to cannot be null");
+        }
+
+        return SimpleDirection("straightAbove", element);
+    }
+
+    /// <summary>
+    /// Locates an element straight above the specified element, overlapping it horizontally.
+    /// </summary>
+    /// <param name="locator">The locator describing the element to look straight above for elements.</param>
+    /// <returns>A <see cref="RelativeBy"/> object for use in finding the elements.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="locator"/> is null.</exception>
+    public RelativeBy StraightAbove(By locator)
+    {
+        if (locator == null)
+        {
+            throw new ArgumentNullException(nameof(locator), "Element locator to cannot be null");
+        }
+
+        return SimpleDirection("straightAbove", locator);
+    }
+
+    /// <summary>
+    /// Locates an element straight below the specified element, overlapping it horizontally.
+    /// </summary>
+    /// <param name="element">The element to look straight below for elements.</param>
+    /// <returns>A <see cref="RelativeBy"/> object for use in finding the elements.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="element"/> is null.</exception>
+    public RelativeBy StraightBelow(IWebElement element)
+    {
+        if (element == null)
+        {
+            throw new ArgumentNullException(nameof(element), "Element relative to cannot be null");
+        }
+
+        return SimpleDirection("straightBelow", element);
+    }
+
+    /// <summary>
+    /// Locates an element straight below the specified element, overlapping it horizontally.
+    /// </summary>
+    /// <param name="locator">The locator describing the element to look straight below for elements.</param>
+    /// <returns>A <see cref="RelativeBy"/> object for use in finding the elements.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="locator"/> is null.</exception>
+    public RelativeBy StraightBelow(By locator)
+    {
+        if (locator == null)
+        {
+            throw new ArgumentNullException(nameof(locator), "Element locator to cannot be null");
+        }
+
+        return SimpleDirection("straightBelow", locator);
+    }
+
+    /// <summary>
+    /// Locates an element straight to the left of the specified element, overlapping it vertically.
+    /// </summary>
+    /// <param name="element">The element to look straight to the left of for elements.</param>
+    /// <returns>A <see cref="RelativeBy"/> object for use in finding the elements.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="element"/> is null.</exception>
+    public RelativeBy StraightLeftOf(IWebElement element)
+    {
+        if (element == null)
+        {
+            throw new ArgumentNullException(nameof(element), "Element relative to cannot be null");
+        }
+
+        return SimpleDirection("straightLeft", element);
+    }
+
+    /// <summary>
+    /// Locates an element straight to the left of the specified element, overlapping it vertically.
+    /// </summary>
+    /// <param name="locator">The locator describing the element to look straight to the left of for elements.</param>
+    /// <returns>A <see cref="RelativeBy"/> object for use in finding the elements.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="locator"/> is null.</exception>
+    public RelativeBy StraightLeftOf(By locator)
+    {
+        if (locator == null)
+        {
+            throw new ArgumentNullException(nameof(locator), "Element locator to cannot be null");
+        }
+
+        return SimpleDirection("straightLeft", locator);
+    }
+
+    /// <summary>
+    /// Locates an element straight to the right of the specified element, overlapping it vertically.
+    /// </summary>
+    /// <param name="element">The element to look straight to the right of for elements.</param>
+    /// <returns>A <see cref="RelativeBy"/> object for use in finding the elements.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="element"/> is null.</exception>
+    public RelativeBy StraightRightOf(IWebElement element)
+    {
+        if (element == null)
+        {
+            throw new ArgumentNullException(nameof(element), "Element relative to cannot be null");
+        }
+
+        return SimpleDirection("straightRight", element);
+    }
+
+    /// <summary>
+    /// Locates an element straight to the right of the specified element, overlapping it vertically.
+    /// </summary>
+    /// <param name="locator">The locator describing the element to look straight to the right of for elements.</param>
+    /// <returns>A <see cref="RelativeBy"/> object for use in finding the elements.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="locator"/> is null.</exception>
+    public RelativeBy StraightRightOf(By locator)
+    {
+        if (locator == null)
+        {
+            throw new ArgumentNullException(nameof(locator), "Element locator to cannot be null");
+        }
+
+        return SimpleDirection("straightRight", locator);
+    }
+
+    /// <summary>
     /// Locates an element near the specified element.
     /// </summary>
     /// <param name="element">The element to look near for elements.</param>

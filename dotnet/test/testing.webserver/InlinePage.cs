@@ -30,6 +30,16 @@ public class InlinePage
     private readonly List<string> bodyParts = new List<string>();
     private string? onLoad;
     private string? onBeforeUnload;
+    private bool hasDoctype;
+
+    /// <summary>
+    /// Starts the page with an HTML doctype, so the browser renders it in standards mode.
+    /// </summary>
+    public InlinePage WithDoctype()
+    {
+        this.hasDoctype = true;
+        return this;
+    }
 
     public InlinePage WithTitle(string title)
     {
@@ -69,7 +79,7 @@ public class InlinePage
 
     public override string ToString()
     {
-        StringBuilder builder = new StringBuilder("<html>");
+        StringBuilder builder = new StringBuilder(this.hasDoctype ? "<!DOCTYPE html><html>" : "<html>");
         builder.Append("<head>");
         builder.AppendFormat("<title>{0}</title>", this.title);
         builder.Append("</head>");
