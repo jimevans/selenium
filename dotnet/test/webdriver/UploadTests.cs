@@ -80,6 +80,28 @@ public class UploadTests : DriverTestFixture
     [Test]
     public async Task UploadingWithHiddenFileInput()
     {
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("upload_hidden.html"));
+        await (await Driver.FindElementAsync(By.Id("upload"))).SendKeysAsync(testFile.FullName);
+        await (await Driver.FindElementAsync(By.Id("go"))).ClickAsync();
+
+        // Uploading files across a network may take a while, even if they're really small
+        IWebElement label = await Driver.FindElementAsync(By.Id("upload_label"));
+        await Driver.SwitchTo().FrameAsync("upload_target");
+
+        IWebElement body = null;
+        await WaitForAsync(async () =>
+        {
+            body = await Driver.FindElementAsync(By.XPath("//body"));
+            return (await body.GetTextAsync()).Contains(LoremIpsumText);
+        }, "Page source is: " + await Driver.GetPageSourceAsync());
+        Assert.That(await body.GetTextAsync(), Is.EqualTo(LoremIpsumText), "Page source is: " + await Driver.GetPageSourceAsync());
+
+    }
+
+    [Test]
+    [NeedsFreshDriver(IsCreatedBeforeTest = true)]
+    public async Task UploadingWithInvisibleFileInput()
+    {
         await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("upload_invisible.html"));
         await (await Driver.FindElementAsync(By.Id("upload"))).SendKeysAsync(testFile.FullName);
         await (await Driver.FindElementAsync(By.Id("go"))).ClickAsync();
