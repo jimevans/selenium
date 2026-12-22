@@ -55,6 +55,7 @@ public class ElementEqualityTests : DriverTestFixture
         Assert.That(xbody.GetHashCode(), Is.EqualTo(body.GetHashCode()));
     }
 
+    [Test]
     public async Task SameElementLookedUpDifferentWaysUsingFindElementsShouldHaveSameHashCode()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);

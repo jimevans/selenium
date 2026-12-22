@@ -274,10 +274,10 @@ public class ElementAttributeTests : DriverTestFixture
         Assert.That(style.ToLower(), Does.Contain("background-color"));
     }
 
+    [Test]
     public async Task ShouldCorrectlyReportValueOfColspan()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.Tables);
-        Thread.Sleep(1000);
 
         IWebElement th1 = await Driver.FindElementAsync(By.Id("th1"));
         IWebElement td2 = await Driver.FindElementAsync(By.Id("td2"));
