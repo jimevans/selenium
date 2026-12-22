@@ -99,7 +99,7 @@ public class ElementFindingTests : DriverTestFixture
     public async Task FindingASingleElementByEmptyIdShouldThrow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
-        Assert.That(async () => await Driver.FindElementAsync(By.Id("")), Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await Driver.FindElementAsync(By.Id("")), Throws.InstanceOf<InvalidSelectorException>());
     }
 
     [Test]
@@ -334,14 +334,14 @@ public class ElementFindingTests : DriverTestFixture
     public async Task FindingASingleElementByEmptyClassNameShouldThrow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
-        Assert.That(async () => await Driver.FindElementAsync(By.ClassName("")), Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await Driver.FindElementAsync(By.ClassName("")), Throws.InstanceOf<InvalidSelectorException>());
     }
 
     [Test]
     public async Task FindingMultipleElementsByEmptyClassNameShouldThrow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
-        Assert.That(async () => await Driver.FindElementsAsync(By.ClassName("")), Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await Driver.FindElementsAsync(By.ClassName("")), Throws.InstanceOf<InvalidSelectorException>());
     }
 
     [Test]
@@ -619,31 +619,33 @@ public class ElementFindingTests : DriverTestFixture
     }
 
     [Test]
+    [IgnoreBrowser(Browser.Chrome, "Chrome answers an empty selector over BiDi with unknown error, not invalid selector", OnlyOverBiDi = true)]
     public async Task FindingASingleElementByEmptyCssSelectorShouldThrow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
-        Assert.That(async () => await Driver.FindElementAsync(By.CssSelector("")), Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await Driver.FindElementAsync(By.CssSelector("")), Throws.InstanceOf<InvalidSelectorException>());
     }
 
     [Test]
+    [IgnoreBrowser(Browser.Chrome, "Chrome answers an empty selector over BiDi with unknown error, not invalid selector", OnlyOverBiDi = true)]
     public async Task FindingMultipleElementsByEmptyCssSelectorShouldThrow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
-        Assert.That(async () => await Driver.FindElementsAsync(By.CssSelector("")), Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await Driver.FindElementsAsync(By.CssSelector("")), Throws.InstanceOf<InvalidSelectorException>());
     }
 
     [Test]
     public async Task FindingASingleElementByInvalidCssSelectorShouldThrow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
-        Assert.That(async () => await Driver.FindElementAsync(By.CssSelector("//a/b/c[@id='1']")), Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await Driver.FindElementAsync(By.CssSelector("//a/b/c[@id='1']")), Throws.InstanceOf<InvalidSelectorException>());
     }
 
     [Test]
     public async Task FindingMultipleElementsByInvalidCssSelectorShouldThrow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
-        Assert.That(async () => await Driver.FindElementsAsync(By.CssSelector("//a/b/c[@id='1']")), Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await Driver.FindElementsAsync(By.CssSelector("//a/b/c[@id='1']")), Throws.InstanceOf<InvalidSelectorException>());
     }
 
     // By.linkText positive
