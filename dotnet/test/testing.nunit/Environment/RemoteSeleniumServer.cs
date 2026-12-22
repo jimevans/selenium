@@ -74,12 +74,12 @@ public class RemoteSeleniumServer
                 webserverProcess.StartInfo.Arguments = arguments;
                 webserverProcess.StartInfo.WorkingDirectory = projectRoot;
                 webserverProcess.Start();
-                DateTime timeout = DateTime.Now.Add(TimeSpan.FromSeconds(30));
+                Stopwatch timer = Stopwatch.StartNew();
                 bool isRunning = false;
                 // Poll until the webserver is correctly serving pages.
                 using var httpClient = new HttpClient();
 
-                while (!isRunning && DateTime.Now < timeout)
+                while (!isRunning && timer.Elapsed < TimeSpan.FromSeconds(30))
                 {
                     try
                     {

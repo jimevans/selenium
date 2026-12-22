@@ -17,6 +17,8 @@
 // under the License.
 // </copyright>
 
+using System.Diagnostics;
+
 namespace OpenQA.Selenium.Tests;
 
 [TestFixture]
@@ -28,10 +30,9 @@ public class SlowLoadingPageTests : DriverTestFixture
     [NeedsFreshDriver(IsCreatedBeforeTest = true)]
     public async Task ShouldBlockUntilPageLoads()
     {
-        DateTime start = DateTime.Now;
+        Stopwatch timer = Stopwatch.StartNew();
         await Driver.Navigate().GoToUrlAsync(Urls.SleepingPage + "?time=" + LoadTimeInSeconds.ToString());
-        DateTime now = DateTime.Now;
-        double elapsedTime = now.Subtract(start).TotalSeconds;
+        double elapsedTime = timer.Elapsed.TotalSeconds;
         Assert.That(elapsedTime, Is.GreaterThanOrEqualTo(LoadTimeInSeconds));
     }
 
@@ -39,10 +40,9 @@ public class SlowLoadingPageTests : DriverTestFixture
     [NeedsFreshDriver(IsCreatedBeforeTest = true)]
     public async Task ShouldBlockUntilIFramesAreLoaded()
     {
-        DateTime start = DateTime.Now;
+        Stopwatch timer = Stopwatch.StartNew();
         await Driver.Navigate().GoToUrlAsync(Urls.SlowIframes);
-        DateTime now = DateTime.Now;
-        double elapsedTime = now.Subtract(start).TotalSeconds;
+        double elapsedTime = timer.Elapsed.TotalSeconds;
         Assert.That(elapsedTime, Is.GreaterThanOrEqualTo(LoadTimeInSeconds));
     }
 
@@ -50,15 +50,13 @@ public class SlowLoadingPageTests : DriverTestFixture
     [NeedsFreshDriver(IsCreatedBeforeTest = true)]
     public async Task RefreshShouldBlockUntilPageLoads()
     {
-        DateTime start = DateTime.Now;
+        Stopwatch timer = Stopwatch.StartNew();
         await Driver.Navigate().GoToUrlAsync(Urls.SleepingPage + "?time=" + LoadTimeInSeconds.ToString());
-        DateTime now = DateTime.Now;
-        double elapsedTime = now.Subtract(start).TotalSeconds;
+        double elapsedTime = timer.Elapsed.TotalSeconds;
         Assert.That(elapsedTime, Is.GreaterThanOrEqualTo(LoadTimeInSeconds));
-        start = DateTime.Now;
+        timer.Restart();
         await Driver.Navigate().RefreshAsync();
-        now = DateTime.Now;
-        elapsedTime = now.Subtract(start).TotalSeconds;
+        elapsedTime = timer.Elapsed.TotalSeconds;
         Assert.That(elapsedTime, Is.GreaterThanOrEqualTo(LoadTimeInSeconds));
     }
 }

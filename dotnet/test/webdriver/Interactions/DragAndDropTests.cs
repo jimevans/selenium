@@ -17,6 +17,7 @@
 // under the License.
 // </copyright>
 
+using System.Diagnostics;
 using System.Drawing;
 using System.Text.RegularExpressions;
 using OpenQA.Selenium.Interactions;
@@ -193,9 +194,9 @@ public class DragAndDropTests : DriverTestFixture
 
         string text = await (await dropInto.FindElementAsync(By.TagName("p"))).GetTextAsync();
 
-        DateTime endTime = DateTime.Now.Add(TimeSpan.FromSeconds(15));
+        Stopwatch timer = Stopwatch.StartNew();
 
-        while (text != "Dropped!" && (DateTime.Now < endTime))
+        while (text != "Dropped!" && (timer.Elapsed < TimeSpan.FromSeconds(15)))
         {
             Thread.Sleep(200);
             text = await (await dropInto.FindElementAsync(By.TagName("p"))).GetTextAsync();

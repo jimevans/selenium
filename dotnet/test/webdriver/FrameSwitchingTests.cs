@@ -17,6 +17,8 @@
 // under the License.
 // </copyright>
 
+using System.Diagnostics;
+
 namespace OpenQA.Selenium.Tests;
 
 [TestFixture]
@@ -635,8 +637,8 @@ public class FrameSwitchingTests : DriverTestFixture
     private async Task<string> GetTextOfGreetingElement()
     {
         string text = string.Empty;
-        DateTime end = DateTime.Now.Add(TimeSpan.FromMilliseconds(3000));
-        while (DateTime.Now < end)
+        Stopwatch timer = Stopwatch.StartNew();
+        while (timer.Elapsed < TimeSpan.FromMilliseconds(3000))
         {
             try
             {

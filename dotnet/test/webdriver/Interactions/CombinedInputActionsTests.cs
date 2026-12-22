@@ -18,6 +18,7 @@
 // </copyright>
 
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using OpenQA.Selenium.Interactions;
@@ -401,9 +402,9 @@ public class CombinedInputActionsTests : DriverTestFixture
     [Test]
     public async Task PerformsPause()
     {
-        DateTime start = DateTime.Now;
+        Stopwatch timer = Stopwatch.StartNew();
         await new Actions(Driver).Pause(TimeSpan.FromMilliseconds(1200)).Build().PerformAsync();
-        Assert.That(DateTime.Now - start > TimeSpan.FromMilliseconds(1200), Is.True);
+        Assert.That(timer.Elapsed, Is.GreaterThanOrEqualTo(TimeSpan.FromMilliseconds(1200)));
     }
 
     [Test]

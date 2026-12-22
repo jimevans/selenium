@@ -17,6 +17,7 @@
 // under the License.
 // </copyright>
 
+using System.Diagnostics;
 using System.Drawing;
 using OpenQA.Selenium.Interactions;
 
@@ -83,9 +84,9 @@ public class BasicMouseInterfaceTests : DriverTestFixture
     {
         await Driver.Navigate().GoToUrlAsync(Urls.DroppableItems);
 
-        DateTime waitEndTime = DateTime.Now.Add(TimeSpan.FromSeconds(15));
+        Stopwatch timer = Stopwatch.StartNew();
 
-        while (!await IsElementAvailable(Driver, By.Id("draggable")) && (DateTime.Now < waitEndTime))
+        while (!await IsElementAvailable(Driver, By.Id("draggable")) && (timer.Elapsed < TimeSpan.FromSeconds(15)))
         {
             Thread.Sleep(200);
         }

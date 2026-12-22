@@ -17,6 +17,7 @@
 // under the License.
 // </copyright>
 
+using System.Diagnostics;
 
 namespace OpenQA.Selenium.Tests;
 
@@ -51,11 +52,11 @@ public class PageLoadingTests : DriverTestFixture
 
         string slowPage = Urls.WhereIs("sleep?time=5");
 
-        DateTime start = DateTime.Now;
+        Stopwatch timer = Stopwatch.StartNew();
         await localDriver.Navigate().GoToUrlAsync(slowPage);
-        DateTime end = DateTime.Now;
+        timer.Stop();
 
-        TimeSpan duration = end - start;
+        TimeSpan duration = timer.Elapsed;
         // The slow loading resource on that page takes 6 seconds to return,
         // but with 'none' page loading strategy 'get' operation should not wait.
         Assert.That(duration.TotalMilliseconds, Is.LessThan(1000), "Took too long to load page: " + duration.TotalMilliseconds);
@@ -71,11 +72,11 @@ public class PageLoadingTests : DriverTestFixture
         // We discard the element, but want a check to make sure the page is loaded
         await WaitForAsync(async () => await localDriver.FindElementAsync(By.TagName("body")), TimeSpan.FromSeconds(10), "did not find body");
 
-        DateTime start = DateTime.Now;
+        Stopwatch timer = Stopwatch.StartNew();
         await localDriver.Navigate().RefreshAsync();
-        DateTime end = DateTime.Now;
+        timer.Stop();
 
-        TimeSpan duration = end - start;
+        TimeSpan duration = timer.Elapsed;
         // The slow loading resource on that page takes 6 seconds to return,
         // but with 'none' page loading strategy 'refresh' operation should not wait.
         Assert.That(duration.TotalMilliseconds, Is.LessThan(1000), "Took too long to load page: " + duration.TotalMilliseconds);
@@ -88,16 +89,16 @@ public class PageLoadingTests : DriverTestFixture
 
         string slowPage = Urls.WhereIs("slowLoadingResourcePage.html");
 
-        DateTime start = DateTime.Now;
+        Stopwatch timer = Stopwatch.StartNew();
         await localDriver.Navigate().GoToUrlAsync(slowPage);
         // We discard the element, but want a check to make sure the GET actually
         // completed.
         await WaitForAsync(async () => await localDriver.FindElementAsync(By.Id("peas")), TimeSpan.FromSeconds(10), "did not find element");
-        DateTime end = DateTime.Now;
+        timer.Stop();
 
         // The slow loading resource on that page takes 6 seconds to return. If we
         // waited for it, our load time should be over 6 seconds.
-        TimeSpan duration = end - start;
+        TimeSpan duration = timer.Elapsed;
         Assert.That(duration.TotalMilliseconds, Is.LessThan(5 * 1000), "Took too long to load page: " + duration.TotalMilliseconds);
     }
 
@@ -113,16 +114,16 @@ public class PageLoadingTests : DriverTestFixture
         // completed.
         await WaitForAsync(async () => await localDriver.FindElementAsync(By.Id("peas")), TimeSpan.FromSeconds(10), "did not find element");
 
-        DateTime start = DateTime.Now;
+        Stopwatch timer = Stopwatch.StartNew();
         await localDriver.Navigate().RefreshAsync();
         // We discard the element, but want a check to make sure the GET actually
         // completed.
         await WaitForAsync(async () => await localDriver.FindElementAsync(By.Id("peas")), TimeSpan.FromSeconds(10), "did not find element");
-        DateTime end = DateTime.Now;
+        timer.Stop();
 
         // The slow loading resource on that page takes 6 seconds to return. If we
         // waited for it, our load time should be over 6 seconds.
-        TimeSpan duration = end - start;
+        TimeSpan duration = timer.Elapsed;
         Assert.That(duration.TotalMilliseconds, Is.LessThan(5 * 1000), "Took too long to load page: " + duration.TotalMilliseconds);
     }
 
@@ -467,10 +468,10 @@ public class PageLoadingTests : DriverTestFixture
 
     private async Task AssertPageLoadTimeoutIsEnforced(Func<Task> action, long webDriverPageLoadTimeoutInSeconds, long pageLoadTimeBufferInSeconds)
     {
-        DateTime start = DateTime.Now;
+        Stopwatch timer = Stopwatch.StartNew();
         Assert.That(() => action(), Throws.InstanceOf<WebDriverTimeoutException>(), "I should have timed out after " + webDriverPageLoadTimeoutInSeconds + " seconds");
-        DateTime end = DateTime.Now;
-        TimeSpan duration = end - start;
+        timer.Stop();
+        TimeSpan duration = timer.Elapsed;
         Assert.That(duration.TotalSeconds, Is.GreaterThan(webDriverPageLoadTimeoutInSeconds));
         Assert.That(duration.TotalSeconds, Is.LessThan(webDriverPageLoadTimeoutInSeconds + pageLoadTimeBufferInSeconds));
     }

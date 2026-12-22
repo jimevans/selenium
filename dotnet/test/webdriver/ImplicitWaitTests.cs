@@ -18,6 +18,7 @@
 // </copyright>
 
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 
 namespace OpenQA.Selenium.Tests;
 
@@ -161,10 +162,9 @@ public class ImplicitWaitTests : DriverTestFixture
 
         IWebDriver newWindow = await Driver.SwitchTo().WindowAsync(handles[0]);
 
-        DateTime start = DateTime.Now;
+        Stopwatch timer = Stopwatch.StartNew();
         await newWindow.FindElementsAsync(By.Id("this-crazy-thing-does-not-exist"));
-        DateTime end = DateTime.Now;
-        TimeSpan time = end - start;
+        TimeSpan time = timer.Elapsed;
 
         await Driver.CloseAsync();
         await Driver.SwitchTo().WindowAsync(originalHandle);
