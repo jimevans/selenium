@@ -190,6 +190,8 @@ public class WindowTests : DriverTestFixture
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not support full screen")]
     public async Task ShouldBeAbleToFullScreenTheCurrentWindow()
     {
+        // Headless Chrome will not make its initial about:blank page full screen.
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         IWindow window = Driver.Manage().Window;
         Size origSize = await window.GetSizeAsync();
 
@@ -222,6 +224,8 @@ public class WindowTests : DriverTestFixture
         IWindow window = Driver.Manage().Window;
         Size currentSize = await window.GetSizeAsync();
         await window.FullScreenAsync();
+        await WaitForAsync(WindowHeightToBeGreaterThan(currentSize.Height), "Window height was not greater than " + currentSize.Height.ToString());
+        await WaitForAsync(WindowWidthToBeGreaterThan(currentSize.Width), "Window width was not greater than " + currentSize.Width.ToString());
     }
 
     private async Task Maximize()
