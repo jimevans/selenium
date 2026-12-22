@@ -373,7 +373,6 @@ public class TextHandlingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.All, "Hidden LTR Unicode marks are currently returned by WebDriver but shouldn't, issue 4473")]
     public async Task ShouldNotReturnLtrMarks()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("utf8/unicode_ltr.html"));

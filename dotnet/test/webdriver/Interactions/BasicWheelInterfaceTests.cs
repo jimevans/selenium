@@ -117,7 +117,6 @@ public class BasicWheelInterfaceTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Does not work on Mac for some reason")]
     public async Task ShouldAllowScrollingFromViewportByGivenAmount()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.ScrollFrameOutOfViewport);
