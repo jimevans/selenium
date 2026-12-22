@@ -619,7 +619,6 @@ public class ElementFindingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "Chrome answers an empty selector over BiDi with unknown error, not invalid selector", OnlyOverBiDi = true)]
     public async Task FindingASingleElementByEmptyCssSelectorShouldThrow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
@@ -627,7 +626,6 @@ public class ElementFindingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "Chrome answers an empty selector over BiDi with unknown error, not invalid selector", OnlyOverBiDi = true)]
     public async Task FindingMultipleElementsByEmptyCssSelectorShouldThrow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
