@@ -79,15 +79,9 @@ public class TakesScreenshotTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Color comparisons fail on IE")]
-    [IgnoreBrowser(Browser.Chrome, "Color comparisons fail on Chrome")]
-    [IgnoreBrowser(Browser.Edge, "Color comparisons fail on Edge")]
-    [IgnoreBrowser(Browser.Firefox, "Not working properly in RBE, works locally with pinned browsers")]
+    [IgnoreBrowser(Browser.Firefox, "Not working properly in RBE, works locally with pinned browsers", OnlyInRemoteBuilds = true)]
     public async Task ShouldCaptureScreenshotOfCurrentViewport()
     {
-#if NET10_0
-        Assert.Ignore("Skipping test: this framework can not process colors.");
-#endif
-
         if (Driver is not ITakesScreenshot screenshotCapableDriver)
         {
             return;
@@ -109,14 +103,8 @@ public class TakesScreenshotTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Chrome, "Color comparisons fail on Chrome")]
-    [IgnoreBrowser(Browser.Edge, "Color comparisons fail on Edge")]
     public async Task ShouldTakeScreenshotsOfAnElement()
     {
-#if NET10_0
-        Assert.Ignore("Skipping test: this framework can not process colors.");
-#endif
-
         await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("screen/screen.html"));
         IWebElement element = await Driver.FindElementAsync(By.Id("cell11"));
 
@@ -130,21 +118,14 @@ public class TakesScreenshotTests : DriverTestFixture
         Assert.That(imageData, Is.Not.Null);
         Assert.That(imageData.Length, Is.GreaterThan(0));
 
-        Color pixelColor = GetPixelColor(screenImage, 1, 1);
-        string pixelColorString = FormatColorToHex(pixelColor.ToArgb());
+        string pixelColorString = FormatColorToHex(PngImage.FromBytes(screenImage.AsByteArray).GetRgb(1, 1));
         Assert.That(pixelColorString, Is.EqualTo("#0f12f7"));
     }
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Color comparisons fail on IE")]
-    [IgnoreBrowser(Browser.Chrome, "Color comparisons fail on Chrome")]
-    [IgnoreBrowser(Browser.Edge, "Color comparisons fail on Edge")]
     public async Task ShouldCaptureScreenshotAtFramePage()
     {
-#if NET10_0
-        Assert.Ignore("Skipping test: this framework can not process colors.");
-#endif
-
         if (Driver is not ITakesScreenshot screenshotCapableDriver)
         {
             return;
@@ -181,14 +162,8 @@ public class TakesScreenshotTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Color comparisons fail on IE")]
-    [IgnoreBrowser(Browser.Chrome, "Color comparisons fail on Chrome")]
-    [IgnoreBrowser(Browser.Edge, "Color comparisons fail on Edge")]
     public async Task ShouldCaptureScreenshotAtIFramePage()
     {
-#if NET10_0
-        Assert.Ignore("Skipping test: this framework can not process colors.");
-#endif
-
         if (Driver is not ITakesScreenshot screenshotCapableDriver)
         {
             return;
@@ -291,13 +266,11 @@ public class TakesScreenshotTests : DriverTestFixture
     {
         HashSet<string> colors = new HashSet<string>();
 
-#if !NET10_0
         try
         {
-            Image image = Image.FromStream(new MemoryStream(screenshot.AsByteArray));
-            Bitmap bitmap = new Bitmap(image);
-            int height = bitmap.Height;
-            int width = bitmap.Width;
+            PngImage image = PngImage.FromBytes(screenshot.AsByteArray);
+            int height = image.Height;
+            int width = image.Width;
             Assert.That(width, Is.GreaterThan(0));
             Assert.That(height, Is.GreaterThan(0));
 
@@ -305,7 +278,7 @@ public class TakesScreenshotTests : DriverTestFixture
             {
                 for (int j = 0; j < height; j = j + stepY)
                 {
-                    string hex = FormatColorToHex(bitmap.GetPixel(i, j).ToArgb());
+                    string hex = FormatColorToHex(image.GetRgb(i, j));
                     colors.Add(hex);
                 }
             }
@@ -316,21 +289,8 @@ public class TakesScreenshotTests : DriverTestFixture
         }
 
         Assert.That(colors.Count, Is.GreaterThan(0));
-#endif
 
         return colors;
-    }
-
-    private Color GetPixelColor(Screenshot screenshot, int x, int y)
-    {
-        Color pixelColor = Color.Black;
-
-#if !NET10_0
-        Image image = Image.FromStream(new MemoryStream(screenshot.AsByteArray));
-        Bitmap bitmap = new Bitmap(image);
-        pixelColor = bitmap.GetPixel(1, 1);
-#endif
-        return pixelColor;
     }
 
     private Func<Task<bool>> FrameToBeAvailableAndSwitchedTo(string frameId)
