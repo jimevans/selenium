@@ -17,6 +17,8 @@
 // under the License.
 // </copyright>
 
+using System.Collections;
+using OpenQA.Selenium.Internal.Logging;
 using WebDriverBiDi.Script;
 
 namespace OpenQA.Selenium.BiDi;
@@ -26,6 +28,8 @@ namespace OpenQA.Selenium.BiDi;
 /// </summary>
 internal sealed class HttpFallback
 {
+    private static readonly ILogger _logger = Log.GetLogger<HttpFallback>();
+
     /// <summary>
     /// Commands that go over classic HTTP even though the session uses BiDi.
     /// </summary>
@@ -70,6 +74,9 @@ internal sealed class HttpFallback
 
     // The window and frame the browser driver thinks are current.
     private string httpWindow;
+
+    // Whether input has gone over HTTP since it was last released.
+    private bool hasHttpInput;
     private string httpFrame;
 
     public HttpFallback(ICommandExecutor httpExecutor, HashSet<string> registeredCommands, BiDiSession session, FrameLocator frames)
@@ -109,6 +116,38 @@ internal sealed class HttpFallback
     }
 
     /// <summary>
+    /// Gets a value indicating whether a command uses HTTP, allowing for what its parameters ask for.
+    /// </summary>
+    /// <param name="command">The command.</param>
+    /// <returns><see langword="true"/> if it does.</returns>
+    public bool Handles(Command command)
+    {
+        return this.Handles(command.Name) || this.SendsPenInputOverHttp(command);
+    }
+
+    /// <summary>
+    /// Releases the input that went over HTTP, if any did. The browser driver keeps that input's state apart from the
+    /// state that BiDi input changes, so releasing over BiDi alone would leave keys or buttons pressed.
+    /// </summary>
+    /// <param name="command">The command that releases input.</param>
+    /// <param name="cancellationToken">A token that cancels the wait.</param>
+    /// <returns>A task that completes when the input is released.</returns>
+    public async Task ReleaseHttpInputAsync(Command command, CancellationToken cancellationToken)
+    {
+        if (!this.hasHttpInput)
+        {
+            return;
+        }
+
+        this.hasHttpInput = false;
+        Response response = await this.ExecuteAsync(command, cancellationToken).ConfigureAwait(false);
+        if (response.Status != WebDriverResult.Success)
+        {
+            _logger.Warn($"Releasing the input that was sent over classic HTTP failed: {response.Value}");
+        }
+    }
+
+    /// <summary>
     /// Sends a command over HTTP, after making the browser driver use the current window and frame.
     /// </summary>
     /// <param name="command">The command.</param>
@@ -121,6 +160,11 @@ internal sealed class HttpFallback
             await this.SwitchHttpContextAsync(command.SessionId, cancellationToken).ConfigureAwait(false);
         }
 
+        if (command.Name == DriverCommand.Actions)
+        {
+            this.hasHttpInput = true;
+        }
+
         Response response = await this.httpExecutor.ExecuteAsync(command, cancellationToken).ConfigureAwait(false);
         if (command.Name == Firefox.FirefoxDriver.SetContextCommand && response.Status == WebDriverResult.Success)
         {
@@ -128,6 +172,29 @@ internal sealed class HttpFallback
         }
 
         return response;
+    }
+
+    // ****************************************************************************************************************
+    // CLASSIC HTTP FALLBACK: over BiDi, Chrome sends no pointer or mouse events while a pen hovers, and reports pen
+    // positions that are off by up to two pixels. Over classic HTTP it does both properly, so actions that use a pen go
+    // that way in Chrome. Remove this once Chrome's BiDi input handles pens.
+    // ****************************************************************************************************************
+    private bool SendsPenInputOverHttp(Command command)
+    {
+        if (this.session.IsFirefox || command.Name != DriverCommand.Actions || command.Parameters is null || !command.Parameters.TryGetValue("actions", out object? actions) || actions is not IEnumerable sources)
+        {
+            return false;
+        }
+
+        foreach (object? source in sources)
+        {
+            if (source is IDictionary sourceProperties && sourceProperties["parameters"] is IDictionary pointerParameters && pointerParameters["pointerType"] is "pen")
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

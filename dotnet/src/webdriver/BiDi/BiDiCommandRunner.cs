@@ -166,9 +166,14 @@ internal sealed class BiDiCommandRunner
                 await this.PrepareAsync(command.Name, cancellationToken).ConfigureAwait(false);
             }
 
-            if (!this.fallback.UsesChromeContext && this.handlers.TryGetValue(command.Name, out CommandHandler? handler))
+            if (!this.fallback.Handles(command) && this.handlers.TryGetValue(command.Name, out CommandHandler? handler))
             {
                 object? value = await this.RunHandlerAsync(handler, command, cancellationToken).ConfigureAwait(false);
+                if (command.Name == DriverCommand.CancelActions)
+                {
+                    await this.fallback.ReleaseHttpInputAsync(command, cancellationToken).ConfigureAwait(false);
+                }
+
                 if (value is string text)
                 {
                     value = text.Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
@@ -176,7 +181,7 @@ internal sealed class BiDiCommandRunner
 
                 response = new Response(command.SessionId?.ToString(), value, WebDriverResult.Success);
             }
-            else if (this.fallback.Handles(command.Name))
+            else if (this.fallback.Handles(command))
             {
                 response = await this.fallback.ExecuteAsync(command, cancellationToken).ConfigureAwait(false);
             }

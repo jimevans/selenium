@@ -304,6 +304,7 @@ Before a click:
 | Input outside the window (Chrome) | It is accepted without an error | Check positions, and fail with "move target out of bounds" |
 | A click that removes its own frame (Firefox) | The command fails, because the frame has gone | Treat the click as done |
 | A pointer that moves to an element a parent's overflow hides | Chromedriver scrolls the element into view first; Chrome's BiDi input and geckodriver do not, so the pointer lands on what hides it | Before the actions, scroll each element a pointer moves to into view (`nearest`) if a hit test at its center misses it. When browsers implement a BiDi action that scrolls an element into view, use it at the start of the sequences for clicking, dragging and typing instead |
+| Pen input (Chrome) | No pointer or mouse events while a pen hovers, and positions off by up to two pixels; classic HTTP has neither problem | Send actions that use a pen over classic HTTP. Release input there too, because the browser driver keeps that input's state apart from BiDi's |
 
 ## Cookies
 

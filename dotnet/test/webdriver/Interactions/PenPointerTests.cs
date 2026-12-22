@@ -128,7 +128,6 @@ public class PenPointerTests : DriverTestFixture
     [Test]
     [IgnoreBrowser(Browser.Safari, "Not yet implemented")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support pen pointers")]
-    [IgnoreBrowser(Browser.Chrome, "Chrome sends no events over BiDi while a pen hovers", OnlyOverBiDi = true)]
     public async Task ShouldAllowUsersToHoverOverElementsWithPen()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
@@ -146,7 +145,6 @@ public class PenPointerTests : DriverTestFixture
     [Test]
     [IgnoreBrowser(Browser.Safari, "Not yet implemented")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support pen pointers")]
-    [IgnoreBrowser(Browser.Chrome, "Chrome sends no events over BiDi while a pen hovers", OnlyOverBiDi = true)]
     public async Task PenHoverPersists()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);
@@ -172,7 +170,6 @@ public class PenPointerTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support pen pointers")]
-    [IgnoreBrowser(Browser.Chrome, "Chrome sends no events over BiDi while a pen hovers", OnlyOverBiDi = true)]
     public async Task MovingPenByRelativeOffset()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.MouseTrackerPage);
@@ -188,7 +185,6 @@ public class PenPointerTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support pen pointers")]
-    [IgnoreBrowser(Browser.Chrome, "Chrome sends no events over BiDi while a pen hovers", OnlyOverBiDi = true)]
     public async Task MovingPenToRelativeElementOffset()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.MouseTrackerPage);
@@ -203,7 +199,6 @@ public class PenPointerTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support pen pointers")]
-    [IgnoreBrowser(Browser.Chrome, "Chrome sends no events over BiDi while a pen hovers", OnlyOverBiDi = true)]
     public async Task MovingPenToRelativeZeroElementOffset()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.MouseTrackerPage);
@@ -218,7 +213,6 @@ public class PenPointerTests : DriverTestFixture
     [Test]
     [IgnoreBrowser(Browser.Safari, "Not yet implemented")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support pen pointers")]
-    [IgnoreBrowser(Browser.Chrome, "Chrome sends no events over BiDi while a pen hovers", OnlyOverBiDi = true)]
     public async Task MovePenRelativeToBody()
     {
         // The set-up releases the input state, so the pen starts at the top left of the page.
@@ -232,7 +226,6 @@ public class PenPointerTests : DriverTestFixture
     [Test]
     [IgnoreBrowser(Browser.Safari, "Not yet implemented")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support pen pointers")]
-    [IgnoreBrowser(Browser.Chrome, "Chrome sends no events over BiDi while a pen hovers", OnlyOverBiDi = true)]
     public async Task MovePenByOffsetOverAndOutOfAnElement()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.MouseOverPage);
@@ -260,7 +253,6 @@ public class PenPointerTests : DriverTestFixture
     [Test]
     [IgnoreBrowser(Browser.Safari, "Not yet implemented")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support pen pointers")]
-    [IgnoreBrowser(Browser.Chrome, "Chrome sends no events over BiDi while a pen hovers", OnlyOverBiDi = true)]
     public async Task CanMovePenOverAndOutOfAnElement()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.MouseOverPage);
@@ -281,7 +273,6 @@ public class PenPointerTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support pen pointers")]
-    [IgnoreBrowser(Browser.Chrome, "Chrome reports pen positions over BiDi that are off by up to two pixels", OnlyOverBiDi = true)]
     public async Task ShouldSetPointerEventProperties()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("pointerActionsPage.html"));
