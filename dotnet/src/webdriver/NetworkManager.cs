@@ -50,7 +50,9 @@ internal sealed class NetworkManager : INetwork
     {
         ArgumentNullException.ThrowIfNull(handler);
         NetworkTraffic traffic = this.GetTraffic();
-        return await AddAsync(traffic.RequestHandlers, traffic.PrepareForRequestsAsync, handler, options, cancellationToken).ConfigureAwait(false);
+        NetworkHandler added = await AddAsync(traffic.RequestHandlers, traffic.PrepareForRequestsAsync, handler, options, cancellationToken).ConfigureAwait(false);
+        added.Remover = () => this.RemoveRequestHandlerAsync(added);
+        return added;
     }
 
     /// <inheritdoc/>
@@ -81,7 +83,9 @@ internal sealed class NetworkManager : INetwork
     {
         ArgumentNullException.ThrowIfNull(handler);
         NetworkTraffic traffic = this.GetTraffic();
-        return await AddAsync(traffic.ResponseHandlers, traffic.PrepareForResponsesAsync, handler, options, cancellationToken).ConfigureAwait(false);
+        NetworkHandler added = await AddAsync(traffic.ResponseHandlers, traffic.PrepareForResponsesAsync, handler, options, cancellationToken).ConfigureAwait(false);
+        added.Remover = () => this.RemoveResponseHandlerAsync(added);
+        return added;
     }
 
     /// <inheritdoc/>
@@ -112,7 +116,9 @@ internal sealed class NetworkManager : INetwork
     {
         ArgumentNullException.ThrowIfNull(handler);
         NetworkTraffic traffic = this.GetTraffic();
-        return await AddAsync(traffic.AuthenticationHandlers, traffic.PrepareForAuthenticationAsync, handler, options, cancellationToken).ConfigureAwait(false);
+        NetworkHandler added = await AddAsync(traffic.AuthenticationHandlers, traffic.PrepareForAuthenticationAsync, handler, options, cancellationToken).ConfigureAwait(false);
+        added.Remover = () => this.RemoveAuthenticationHandlerAsync(added);
+        return added;
     }
 
     /// <inheritdoc/>
@@ -160,7 +166,9 @@ internal sealed class NetworkManager : INetwork
         NetworkMonitorOptions checkedOptions = this.CheckMonitorOptions(options);
         NetworkTraffic traffic = this.GetTraffic();
         await TranslateErrorsAsync(() => traffic.PrepareForObserverAsync(cancellationToken)).ConfigureAwait(false);
-        return traffic.Observer.AddRequestSentHandler(handler, checkedOptions);
+        NetworkHandler added = traffic.Observer.AddRequestSentHandler(handler, checkedOptions);
+        added.Remover = () => this.RemoveRequestSentHandlerAsync(added);
+        return added;
     }
 
     /// <inheritdoc/>
@@ -198,7 +206,9 @@ internal sealed class NetworkManager : INetwork
         NetworkMonitorOptions checkedOptions = this.CheckMonitorOptions(options);
         NetworkTraffic traffic = this.GetTraffic();
         await TranslateErrorsAsync(() => traffic.PrepareForObserverAsync(cancellationToken)).ConfigureAwait(false);
-        return traffic.Observer.AddResponseReceivedHandler(handler, checkedOptions);
+        NetworkHandler added = traffic.Observer.AddResponseReceivedHandler(handler, checkedOptions);
+        added.Remover = () => this.RemoveResponseReceivedHandlerAsync(added);
+        return added;
     }
 
     /// <inheritdoc/>

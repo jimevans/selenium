@@ -300,6 +300,46 @@ public class NetworkTests : BiDiTestFixture
     }
 
     [Test]
+    public async Task ShouldRemoveAHandlerThatIsDisposed()
+    {
+        NetworkHandler handler = await driver.Network.AddRequestHandlerAsync(_ => { });
+
+        await handler.DisposeAsync();
+        await handler.DisposeAsync();
+
+        Assert.That(RemoteEnd.BiDiCalls.Where(call => call.Method == "network.removeIntercept").Select(call => (string)call.Parameters["intercept"]), Is.EqualTo(new[] { "intercept-1" }));
+        Assert.That(async () => await driver.Network.RemoveRequestHandlerAsync(handler), Throws.ArgumentException);
+    }
+
+    [Test]
+    public async Task ShouldDisposeAHandlerThatWasAlreadyRemoved()
+    {
+        NetworkHandler handler = await driver.Network.AddResponseHandlerAsync(_ => { });
+        NetworkHandler monitor = await driver.Network.AddResponseReceivedHandlerAsync(_ => { });
+        await driver.Network.RemoveResponseHandlerAsync(handler);
+        await driver.Network.RemoveResponseReceivedHandlerAsync(monitor);
+
+        Assert.That(async () => await handler.DisposeAsync(), Throws.Nothing);
+        Assert.That(async () => await monitor.DisposeAsync(), Throws.Nothing);
+    }
+
+    [Test]
+    public async Task ShouldStopReportingToADisposedMonitoringHandler()
+    {
+        using EventRecorder<NetworkRequestInfo> disposed = new();
+        using EventRecorder<NetworkRequestInfo> kept = new();
+        await using (await driver.Network.AddRequestSentHandlerAsync(disposed.Add))
+        {
+        }
+
+        await driver.Network.AddRequestSentHandlerAsync(kept.Add);
+        await RemoteEnd.SendEventAsync("network.beforeRequestSent", CreateEvent(Url));
+
+        await kept.WaitForAsync(_ => true, TimeSpan.FromSeconds(30));
+        Assert.That(disposed.TakeAll(), Is.Empty);
+    }
+
+    [Test]
     public async Task ShouldLetGoOfARequestPausedForAHandlerThatHasBeenRemoved()
     {
         bool isRun = false;

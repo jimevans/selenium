@@ -20,11 +20,40 @@
 namespace OpenQA.Selenium;
 
 /// <summary>
-/// Identifies a handler that was added to an <see cref="INetwork"/>, so that it can be removed.
+/// Identifies a handler that was added to an <see cref="INetwork"/>, so that it can be removed. Disposing it removes
+/// it.
 /// </summary>
-public sealed class NetworkHandler
+public sealed class NetworkHandler : IAsyncDisposable
 {
+    private int isDisposed;
+
     internal NetworkHandler()
     {
+    }
+
+    /// <summary>
+    /// Gets or sets what removes the handler.
+    /// </summary>
+    internal Func<Task>? Remover { get; set; }
+
+    /// <summary>
+    /// Removes the handler, if it has not been removed already. Events it is already handling are not affected.
+    /// </summary>
+    /// <returns>A task that completes when it has been removed.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        if (Interlocked.Exchange(ref this.isDisposed, 1) == 1 || this.Remover is not { } remove)
+        {
+            return;
+        }
+
+        try
+        {
+            await remove().ConfigureAwait(false);
+        }
+        catch (ArgumentException)
+        {
+            // It was removed already.
+        }
     }
 }

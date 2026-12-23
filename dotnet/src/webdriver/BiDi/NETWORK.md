@@ -32,7 +32,7 @@ await network.ClearRequestHandlersAsync();
 | Response | `AddResponseHandlerAsync` | Change it, then `Fail` or `Submit` |
 | Authentication | `AddAuthenticationHandlerAsync`, `AddAuthenticationAsync` | `Authenticate` or `Cancel` |
 
-Each kind has its own `Remove...Async` and `Clear...Async`.
+Each kind has its own `Remove...Async` and `Clear...Async`. Disposing the `NetworkHandler` that `Add...Async` returns removes the handler too, so `await using` works.
 
 ## Rules
 
