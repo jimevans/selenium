@@ -420,10 +420,10 @@ public class JavaScriptEngine : IJavaScriptEngine
         this.session = this.FindSession() ?? throw new WebDriverException("JavaScriptEngine needs a session that uses WebDriver BiDi.");
         this.installer = new PageInstaller(this.session);
         this.scriptEvents = new ScriptEvents(this.session);
-        this.scriptEvents.CallbackExecuted += e => this.JavaScriptCallbackExecuted?.Invoke(this, e);
-        this.scriptEvents.ExceptionThrown += e => this.JavaScriptExceptionThrown?.Invoke(this, e);
-        this.scriptEvents.ConsoleApiCalled += e => this.JavaScriptConsoleApiCalled?.Invoke(this, e);
-        this.scriptEvents.AttributeChanged += this.OnAttributeChanged;
+        this.scriptEvents.CallbackExecuted.AddObserver(e => this.JavaScriptCallbackExecuted?.Invoke(this, e));
+        this.scriptEvents.ExceptionThrown.AddObserver(e => this.JavaScriptExceptionThrown?.Invoke(this, e));
+        this.scriptEvents.ConsoleApiCalled.AddObserver(e => this.JavaScriptConsoleApiCalled?.Invoke(this, e));
+        this.scriptEvents.AttributeChanged.AddObserver(this.OnAttributeChanged);
     }
 
     private void OnAttributeChanged(DomMutationData data)

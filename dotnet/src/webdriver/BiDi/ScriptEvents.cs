@@ -50,6 +50,10 @@ internal sealed class ScriptEvents : IDisposable
     private readonly BiDiSession session;
     private readonly EventQueue events = new(ReportError);
     private readonly ConcurrentDictionary<string, string> bindings = new();
+    private readonly ObservableEventSource<JavaScriptCallbackExecutedEventArgs> callbackExecuted = new();
+    private readonly ObservableEventSource<JavaScriptExceptionThrownEventArgs> exceptionThrown = new();
+    private readonly ObservableEventSource<JavaScriptConsoleApiCalledEventArgs> consoleApiCalled = new();
+    private readonly ObservableEventSource<DomMutationData> attributeChanged = new();
     private readonly EventObserver<EntryAddedEventArgs> entryObserver;
     private readonly EventObserver<MessageEventArgs> messageObserver;
 
@@ -65,24 +69,24 @@ internal sealed class ScriptEvents : IDisposable
     }
 
     /// <summary>
-    /// Occurs when a page calls a binding.
+    /// Gets the event raised when a page calls a binding.
     /// </summary>
-    public event Action<JavaScriptCallbackExecutedEventArgs>? CallbackExecuted;
+    public ObservableEvent<JavaScriptCallbackExecutedEventArgs> CallbackExecuted => this.callbackExecuted.Event;
 
     /// <summary>
-    /// Occurs when a page does not catch an exception.
+    /// Gets the event raised when a page does not catch an exception.
     /// </summary>
-    public event Action<JavaScriptExceptionThrownEventArgs>? ExceptionThrown;
+    public ObservableEvent<JavaScriptExceptionThrownEventArgs> ExceptionThrown => this.exceptionThrown.Event;
 
     /// <summary>
-    /// Occurs for each argument when a page calls a method of the console.
+    /// Gets the event raised for each argument when a page calls a method of the console.
     /// </summary>
-    public event Action<JavaScriptConsoleApiCalledEventArgs>? ConsoleApiCalled;
+    public ObservableEvent<JavaScriptConsoleApiCalledEventArgs> ConsoleApiCalled => this.consoleApiCalled.Event;
 
     /// <summary>
-    /// Occurs when an attribute changes. The data does not have the element itself, only its ID.
+    /// Gets the event raised when an attribute changes. The data does not have the element itself, only its ID.
     /// </summary>
-    public event Action<DomMutationData>? AttributeChanged;
+    public ObservableEvent<DomMutationData> AttributeChanged => this.attributeChanged.Event;
 
     /// <summary>
     /// Gets the channel for changes of attributes.
@@ -168,12 +172,12 @@ internal sealed class ScriptEvents : IDisposable
             string type = consoleMethods.TryGetValue(method, out string? name) ? name : method;
             foreach (RemoteValue argument in entry.Arguments ?? [])
             {
-                this.events.Add(() => this.ConsoleApiCalled?.Invoke(new JavaScriptConsoleApiCalledEventArgs(ReadText(argument), entry.Timestamp, type)));
+                this.events.Add(() => this.consoleApiCalled.NotifyAsync(new JavaScriptConsoleApiCalledEventArgs(ReadText(argument), entry.Timestamp, type)));
             }
         }
         else if (entry.Type == "javascript" && entry.Level == WebDriverBiDi.Log.LogLevel.Error)
         {
-            this.events.Add(() => this.ExceptionThrown?.Invoke(new JavaScriptExceptionThrownEventArgs(entry.Text ?? string.Empty)));
+            this.events.Add(() => this.exceptionThrown.NotifyAsync(new JavaScriptExceptionThrownEventArgs(entry.Text ?? string.Empty)));
         }
     }
 
@@ -181,7 +185,7 @@ internal sealed class ScriptEvents : IDisposable
     {
         if (this.bindings.TryGetValue(message.ChannelId, out string? bindingName))
         {
-            this.events.Add(() => this.CallbackExecuted?.Invoke(new JavaScriptCallbackExecutedEventArgs(ReadText(message.Data) ?? string.Empty, bindingName)));
+            this.events.Add(() => this.callbackExecuted.NotifyAsync(new JavaScriptCallbackExecutedEventArgs(ReadText(message.Data) ?? string.Empty, bindingName)));
         }
         else if (message.ChannelId == this.AttributeChannel
             && message.Data is CollectionRemoteValue { Value: { Count: 4 } change }
@@ -193,7 +197,7 @@ internal sealed class ScriptEvents : IDisposable
             }
 
             DomMutationData data = new() { TargetId = id, AttributeName = ReadText(change[1])!, AttributeValue = ReadText(change[2])!, AttributeOriginalValue = ReadText(change[3])! };
-            this.events.Add(() => this.AttributeChanged?.Invoke(data));
+            this.events.Add(() => this.attributeChanged.NotifyAsync(data));
         }
     }
 }

@@ -66,23 +66,23 @@ internal sealed class EventQueue
     /// <summary>
     /// Adds an event, if events are being accepted.
     /// </summary>
-    /// <param name="handle">Runs the handlers.</param>
-    public void Add(Action handle)
+    /// <param name="handle">Runs the handlers, which can be asynchronous.</param>
+    public void Add(Func<Task> handle)
     {
         lock (this.queueLock)
         {
             if (this.isActive)
             {
-                this.queue = this.queue.ContinueWith(_ => this.Run(handle), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+                this.queue = this.queue.ContinueWith(_ => this.RunAsync(handle), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
             }
         }
     }
 
-    private void Run(Action handle)
+    private async Task RunAsync(Func<Task> handle)
     {
         try
         {
-            handle();
+            await handle().ConfigureAwait(false);
         }
         catch (Exception ex)
         {

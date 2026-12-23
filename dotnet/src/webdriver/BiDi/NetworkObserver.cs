@@ -28,6 +28,8 @@ internal sealed class NetworkObserver
 {
     private readonly BiDiSession session;
     private readonly EventQueue events;
+    private readonly ObservableEventSource<NetworkRequestSentEventArgs> requestSent = new();
+    private readonly ObservableEventSource<NetworkResponseReceivedEventArgs> responseReceived = new();
 
     public NetworkObserver(BiDiSession session, NetworkErrors errors)
     {
@@ -38,14 +40,14 @@ internal sealed class NetworkObserver
     }
 
     /// <summary>
-    /// Occurs when the browser sends a request.
+    /// Gets the event raised when the browser sends a request.
     /// </summary>
-    public event Action<NetworkRequestSentEventArgs>? RequestSent;
+    public ObservableEvent<NetworkRequestSentEventArgs> RequestSent => this.requestSent.Event;
 
     /// <summary>
-    /// Occurs when the browser has received a response.
+    /// Gets the event raised when the browser has received a response.
     /// </summary>
-    public event Action<NetworkResponseReceivedEventArgs>? ResponseReceived;
+    public ObservableEvent<NetworkResponseReceivedEventArgs> ResponseReceived => this.responseReceived.Event;
 
     /// <summary>
     /// Starts raising events. The session must already receive those they are based on.
@@ -80,7 +82,7 @@ internal sealed class NetworkObserver
         this.events.Add(() =>
         {
             NetworkRequestInfo request = NetworkConverter.ReadRequest(networkEvent, this.session.State);
-            this.RequestSent?.Invoke(new NetworkRequestSentEventArgs(new HttpRequestData
+            return this.requestSent.NotifyAsync(new NetworkRequestSentEventArgs(new HttpRequestData
             {
                 RequestId = request.Id,
                 Url = request.Url,
@@ -107,7 +109,7 @@ internal sealed class NetworkObserver
                 data.Headers[header.Key] = header.Value;
             }
 
-            this.ResponseReceived?.Invoke(new NetworkResponseReceivedEventArgs(data));
+            return this.responseReceived.NotifyAsync(new NetworkResponseReceivedEventArgs(data));
         });
     }
 }
