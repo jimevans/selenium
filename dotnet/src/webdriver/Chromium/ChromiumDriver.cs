@@ -269,6 +269,7 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
     /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="permissionName"/> or <paramref name="permissionValue"/> are <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">If <paramref name="permissionValue"/> is not "granted", "denied" or "prompt".</exception>
     [Obsolete("Use SetPermissionAsync(string, PermissionState, string?, CancellationToken) instead, which works in every browser.")]
     public async Task SetPermissionAsync(string permissionName, string permissionValue, CancellationToken cancellationToken = default)
     {
@@ -282,12 +283,14 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
             throw new ArgumentNullException(nameof(permissionValue), "value must not be null");
         }
 
-        Dictionary<string, object?> nameParameter = new Dictionary<string, object?>();
-        nameParameter["name"] = permissionName;
-        Dictionary<string, object?> parameters = new Dictionary<string, object?>();
-        parameters["descriptor"] = nameParameter;
-        parameters["state"] = permissionValue;
-        await this.ExecuteAsync(SetPermissionCommand, parameters, cancellationToken).ConfigureAwait(false);
+        PermissionState state = permissionValue.ToLowerInvariant() switch
+        {
+            "granted" => PermissionState.Granted,
+            "denied" => PermissionState.Denied,
+            "prompt" => PermissionState.Prompt,
+            _ => throw new ArgumentException($"'{permissionValue}' is not a permission state: it must be \"granted\", \"denied\" or \"prompt\".", nameof(permissionValue)),
+        };
+        await this.SetPermissionAsync(permissionName, state, null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

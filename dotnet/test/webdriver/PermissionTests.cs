@@ -17,6 +17,7 @@
 // under the License.
 // </copyright>
 
+using OpenQA.Selenium.Chromium;
 using OpenQA.Selenium.Testing.NUnit.Environment;
 
 namespace OpenQA.Selenium.Tests;
@@ -79,6 +80,27 @@ public class PermissionTests : DriverTestFixture
         Assert.That(
             async () => await ((IHasPermissions)Driver).SetPermissionAsync("no-such-permission", PermissionState.Granted),
             Throws.InstanceOf<WebDriverException>());
+    }
+
+    [Test]
+    [NeedsFreshDriver(IsCreatedAfterTest = true)]
+    public async Task ShouldSetPermissionWithTheObsoleteChromiumMethod()
+    {
+        if (Driver is not ChromiumDriver chromium)
+        {
+            Assert.Ignore("Only Chromium drivers have this method");
+            return;
+        }
+
+        await Driver.Navigate().GoToUrlAsync(Urls.ClicksPage);
+
+#pragma warning disable CS0618 // The method is obsolete; this checks that it still works.
+        await chromium.SetPermissionAsync(Geolocation, "Denied");
+        Assert.That(await QueryPermissionAsync(Geolocation), Is.EqualTo("denied"));
+
+        Assert.That(async () => await chromium.SetPermissionAsync(Geolocation, "allow"), Throws.ArgumentException);
+#pragma warning restore CS0618
+        Assert.That(await QueryPermissionAsync(Geolocation), Is.EqualTo("denied"));
     }
 
     private async Task<object?> QueryPermissionAsync(string name)
