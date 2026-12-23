@@ -1,3 +1,4 @@
+// <copyright file="IHasScript.cs" company="Selenium Committers">
 // Licensed to the Software Freedom Conservancy (SFC) under one
 // or more contributor license agreements.  See the NOTICE file
 // distributed with this work for additional information
@@ -14,24 +15,18 @@
 // KIND, either express or implied.  See the License for the
 // specific language governing permissions and limitations
 // under the License.
-const observers = new Map()
+// </copyright>
 
-// Sends the element, the name, the value and the old value of every attribute that changes. The ID tells observers
-// apart, and keeps one from being added twice.
-export function observeAttributes(send, id) {
-  if (observers.has(id)) {
-    return
-  }
-  const observer = new MutationObserver((mutations) => {
-    for (const { target, attributeName, oldValue } of mutations) {
-      send([target, attributeName, target.getAttribute(attributeName), oldValue])
-    }
-  })
-  observer.observe(document, { attributes: true, attributeOldValue: true, subtree: true })
-  observers.set(id, observer)
-}
+namespace OpenQA.Selenium;
 
-export function stopObservingAttributes(id) {
-  observers.get(id)?.disconnect()
-  observers.delete(id)
+/// <summary>
+/// Interface indicating the driver has the script API of decision record 17776.
+/// </summary>
+public interface IHasScript
+{
+    /// <summary>
+    /// Gets the script API, which runs scripts in pages and reports what they do. It needs a session that uses
+    /// WebDriver BiDi.
+    /// </summary>
+    IScript Script { get; }
 }

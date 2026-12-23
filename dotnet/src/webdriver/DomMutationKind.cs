@@ -1,4 +1,4 @@
-// <copyright file="JavaScriptCallbackExecutedEventArgs.cs" company="Selenium Committers">
+// <copyright file="DomMutationKind.cs" company="Selenium Committers">
 // Licensed to the Software Freedom Conservancy (SFC) under one
 // or more contributor license agreements.  See the NOTICE file
 // distributed with this work for additional information
@@ -20,28 +20,22 @@
 namespace OpenQA.Selenium;
 
 /// <summary>
-/// Provides data for the JavaScriptCallbackExecuted event.
+/// The kind of a change to the document.
 /// </summary>
-public class JavaScriptCallbackExecutedEventArgs : EventArgs
+public enum DomMutationKind
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="JavaScriptCallbackExecutedEventArgs"/> type.
+    /// An attribute changed.
     /// </summary>
-    /// <param name="scriptPayload">The payload sent from the JavaScript callback.</param>
-    /// <param name="bindingName">The binding name of the JavaScript callback that was execute.</param>
-    public JavaScriptCallbackExecutedEventArgs(string scriptPayload, string bindingName)
-    {
-        this.ScriptPayload = scriptPayload;
-        this.BindingName = bindingName;
-    }
+    Attribute,
 
     /// <summary>
-    /// Gets or sets the payload sent from the JavaScript callback.
+    /// Elements were added or removed.
     /// </summary>
-    public string ScriptPayload { get; set; }
+    ChildList,
 
     /// <summary>
-    /// Gets or sets the binding name of the JavaScript callback that was execute.
+    /// Text changed.
     /// </summary>
-    public string BindingName { get; set; }
+    CharacterData,
 }

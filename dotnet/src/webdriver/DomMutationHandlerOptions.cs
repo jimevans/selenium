@@ -1,4 +1,4 @@
-// <copyright file="JavaScriptExceptionThrownEventArgs.cs" company="Selenium Committers">
+// <copyright file="DomMutationHandlerOptions.cs" company="Selenium Committers">
 // Licensed to the Software Freedom Conservancy (SFC) under one
 // or more contributor license agreements.  See the NOTICE file
 // distributed with this work for additional information
@@ -20,21 +20,12 @@
 namespace OpenQA.Selenium;
 
 /// <summary>
-/// Provides data for the JavaScriptExceptionThrown event.
+/// Chooses what a DOM mutation handler reports, and which pages it watches.
 /// </summary>
-public class JavaScriptExceptionThrownEventArgs : EventArgs
+public class DomMutationHandlerOptions : ScriptHandlerOptions
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="JavaScriptExceptionThrownEventArgs"/> type.
+    /// Gets or sets the kinds of change to report. With none named, every kind is reported.
     /// </summary>
-    /// <param name="message">The message of the exception thrown by JavaScript executing in the browser.</param>
-    public JavaScriptExceptionThrownEventArgs(string message)
-    {
-        Message = message;
-    }
-
-    /// <summary>
-    /// Gets or sets the message of the exception thrown by JavaScript executing in the browser.
-    /// </summary>
-    public string Message { get; set; }
+    public DomMutationTypes Types { get; set; }
 }

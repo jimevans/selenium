@@ -74,6 +74,11 @@ internal sealed class BiDiCommandExecutor : ICommandExecutor
     public NetworkTraffic? Network => this.runner?.Network;
 
     /// <summary>
+    /// Gets everything that deals with the events of scripts in pages, once the session has begun.
+    /// </summary>
+    public ScriptTraffic? Script => this.runner?.Script;
+
+    /// <summary>
     /// Finds the driver inside any that wrap it.
     /// </summary>
     /// <param name="driver">The driver, or an object that wraps it.</param>

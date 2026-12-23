@@ -58,7 +58,7 @@ internal static class Program
                 await CheckErrorsAsync(driver);
                 if (usesBiDi)
                 {
-                    await CheckJavaScriptEngineAsync(driver);
+                    await CheckScriptApiAsync(driver);
                     await CheckNetworkAsync(driver, server.Address);
                 }
             }
@@ -179,20 +179,20 @@ internal static class Program
         Check("error", error, nameof(NoSuchElementException));
     }
 
-    private static async Task CheckJavaScriptEngineAsync(WebDriver driver)
+    private static async Task CheckScriptApiAsync(WebDriver driver)
     {
-        await using JavaScriptEngine engine = new(driver);
-        TaskCompletionSource<string?> message = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        TaskCompletionSource<string> change = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        engine.JavaScriptConsoleApiCalled += (_, e) => message.TrySetResult(e.MessageContent);
-        engine.DomMutated += (_, e) => change.TrySetResult(e.AttributeData.AttributeValue);
-        await engine.StartEventMonitoringAsync();
-        await engine.EnableDomMutationMonitoringAsync();
+        IScript script = driver.Script;
+        await using EventRecorder<ConsoleMessage> messages = new();
+        await using EventRecorder<DomMutation> changes = new();
+        await using ScriptHandler console = await script.AddConsoleMessageHandlerAsync(messages.Add);
+        await using ScriptHandler mutations = await script.AddDomMutationHandlerAsync(changes.Add, new DomMutationHandlerOptions { Types = DomMutationTypes.Attributes });
 
-        PinnedScript script = await engine.PinScriptAsync("console.log(arguments[0]); document.body.title = arguments[0]; return arguments[0];");
-        Check("pinned script", await driver.ExecuteScriptAsync(script, "cheese"), "cheese");
-        Check("console message", await message.Task.WaitAsync(TimeSpan.FromSeconds(30)), "cheese");
-        Check("changed attribute", await change.Task.WaitAsync(TimeSpan.FromSeconds(30)), "cheese");
+        PinnedScript pinned = await script.PinAsync("(cheese) => { console.log(cheese); document.body.title = cheese; return cheese }");
+        await driver.Navigate().RefreshAsync();
+        Check("pinned script", await script.ExecuteAsync(pinned, "cheese"), "cheese");
+        Check("console message", (await messages.WaitForAsync(_ => true, TimeSpan.FromSeconds(30))).Text, "cheese");
+        Check("changed attribute", (await changes.WaitForAsync(_ => true, TimeSpan.FromSeconds(30))).NewValue, "cheese");
+        await script.UnpinAsync(pinned);
     }
 
     private static async Task CheckNetworkAsync(WebDriver driver, string address)

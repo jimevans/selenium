@@ -30,7 +30,7 @@ namespace OpenQA.Selenium;
 /// <summary>
 /// A base class representing a driver for a web browser.
 /// </summary>
-public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator, IHasWebExtensions, IHasNetwork
+public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator, IHasWebExtensions, IHasNetwork, IHasScript
 {
     /// <summary>
     /// The default command timeout for HTTP requests in a RemoteWebDriver instance.
@@ -38,6 +38,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     protected static readonly TimeSpan DefaultCommandTimeout = TimeSpan.FromSeconds(60);
     private IFileDetector fileDetector = new DefaultFileDetector();
     private NetworkManager? network;
+    private ScriptManager? script;
     private WebElementFactory elementFactory;
 
     private readonly List<string> registeredCommands = new List<string>();
@@ -152,6 +153,9 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
 
     /// <inheritdoc/>
     public INetwork Network => this.network ??= new NetworkManager(this);
+
+    /// <inheritdoc/>
+    public IScript Script => this.script ??= new ScriptManager(this);
 
     /// <summary>
     /// Gets a value indicating whether the session uses WebDriver BiDi.
@@ -327,6 +331,10 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     public async Task<object?> ExecuteScriptAsync(PinnedScript script, object?[]? args, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(script);
+        if (script.Sandbox is not null)
+        {
+            throw new ArgumentException("The script was pinned in a sandbox, which Execute Script cannot reach. Run it with Script.ExecuteAsync instead.", nameof(script));
+        }
 
         return await this.ExecuteScriptAsync(script.MakeExecutionScript(), args, cancellationToken).ConfigureAwait(false);
     }
@@ -1269,7 +1277,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     /// </summary>
     /// <param name="args">The arguments.</param>
     /// <returns>The list of the arguments converted to JavaScript objects.</returns>
-    private static object?[] ConvertArgumentsToJavaScriptObjects(object?[]? args)
+    internal static object?[] ConvertArgumentsToJavaScriptObjects(object?[]? args)
     {
         if (args == null)
         {
@@ -1284,7 +1292,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
         return args;
     }
 
-    private object? ParseJavaScriptReturnValue(object? responseValue)
+    internal object? ParseJavaScriptReturnValue(object? responseValue)
     {
         object? returnValue;
 

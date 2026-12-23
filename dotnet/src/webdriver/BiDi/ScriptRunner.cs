@@ -88,22 +88,25 @@ internal sealed class ScriptRunner
     /// <param name="arguments">Its arguments, in classic shapes.</param>
     /// <param name="usesCallback">Whether the script ends by calling its last argument.</param>
     /// <param name="cancellationToken">A token that cancels the wait.</param>
+    /// <param name="context">The window or frame to run it in, or <see langword="null"/> for the current one.</param>
+    /// <param name="sandbox">The sandbox to run it in, or <see langword="null"/> for the page itself.</param>
     /// <returns>What came of it, or <see langword="null"/> if the script opened a prompt.</returns>
-    public async Task<ScriptOutcome?> RunUserScriptAsync(string script, object?[] arguments, bool usesCallback, CancellationToken cancellationToken)
+    public async Task<ScriptOutcome?> RunUserScriptAsync(string script, object?[] arguments, bool usesCallback, CancellationToken cancellationToken, string? context = null, string? sandbox = null)
     {
-        this.session.EnsureContext();
-        string context = this.session.CurrentContext;
+        context = this.ChooseContext(context);
 
         // The script goes to the realm of the current document, not to the window. Firefox can run a script sent to a
         // window again in the window's next document: it does after a navigation away from the first blank page.
-        Target target = await this.GetPageTargetAsync(context, cancellationToken).ConfigureAwait(false);
+        Target target = sandbox is null
+            ? await this.GetPageTargetAsync(context, cancellationToken).ConfigureAwait(false)
+            : new ContextTarget(context) { Sandbox = sandbox };
 
         // The line break keeps a comment at the end of the script from hiding the brace.
         string declaration = PageScripts.CallInPage($"function() {{ {script}\n}}", usesCallback);
         try
         {
             Task<EvaluateResult> call = this.SendAsync(this.CreateCommand(declaration, target, context, arguments), cancellationToken);
-            if (!await this.waiter.FinishesBeforePromptAsync(call, this.session.Timeouts.Script, WebDriverError.ScriptTimeout, cancellationToken).ConfigureAwait(false))
+            if (!await this.waiter.FinishesBeforePromptAsync(call, this.session.Timeouts.Script, WebDriverError.ScriptTimeout, cancellationToken, this.session.State.GetWindowId(context)).ConfigureAwait(false))
             {
                 return null;
             }

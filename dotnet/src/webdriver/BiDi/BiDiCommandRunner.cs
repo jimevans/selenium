@@ -76,6 +76,7 @@ internal sealed class BiDiCommandRunner
     public BiDiCommandRunner(BiDiSession session, ICommandExecutor httpExecutor, HashSet<string> registeredCommands)
     {
         this.Network = new NetworkTraffic(session);
+        this.Script = new ScriptTraffic(session);
         this.waiter = new PageWaiter(session);
         ScriptRunner scripts = new(session, this.waiter);
         NavigationSettler settler = new(session, this.waiter, scripts);
@@ -106,6 +107,11 @@ internal sealed class BiDiCommandRunner
     /// Gets everything that deals with network traffic.
     /// </summary>
     public NetworkTraffic Network { get; }
+
+    /// <summary>
+    /// Gets everything that deals with the events of scripts in pages.
+    /// </summary>
+    public ScriptTraffic Script { get; }
 
     /// <summary>
     /// Runs a command, over BiDi if possible.
