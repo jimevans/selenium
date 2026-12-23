@@ -45,7 +45,7 @@ internal sealed class NetworkTraffic
         this.requests = new RequestInterception(session, this.Errors, answer);
         this.responses = new ResponseInterception(session, this.Errors, answer);
         this.authentication = new AuthenticationInterception(session, this.Errors, answer);
-        this.Observer = new NetworkObserver(session, this.Errors);
+        this.Observer = new NetworkObserver(session);
     }
 
     /// <summary>

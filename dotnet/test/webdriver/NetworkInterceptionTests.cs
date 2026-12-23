@@ -39,7 +39,8 @@ public class NetworkInterceptionTests : DriverTestFixture
     [TearDown]
     public async Task RemoveHandlersAsync()
     {
-        await network.StopMonitoringAsync();
+        await network.ClearRequestSentHandlersAsync();
+        await network.ClearResponseReceivedHandlersAsync();
         await network.ClearRequestHandlersAsync();
         await network.ClearResponseHandlersAsync();
         await network.ClearAuthenticationHandlersAsync();
@@ -197,16 +198,17 @@ public class NetworkInterceptionTests : DriverTestFixture
     [Test]
     public async Task CanMonitorTraffic()
     {
-        ConcurrentQueue<string> requests = new();
-        ConcurrentQueue<string> responses = new();
-        network.NetworkRequestSent += (_, e) => requests.Enqueue(e.RequestUrl);
-        network.NetworkResponseReceived += (_, e) => responses.Enqueue($"{e.ResponseStatusCode} {e.ResponseUrl}");
-        await network.StartMonitoringAsync();
+        using EventRecorder<NetworkRequestInfo> requests = new();
+        using EventRecorder<ReceivedResponse> responses = new();
+        await network.AddRequestSentHandlerAsync(requests.Add);
+        await network.AddResponseReceivedHandlerAsync(responses.Add);
 
         await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
 
-        await WaitForAsync(() => Task.FromResult(responses.Contains("200 " + Urls.SimpleTestPage)), "The response was not reported");
-        Assert.That(requests, Does.Contain(Urls.SimpleTestPage));
+        ReceivedResponse response = await responses.WaitForAsync(r => r.Url == Urls.SimpleTestPage, TimeSpan.FromSeconds(30));
+        Assert.That(response.Response.StatusCode, Is.EqualTo(200));
+        Assert.That(response.Request.WindowHandle, Is.EqualTo(await Driver.GetCurrentWindowHandleAsync()));
+        await requests.WaitForAsync(r => r.Url == Urls.SimpleTestPage, TimeSpan.FromSeconds(30));
     }
 
     private static MockResponse CreatePage(string text)

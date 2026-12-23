@@ -29,20 +29,13 @@ namespace OpenQA.Selenium;
 /// <see cref="WebDriverException"/> whose inner exception is the one from the handler. If there is no other command,
 /// <see cref="IWebDriver.QuitAsync"/> throws it once the session has ended.</para>
 /// <para>A handler can use the driver, but not to wait for the page whose request it is holding.</para>
+/// <para>Monitoring handlers, added with <see cref="AddRequestSentHandlerAsync(Func{NetworkRequestInfo, Task}, NetworkMonitorOptions?, CancellationToken)"/>
+/// and <see cref="AddResponseReceivedHandlerAsync(Func{ReceivedResponse, Task}, NetworkMonitorOptions?, CancellationToken)"/>,
+/// only watch: traffic does not wait for them, they are run in the order they were added, and an exception one throws
+/// is logged rather than thrown, so that watching cannot fail the session.</para>
 /// </remarks>
 public interface INetwork
 {
-    /// <summary>
-    /// Occurs when the browser sends a request, after <see cref="StartMonitoringAsync"/>. The request does not wait.
-    /// </summary>
-    event EventHandler<NetworkRequestSentEventArgs>? NetworkRequestSent;
-
-    /// <summary>
-    /// Occurs when the browser has received a response, after <see cref="StartMonitoringAsync"/>. The response does not wait, and its
-    /// body is not available.
-    /// </summary>
-    event EventHandler<NetworkResponseReceivedEventArgs>? NetworkResponseReceived;
-
     /// <summary>
     /// Adds a handler that is run for each request, which waits for it. It can change the request, fail it, or answer it.
     /// </summary>
@@ -166,16 +159,78 @@ public interface INetwork
     Task ClearAuthenticationHandlersAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Starts raising <see cref="NetworkRequestSent"/> and <see cref="NetworkResponseReceived"/>. Handlers do not need it.
+    /// Adds a monitoring handler that is run for each request the browser sends. It only watches: nothing waits for it.
+    /// </summary>
+    /// <param name="handler">The handler.</param>
+    /// <param name="options">Which window or user context to watch, or <see langword="null"/> for all of them.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result identifies the handler, so that it can be removed.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="options"/> name both a window and a user context.</exception>
+    /// <exception cref="NoSuchWindowException">If <paramref name="options"/> name a window that does not exist.</exception>
+    Task<NetworkHandler> AddRequestSentHandlerAsync(Action<NetworkRequestInfo> handler, NetworkMonitorOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adds an asynchronous monitoring handler that is run for each request the browser sends. It only watches: nothing waits for it.
+    /// </summary>
+    /// <param name="handler">The handler.</param>
+    /// <param name="options">Which window or user context to watch, or <see langword="null"/> for all of them.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result identifies the handler, so that it can be removed.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="options"/> name both a window and a user context.</exception>
+    /// <exception cref="NoSuchWindowException">If <paramref name="options"/> name a window that does not exist.</exception>
+    Task<NetworkHandler> AddRequestSentHandlerAsync(Func<NetworkRequestInfo, Task> handler, NetworkMonitorOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes a monitoring handler added for requests sent.
+    /// </summary>
+    /// <param name="handler">The handler, as returned when it was added.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="handler"/> was not added for requests sent in this session, or was already removed.</exception>
+    Task RemoveRequestSentHandlerAsync(NetworkHandler handler, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes every monitoring handler added for requests sent.
     /// </summary>
     /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
-    Task StartMonitoringAsync(CancellationToken cancellationToken = default);
+    Task ClearRequestSentHandlersAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Stops raising <see cref="NetworkRequestSent"/> and <see cref="NetworkResponseReceived"/>, once those already
-    /// received have been raised.
+    /// Adds a monitoring handler that is run for each response the browser has received, without its body. It only watches: nothing waits for it.
     /// </summary>
+    /// <param name="handler">The handler.</param>
+    /// <param name="options">Which window or user context to watch, or <see langword="null"/> for all of them.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result identifies the handler, so that it can be removed.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="options"/> name both a window and a user context.</exception>
+    /// <exception cref="NoSuchWindowException">If <paramref name="options"/> name a window that does not exist.</exception>
+    Task<NetworkHandler> AddResponseReceivedHandlerAsync(Action<ReceivedResponse> handler, NetworkMonitorOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adds an asynchronous monitoring handler that is run for each response the browser has received, without its body. It only watches: nothing waits for it.
+    /// </summary>
+    /// <param name="handler">The handler.</param>
+    /// <param name="options">Which window or user context to watch, or <see langword="null"/> for all of them.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task whose result identifies the handler, so that it can be removed.</returns>
+    /// <exception cref="ArgumentException">If <paramref name="options"/> name both a window and a user context.</exception>
+    /// <exception cref="NoSuchWindowException">If <paramref name="options"/> name a window that does not exist.</exception>
+    Task<NetworkHandler> AddResponseReceivedHandlerAsync(Func<ReceivedResponse, Task> handler, NetworkMonitorOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes a monitoring handler added for responses received.
+    /// </summary>
+    /// <param name="handler">The handler, as returned when it was added.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
-    Task StopMonitoringAsync();
+    /// <exception cref="ArgumentException">If <paramref name="handler"/> was not added for responses received in this session, or was already removed.</exception>
+    Task RemoveResponseReceivedHandlerAsync(NetworkHandler handler, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes every monitoring handler added for responses received.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task ClearResponseReceivedHandlersAsync(CancellationToken cancellationToken = default);
 }

@@ -28,7 +28,6 @@ namespace OpenQA.Selenium;
 internal sealed class NetworkManager : INetwork
 {
     private readonly WebDriver driver;
-    private int isObserving;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NetworkManager"/> class.
@@ -38,12 +37,6 @@ internal sealed class NetworkManager : INetwork
     {
         this.driver = driver;
     }
-
-    /// <inheritdoc/>
-    public event EventHandler<NetworkRequestSentEventArgs>? NetworkRequestSent;
-
-    /// <inheritdoc/>
-    public event EventHandler<NetworkResponseReceivedEventArgs>? NetworkResponseReceived;
 
     /// <inheritdoc/>
     public Task<NetworkHandler> AddRequestHandlerAsync(Action<InterceptedRequest> handler, RequestHandlerOptions? options = null, CancellationToken cancellationToken = default)
@@ -154,26 +147,79 @@ internal sealed class NetworkManager : INetwork
     }
 
     /// <inheritdoc/>
-    public async Task StartMonitoringAsync(CancellationToken cancellationToken = default)
+    public Task<NetworkHandler> AddRequestSentHandlerAsync(Action<NetworkRequestInfo> handler, NetworkMonitorOptions? options = null, CancellationToken cancellationToken = default)
     {
-        NetworkTraffic traffic = this.GetTraffic();
-        await TranslateErrorsAsync(() => traffic.PrepareForObserverAsync(cancellationToken)).ConfigureAwait(false);
-        if (Interlocked.Exchange(ref this.isObserving, 1) == 0)
-        {
-            traffic.Observer.RequestSent.AddObserver(this.OnRequestSent);
-            traffic.Observer.ResponseReceived.AddObserver(this.OnResponseReceived);
-        }
-
-        traffic.Observer.Start();
+        ArgumentNullException.ThrowIfNull(handler);
+        return this.AddRequestSentHandlerAsync(networkEvent => RunSynchronously(handler, networkEvent), options, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public async Task StopMonitoringAsync()
+    public async Task<NetworkHandler> AddRequestSentHandlerAsync(Func<NetworkRequestInfo, Task> handler, NetworkMonitorOptions? options = null, CancellationToken cancellationToken = default)
     {
-        if (this.FindTraffic() is { } traffic)
+        ArgumentNullException.ThrowIfNull(handler);
+        NetworkMonitorOptions checkedOptions = this.CheckMonitorOptions(options);
+        NetworkTraffic traffic = this.GetTraffic();
+        await TranslateErrorsAsync(() => traffic.PrepareForObserverAsync(cancellationToken)).ConfigureAwait(false);
+        return traffic.Observer.AddRequestSentHandler(handler, checkedOptions);
+    }
+
+    /// <inheritdoc/>
+    public Task RemoveRequestSentHandlerAsync(NetworkHandler handler, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!this.GetTraffic().Observer.RemoveRequestSentHandler(handler))
         {
-            await traffic.Observer.StopAsync().ConfigureAwait(false);
+            throw new ArgumentException("There is no such monitoring handler for requests sent.", nameof(handler));
         }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task ClearRequestSentHandlersAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        this.FindTraffic()?.Observer.ClearRequestSentHandlers();
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task<NetworkHandler> AddResponseReceivedHandlerAsync(Action<ReceivedResponse> handler, NetworkMonitorOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        return this.AddResponseReceivedHandlerAsync(networkEvent => RunSynchronously(handler, networkEvent), options, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<NetworkHandler> AddResponseReceivedHandlerAsync(Func<ReceivedResponse, Task> handler, NetworkMonitorOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        NetworkMonitorOptions checkedOptions = this.CheckMonitorOptions(options);
+        NetworkTraffic traffic = this.GetTraffic();
+        await TranslateErrorsAsync(() => traffic.PrepareForObserverAsync(cancellationToken)).ConfigureAwait(false);
+        return traffic.Observer.AddResponseReceivedHandler(handler, checkedOptions);
+    }
+
+    /// <inheritdoc/>
+    public Task RemoveResponseReceivedHandlerAsync(NetworkHandler handler, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!this.GetTraffic().Observer.RemoveResponseReceivedHandler(handler))
+        {
+            throw new ArgumentException("There is no such monitoring handler for responses received.", nameof(handler));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task ClearResponseReceivedHandlersAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        this.FindTraffic()?.Observer.ClearResponseReceivedHandlers();
+        return Task.CompletedTask;
     }
 
     private static Task RunSynchronously<TEvent>(Action<TEvent> handler, TEvent networkEvent)
@@ -251,13 +297,24 @@ internal sealed class NetworkManager : INetwork
         return this.FindTraffic() ?? throw new WebDriverException("The network API needs a session that uses WebDriver BiDi.");
     }
 
-    private void OnRequestSent(NetworkRequestSentEventArgs eventArgs)
+    private NetworkMonitorOptions CheckMonitorOptions(NetworkMonitorOptions? options)
     {
-        this.NetworkRequestSent?.Invoke(this.driver, eventArgs);
+        options ??= new NetworkMonitorOptions();
+        if (options.WindowHandle is not null && options.UserContext is not null)
+        {
+            throw new ArgumentException("A network handler can be for a window or for a user context, but not both.", nameof(options));
+        }
+
+        if (options.WindowHandle is { } window && this.FindTraffic() is not null && !this.GetSession().State.IsWindow(window))
+        {
+            throw new NoSuchWindowException("There is no window with the handle that the network handler is for.");
+        }
+
+        return options;
     }
 
-    private void OnResponseReceived(NetworkResponseReceivedEventArgs eventArgs)
+    private BiDiSession GetSession()
     {
-        this.NetworkResponseReceived?.Invoke(this.driver, eventArgs);
+        return ((BiDiCommandExecutor)this.driver.CommandExecutor).Session!;
     }
 }
