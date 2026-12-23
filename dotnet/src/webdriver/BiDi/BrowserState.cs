@@ -123,12 +123,55 @@ internal sealed class BrowserState
     /// <param name="realmId">The realm.</param>
     public void RealmDestroyed(string realmId)
     {
-        lock (this.stateLock)
+        this.Update(() =>
         {
             foreach (string contextId in this.pageRealms.Where(entry => entry.Value == realmId).Select(entry => entry.Key).ToList())
             {
                 this.pageRealms.Remove(contextId);
             }
+
+            // A document restored from the back-forward cache does not load again, so no event will say that a
+            // navigation to it has finished. Once a document has gone, the pages that are navigating can be asked
+            // instead. Every one is marked, because Firefox does not announce the realms of windows as they are
+            // created, so a realm that goes cannot always be tied to its window or frame.
+            foreach (Context context in this.contexts.Where(c => c.IsNavigating))
+            {
+                context.HasLostDocument = true;
+            }
+        });
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether a navigation in a context, or in one that contains it, has lost the document
+    /// it replaces without a sign that the new one is ready, so that the page should be asked.
+    /// </summary>
+    /// <param name="id">The context.</param>
+    /// <returns><see langword="true"/> if the page should be asked.</returns>
+    public bool HasDocumentToCheck(string id)
+    {
+        lock (this.stateLock)
+        {
+            return this.SelfAndAncestors(id).Any(c => c.IsNavigating && c.HasLostDocument);
+        }
+    }
+
+    /// <summary>
+    /// Takes the navigation whose page should be asked whether it is ready, so that it is asked once.
+    /// </summary>
+    /// <param name="id">The context.</param>
+    /// <returns>The navigation, or <see langword="null"/> if no page needs asking.</returns>
+    public PendingNavigation? TakeDocumentToCheck(string id)
+    {
+        lock (this.stateLock)
+        {
+            Context? context = this.SelfAndAncestors(id).FirstOrDefault(c => c.IsNavigating && c.HasLostDocument);
+            if (context is null)
+            {
+                return null;
+            }
+
+            context.HasLostDocument = false;
+            return new PendingNavigation(context.Id, context.NavigationId, context.NavigationUrl);
         }
     }
 
@@ -145,7 +188,7 @@ internal sealed class BrowserState
         }
     }
 
-    public void NavigationStarted(string id, string? navigationId)
+    public void NavigationStarted(string id, string? navigationId, string url)
     {
         this.UpdateContext(id, context =>
         {
@@ -153,6 +196,8 @@ internal sealed class BrowserState
             context.ActivityCount++;
             context.IsNavigating = true;
             context.NavigationId = navigationId;
+            context.NavigationUrl = url;
+            context.HasLostDocument = false;
         });
     }
 
@@ -168,6 +213,8 @@ internal sealed class BrowserState
                 context.ActivityCount++;
                 context.IsNavigating = true;
                 context.NavigationId = navigationId;
+                context.NavigationUrl = url;
+                context.HasLostDocument = false;
             }
 
             context.Url = url;
@@ -484,6 +531,10 @@ internal sealed class BrowserState
         public bool IsNavigating { get; set; }
 
         public string? NavigationId { get; set; }
+
+        public string? NavigationUrl { get; set; }
+
+        public bool HasLostDocument { get; set; }
 
         public long ActivityCount { get; set; }
 

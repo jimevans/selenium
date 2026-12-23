@@ -330,7 +330,7 @@ internal sealed class BiDiSession : IAsyncDisposable
         BrowsingContextModule module = this.Connection.BrowsingContext;
         module.OnContextCreated.AddObserver(e => target.ContextCreated(e.BrowsingContextId, e.ParentId, e.Url));
         module.OnContextDestroyed.AddObserver(e => target.ContextDestroyed(e.BrowsingContextId));
-        module.OnNavigationStarted.AddObserver(e => target.NavigationStarted(e.BrowsingContextId, e.NavigationId));
+        module.OnNavigationStarted.AddObserver(e => target.NavigationStarted(e.BrowsingContextId, e.NavigationId, e.Url));
         module.OnNavigationCommitted.AddObserver(e => target.NavigationCommitted(e.BrowsingContextId, e.NavigationId, e.Url));
         module.OnNavigationFailed.AddObserver(e => target.NavigationFinished(e.BrowsingContextId, e.NavigationId));
         module.OnNavigationAborted.AddObserver(e => target.NavigationFinished(e.BrowsingContextId, e.NavigationId));

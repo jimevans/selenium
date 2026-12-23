@@ -17,6 +17,7 @@
 // under the License.
 // </copyright>
 
+using System.Diagnostics;
 using System.Globalization;
 using WebDriverBiDi.Script;
 
@@ -181,14 +182,55 @@ internal sealed class PageWaiter
         }
 
         string context = this.session.CurrentContext;
-        bool isReady = await this.WaitForStateAsync(
-            () => !this.session.State.IsNavigating(context) || this.session.State.GetPrompt(this.session.CurrentWindow) is not null,
-            this.session.Timeouts.PageLoad,
-            cancellationToken).ConfigureAwait(false);
-        if (!isReady)
+        Stopwatch elapsed = Stopwatch.StartNew();
+        while (true)
         {
-            this.StopLoading();
-            throw new BiDiCommandException(WebDriverError.Timeout, "timeout: the page did not finish loading in time");
+            TimeSpan? remaining = this.session.Timeouts.PageLoad is { } limit ? (limit > elapsed.Elapsed ? limit - elapsed.Elapsed : TimeSpan.Zero) : null;
+            bool isReady = await this.WaitForStateAsync(
+                () => !this.session.State.IsNavigating(context) || this.session.State.GetPrompt(this.session.CurrentWindow) is not null || this.session.State.HasDocumentToCheck(context),
+                remaining,
+                cancellationToken).ConfigureAwait(false);
+            if (!isReady)
+            {
+                this.StopLoading();
+                throw new BiDiCommandException(WebDriverError.Timeout, "timeout: the page did not finish loading in time");
+            }
+
+            if (this.session.State.TakeDocumentToCheck(context) is not { } navigation)
+            {
+                return;
+            }
+
+            await this.FinishIfRestoredAsync(navigation, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    // ****************************************************************************************************************
+    // WORKAROUND: neither browser sends "load" for a page restored from the back-forward cache, and the WebDriver BiDi
+    // specification does not yet say what it should send (w3c/webdriver-bidi#1019). Chrome sends navigationCommitted;
+    // Firefox sends only navigationStarted. A preload script cannot say so either: both browsers stop delivering the
+    // messages of a document that has been in the cache. So once the document that the navigation replaces has gone,
+    // ask the page whether it is the one the navigation went to, and ready. Remove this once browsers announce restores.
+    // ****************************************************************************************************************
+    private async Task FinishIfRestoredAsync(PendingNavigation navigation, CancellationToken cancellationToken)
+    {
+        EvaluateCommandParameters query = new("location.href + ' ' + document.readyState", new ContextTarget(navigation.ContextId) { Sandbox = PageScripts.Sandbox }, false);
+        string? answer;
+        try
+        {
+            EvaluateResult result = await this.GetAnswerAsync(this.session.Connection.Script.EvaluateAsync(query, null, cancellationToken), cancellationToken).ConfigureAwait(false);
+            answer = ((result as EvaluateResultSuccess)?.Result as StringRemoteValue)?.Value;
+        }
+        catch (Exception ex) when (ex is WebDriverBiDi.WebDriverBiDiException || ex is PromptInterruptionException)
+        {
+            // The document is still changing, or a prompt is in the way; the events that follow settle the navigation.
+            return;
+        }
+
+        bool isReady = answer == navigation.Url + " complete" || (this.session.State.FinishesWhenInteractive && answer == navigation.Url + " interactive");
+        if (isReady)
+        {
+            this.session.State.NavigationFinished(navigation.ContextId, navigation.NavigationId);
         }
     }
 
