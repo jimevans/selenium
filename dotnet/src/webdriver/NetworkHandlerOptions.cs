@@ -22,21 +22,10 @@ namespace OpenQA.Selenium;
 /// <summary>
 /// Chooses what a network handler is run for. By default that is everything in the session, in every window.
 /// </summary>
-public class NetworkHandlerOptions
+public class NetworkHandlerOptions : NetworkMonitorOptions
 {
     /// <summary>
     /// Gets the addresses to handle. Any of them can match. If there are none, every address matches.
     /// </summary>
     public IList<UrlPattern> UrlPatterns { get; } = [];
-
-    /// <summary>
-    /// Gets or sets the handle of the only window to handle. It cannot be combined with <see cref="UserContext"/>.
-    /// </summary>
-    public string? WindowHandle { get; set; }
-
-    /// <summary>
-    /// Gets or sets the ID of the only user context to handle, with all its windows. It cannot be combined with
-    /// <see cref="WindowHandle"/>.
-    /// </summary>
-    public string? UserContext { get; set; }
 }

@@ -17,99 +17,169 @@
 // under the License.
 // </copyright>
 
+using System.Collections.Concurrent;
+using OpenQA.Selenium.Internal.Logging;
 using WebDriverBiDi.Network;
 
 namespace OpenQA.Selenium.BiDi;
 
 /// <summary>
-/// Reports network traffic without pausing it.
+/// Runs the monitoring handlers, which watch network traffic without pausing it.
 /// </summary>
+/// <remarks>
+/// An exception a monitoring handler throws is logged, not thrown: like the script handlers of record 17776, they only
+/// watch, and must not fail the session.
+/// </remarks>
 internal sealed class NetworkObserver
 {
-    private readonly BiDiSession session;
-    private readonly EventQueue events;
-    private readonly ObservableEventSource<NetworkRequestSentEventArgs> requestSent = new();
-    private readonly ObservableEventSource<NetworkResponseReceivedEventArgs> responseReceived = new();
+    private static readonly ILogger _logger = Log.GetLogger<NetworkObserver>();
 
-    public NetworkObserver(BiDiSession session, NetworkErrors errors)
+    private readonly BiDiSession session;
+    private readonly EventQueue events = new(ReportError);
+    private readonly Monitors<NetworkRequestInfo> requestsSent = new(request => request);
+    private readonly Monitors<ReceivedResponse> responsesReceived = new(response => response.Request);
+
+    public NetworkObserver(BiDiSession session)
     {
         this.session = session;
-        this.events = new EventQueue(errors.Add);
+        this.events.Start();
         session.Connection.Network.OnBeforeRequestSent.AddObserver(this.ReportRequest);
         session.Connection.Network.OnResponseCompleted.AddObserver(this.ReportResponse);
     }
 
     /// <summary>
-    /// Gets the event raised when the browser sends a request.
+    /// Adds a handler for requests the browser sends.
     /// </summary>
-    public ObservableEvent<NetworkRequestSentEventArgs> RequestSent => this.requestSent.Event;
-
-    /// <summary>
-    /// Gets the event raised when the browser has received a response.
-    /// </summary>
-    public ObservableEvent<NetworkResponseReceivedEventArgs> ResponseReceived => this.responseReceived.Event;
-
-    /// <summary>
-    /// Starts raising events. The session must already receive those they are based on.
-    /// </summary>
-    public void Start()
+    /// <param name="handler">The handler.</param>
+    /// <param name="options">Which traffic to watch.</param>
+    /// <returns>The handle of the handler.</returns>
+    public NetworkHandler AddRequestSentHandler(Func<NetworkRequestInfo, Task> handler, NetworkMonitorOptions options)
     {
-        this.events.Start();
+        return this.requestsSent.Add(handler, options);
     }
 
     /// <summary>
-    /// Stops raising events.
+    /// Removes a handler for requests the browser sends.
     /// </summary>
-    /// <returns>A task that completes when those already received have been raised.</returns>
-    public Task StopAsync()
+    /// <param name="handler">The handle of the handler.</param>
+    /// <returns><see langword="true"/> if it was a handler for requests sent that had not been removed.</returns>
+    public bool RemoveRequestSentHandler(NetworkHandler handler)
     {
-        return this.events.StopAsync();
+        return this.requestsSent.Remove(handler);
     }
 
-    private static Dictionary<string, string> CreateDictionary(NetworkHeaders headers)
+    /// <summary>
+    /// Removes every handler for requests the browser sends.
+    /// </summary>
+    public void ClearRequestSentHandlers()
     {
-        Dictionary<string, string> result = new(StringComparer.OrdinalIgnoreCase);
-        foreach (KeyValuePair<string, string> header in headers)
-        {
-            result[header.Key] = headers[header.Key]!;
-        }
+        this.requestsSent.Clear();
+    }
 
-        return result;
+    /// <summary>
+    /// Adds a handler for responses the browser receives.
+    /// </summary>
+    /// <param name="handler">The handler.</param>
+    /// <param name="options">Which traffic to watch.</param>
+    /// <returns>The handle of the handler.</returns>
+    public NetworkHandler AddResponseReceivedHandler(Func<ReceivedResponse, Task> handler, NetworkMonitorOptions options)
+    {
+        return this.responsesReceived.Add(handler, options);
+    }
+
+    /// <summary>
+    /// Removes a handler for responses the browser receives.
+    /// </summary>
+    /// <param name="handler">The handle of the handler.</param>
+    /// <returns><see langword="true"/> if it was a handler for responses received that had not been removed.</returns>
+    public bool RemoveResponseReceivedHandler(NetworkHandler handler)
+    {
+        return this.responsesReceived.Remove(handler);
+    }
+
+    /// <summary>
+    /// Removes every handler for responses the browser receives.
+    /// </summary>
+    public void ClearResponseReceivedHandlers()
+    {
+        this.responsesReceived.Clear();
+    }
+
+    private static void ReportError(Exception error)
+    {
+        _logger.Warn($"A network monitoring handler failed: {error}");
     }
 
     private void ReportRequest(BeforeRequestSentEventArgs networkEvent)
     {
-        this.events.Add(() =>
+        if (this.requestsSent.HasHandlers)
         {
-            NetworkRequestInfo request = NetworkConverter.ReadRequest(networkEvent, this.session.State);
-            return this.requestSent.NotifyAsync(new NetworkRequestSentEventArgs(new HttpRequestData
-            {
-                RequestId = request.Id,
-                Url = request.Url,
-                Method = request.Method,
-                Headers = CreateDictionary(request.Headers),
-            }));
-        });
+            this.events.Add(() => this.requestsSent.NotifyAsync(NetworkConverter.ReadRequest(networkEvent, this.session.State)));
+        }
     }
 
     private void ReportResponse(ResponseCompletedEventArgs networkEvent)
     {
-        this.events.Add(() =>
+        if (this.responsesReceived.HasHandlers)
         {
-            NetworkResponseInfo response = NetworkConverter.ReadResponse(networkEvent.Response);
-            HttpResponseData data = new()
+            this.events.Add(() => this.responsesReceived.NotifyAsync(new ReceivedResponse(
+                NetworkConverter.ReadRequest(networkEvent, this.session.State),
+                NetworkConverter.ReadResponse(networkEvent.Response))));
+        }
+    }
+
+    /// <summary>
+    /// The monitoring handlers of one kind of event, each limited to the window or user context it was added for.
+    /// </summary>
+    private sealed class Monitors<TEvent>
+    {
+        private readonly ObservableEventSource<TEvent> source = new();
+        private readonly ConcurrentDictionary<NetworkHandler, EventObserver> observers = new();
+        private readonly Func<TEvent, NetworkRequestInfo> findRequest;
+
+        public Monitors(Func<TEvent, NetworkRequestInfo> findRequest)
+        {
+            this.findRequest = findRequest;
+        }
+
+        public bool HasHandlers => this.source.Event.HasObservers;
+
+        public NetworkHandler Add(Func<TEvent, Task> handler, NetworkMonitorOptions options)
+        {
+            string? window = options.WindowHandle;
+            string? userContext = options.UserContext;
+            NetworkHandler handle = new();
+            this.observers[handle] = this.source.Event.AddObserver(networkEvent =>
             {
-                RequestId = networkEvent.Request.RequestId,
-                Url = response.Url,
-                StatusCode = response.StatusCode,
-                ResourceType = networkEvent.Request.Destination,
-            };
-            foreach (KeyValuePair<string, string> header in CreateDictionary(response.Headers))
+                NetworkRequestInfo request = this.findRequest(networkEvent);
+                bool isInScope = (window is null || request.WindowHandle == window) && (userContext is null || request.UserContext == userContext);
+                return isInScope ? handler(networkEvent) : Task.CompletedTask;
+            });
+            return handle;
+        }
+
+        public bool Remove(NetworkHandler handle)
+        {
+            if (!this.observers.TryRemove(handle, out EventObserver? observer))
             {
-                data.Headers[header.Key] = header.Value;
+                return false;
             }
 
-            return this.responseReceived.NotifyAsync(new NetworkResponseReceivedEventArgs(data));
-        });
+            observer.Unobserve();
+            return true;
+        }
+
+        public void Clear()
+        {
+            foreach (NetworkHandler handle in this.observers.Keys)
+            {
+                this.Remove(handle);
+            }
+        }
+
+        public Task NotifyAsync(TEvent networkEvent)
+        {
+            return this.source.NotifyAsync(networkEvent);
+        }
     }
 }

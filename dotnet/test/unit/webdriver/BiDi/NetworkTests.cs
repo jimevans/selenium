@@ -560,18 +560,96 @@ public class NetworkTests : BiDiTestFixture
     [Test]
     public async Task ShouldReportTrafficInOrderWithoutPausingIt()
     {
-        List<string> urls = [];
-        driver.Network.NetworkRequestSent += (_, e) => urls.Add(e.RequestUrl);
-        await driver.Network.StartMonitoringAsync();
+        using EventRecorder<NetworkRequestInfo> requests = new();
+        await driver.Network.AddRequestSentHandlerAsync(requests.Add);
 
         await RemoteEnd.SendEventAsync("network.beforeRequestSent", CreateEvent(Url + "1"));
         await RemoteEnd.SendEventAsync("network.beforeRequestSent", CreateEvent(Url + "2"));
 
-        // Events are handled in order, so both have been received once a later command has been answered.
-        await driver.GetWindowHandlesAsync();
-        await driver.Network.StopMonitoringAsync();
-        Assert.That(urls, Is.EqualTo(new[] { Url + "1", Url + "2" }));
+        // The first request was reported before the second, so it is still there once the second has been taken.
+        await requests.WaitForAsync(request => request.Url == Url + "2", TimeSpan.FromSeconds(30));
+        Assert.That(requests.TakeAll().Select(request => request.Url), Is.EqualTo(new[] { Url + "1" }));
         Assert.That(RemoteEnd.BiDiCalls.Select(call => call.Method), Has.None.EqualTo("network.addIntercept"));
+        Assert.That(RemoteEnd.BiDiCalls.Select(call => call.Method), Has.Some.EqualTo("session.subscribe"));
+    }
+
+    [Test]
+    public async Task ShouldReportAResponseWithItsRequest()
+    {
+        using EventRecorder<ReceivedResponse> responses = new();
+        await driver.Network.AddResponseReceivedHandlerAsync(responses.Add);
+
+        JsonObject networkEvent = CreateEvent(Url);
+        networkEvent["response"] = CreateResponse(404);
+        await RemoteEnd.SendEventAsync("network.responseCompleted", networkEvent);
+
+        ReceivedResponse response = await responses.WaitForAsync(_ => true, TimeSpan.FromSeconds(30));
+        Assert.That(response.Url, Is.EqualTo(Url));
+        Assert.That(response.Response.StatusCode, Is.EqualTo(404));
+        Assert.That(response.Request.Method, Is.EqualTo("GET"));
+        Assert.That(response.Request.WindowHandle, Is.EqualTo(FakeRemoteEnd.Window));
+    }
+
+    [Test]
+    public async Task ShouldLogAFailedMonitoringHandlerRatherThanThrowIt()
+    {
+        using EventRecorder<NetworkRequestInfo> requests = new();
+        await driver.Network.AddRequestSentHandlerAsync((Action<NetworkRequestInfo>)(_ => throw new InvalidOperationException("handler error")));
+        await driver.Network.AddRequestSentHandlerAsync(requests.Add);
+
+        await RemoteEnd.SendEventAsync("network.beforeRequestSent", CreateEvent(Url + "1"));
+        await RemoteEnd.SendEventAsync("network.beforeRequestSent", CreateEvent(Url + "2"));
+
+        await requests.WaitForAsync(request => request.Url == Url + "2", TimeSpan.FromSeconds(30));
+        Assert.That(requests.TakeAll().Select(request => request.Url), Is.EqualTo(new[] { Url + "1" }));
+        Assert.That(async () => await driver.GetTitleAsync(), Throws.Nothing);
+    }
+
+    [Test]
+    public async Task ShouldOnlyReportTheWindowAMonitoringHandlerIsFor()
+    {
+        await RemoteEnd.SendEventAsync("browsingContext.contextCreated", new JsonObject { ["context"] = "window-2", ["url"] = "about:blank", ["userContext"] = "default", ["clientWindow"] = "client-2", ["originalOpener"] = null, ["children"] = null, ["parent"] = null });
+
+        // Events are handled in order, so the new window is known once a later command has been answered.
+        await driver.GetTitleAsync();
+        using EventRecorder<NetworkRequestInfo> requests = new();
+        await driver.Network.AddRequestSentHandlerAsync(requests.Add, new NetworkMonitorOptions { WindowHandle = "window-2" });
+
+        await RemoteEnd.SendEventAsync("network.beforeRequestSent", CreateEvent(Url + "other"));
+        JsonObject inWindow = CreateEvent(Url + "mine");
+        inWindow["context"] = "window-2";
+        await RemoteEnd.SendEventAsync("network.beforeRequestSent", inWindow);
+
+        await requests.WaitForAsync(request => request.Url == Url + "mine", TimeSpan.FromSeconds(30));
+        Assert.That(requests.TakeAll(), Is.Empty);
+    }
+
+    [Test]
+    public async Task ShouldStopReportingToARemovedMonitoringHandler()
+    {
+        using EventRecorder<NetworkRequestInfo> removed = new();
+        using EventRecorder<NetworkRequestInfo> kept = new();
+        NetworkHandler handler = await driver.Network.AddRequestSentHandlerAsync(removed.Add);
+        await driver.Network.AddRequestSentHandlerAsync(kept.Add);
+
+        await driver.Network.RemoveRequestSentHandlerAsync(handler);
+        await RemoteEnd.SendEventAsync("network.beforeRequestSent", CreateEvent(Url));
+
+        await kept.WaitForAsync(_ => true, TimeSpan.FromSeconds(30));
+        Assert.That(removed.TakeAll(), Is.Empty);
+        Assert.That(async () => await driver.Network.RemoveRequestSentHandlerAsync(handler), Throws.ArgumentException);
+        Assert.That(async () => await driver.Network.RemoveResponseReceivedHandlerAsync(handler), Throws.ArgumentException);
+    }
+
+    [Test]
+    public void ShouldRejectAMonitoringHandlerForAWindowThatDoesNotExistOrTwoScopes()
+    {
+        Assert.That(
+            async () => await driver.Network.AddRequestSentHandlerAsync(_ => { }, new NetworkMonitorOptions { WindowHandle = "no-such-window" }),
+            Throws.TypeOf<NoSuchWindowException>());
+        Assert.That(
+            async () => await driver.Network.AddResponseReceivedHandlerAsync(_ => { }, new NetworkMonitorOptions { WindowHandle = FakeRemoteEnd.Window, UserContext = "default" }),
+            Throws.ArgumentException);
     }
 
     [Test]
