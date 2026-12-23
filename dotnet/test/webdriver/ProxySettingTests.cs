@@ -182,11 +182,13 @@ public class ProxySettingTests : DriverTestFixture
 
     private class ProxyAutoConfigServer : IDisposable
     {
+        private const int Attempts = 5;
+
         private readonly string pacFileContent;
-        private bool disposedValue = false; // To detect redundant calls
-        private bool keepRunning = true;
-        private HttpListener listener;
+        private readonly HttpListener listener;
         private readonly Thread listenerThread;
+        private bool disposedValue = false; // To detect redundant calls
+        private volatile bool keepRunning = true;
 
         public ProxyAutoConfigServer(string pacFileContent)
             : this(pacFileContent, "localhost")
@@ -197,29 +199,17 @@ public class ProxySettingTests : DriverTestFixture
         {
             this.pacFileContent = pacFileContent;
             HostName = hostName;
-            Port = DetectEmptyPort();
-            this.listenerThread = StartListeningThread();
+
+            // The browser asks for the file as soon as it starts, so listen before the driver can be created.
+            this.listener = StartListening(hostName, out int port);
+            Port = port;
+            this.listenerThread = new Thread(Listen) { IsBackground = true };
+            this.listenerThread.Start();
         }
 
         public string HostName { get; }
 
         public int Port { get; }
-
-        private static int DetectEmptyPort()
-        {
-            TcpListener l = new TcpListener(IPAddress.Loopback, 0);
-            l.Start();
-            var port = ((IPEndPoint)l.LocalEndpoint).Port;
-            l.Stop();
-            return port;
-        }
-
-        private Thread StartListeningThread()
-        {
-            var thread = new Thread(Listen);
-            thread.Start();
-            return thread;
-        }
 
         public void Dispose()
         {
@@ -243,30 +233,55 @@ public class ProxySettingTests : DriverTestFixture
             }
         }
 
-        ~ProxyAutoConfigServer()
+        private static HttpListener StartListening(string hostName, out int port)
         {
-            Dispose(false);
+            // Another process can take a free port between finding it and listening on it, so try again with another.
+            for (int attempt = 1; ; attempt++)
+            {
+                port = DetectEmptyPort();
+                HttpListener candidate = new HttpListener();
+                candidate.Prefixes.Add("http://" + hostName + ":" + port.ToString() + "/");
+                try
+                {
+                    candidate.Start();
+                    return candidate;
+                }
+                catch (HttpListenerException) when (attempt < Attempts)
+                {
+                    candidate.Close();
+                }
+            }
+        }
+
+        private static int DetectEmptyPort()
+        {
+            TcpListener l = new TcpListener(IPAddress.Loopback, 0);
+            l.Start();
+            var port = ((IPEndPoint)l.LocalEndpoint).Port;
+            l.Stop();
+            return port;
         }
 
         private void ProcessContext(HttpListenerContext context)
         {
-            if (context.Request.Url.AbsoluteUri.Contains("proxy.pac", StringComparison.InvariantCultureIgnoreCase))
+            // Every response is closed, so the browser never waits on one, whatever it asks for.
+            using HttpListenerResponse response = context.Response;
+            if (!context.Request.Url.AbsoluteUri.Contains("proxy.pac", StringComparison.InvariantCultureIgnoreCase))
             {
-                byte[] pacFileBuffer = Encoding.ASCII.GetBytes(this.pacFileContent);
-                context.Response.ContentType = "application/x-javascript-config";
-                context.Response.ContentLength64 = pacFileBuffer.LongLength;
-                context.Response.ContentEncoding = Encoding.ASCII;
-                context.Response.StatusCode = 200;
-                context.Response.OutputStream.Write(pacFileBuffer, 0, pacFileBuffer.Length);
-                context.Response.OutputStream.Flush();
+                response.StatusCode = 404;
+                return;
             }
+
+            byte[] pacFileBuffer = Encoding.ASCII.GetBytes(this.pacFileContent);
+            response.ContentType = "application/x-javascript-config";
+            response.ContentLength64 = pacFileBuffer.LongLength;
+            response.ContentEncoding = Encoding.ASCII;
+            response.StatusCode = 200;
+            response.OutputStream.Write(pacFileBuffer, 0, pacFileBuffer.Length);
         }
 
         private void Listen()
         {
-            listener = new HttpListener();
-            listener.Prefixes.Add("http://" + this.HostName + ":" + Port.ToString() + "/");
-            listener.Start();
             while (this.keepRunning)
             {
                 try
@@ -276,6 +291,7 @@ public class ProxySettingTests : DriverTestFixture
                 }
                 catch (HttpListenerException)
                 {
+                    // Either Dispose stopped the listener, which the loop notices, or the browser dropped a request.
                 }
                 catch (Exception ex) when (!this.keepRunning && (ex is ObjectDisposedException || ex is InvalidOperationException))
                 {
