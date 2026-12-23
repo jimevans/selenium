@@ -231,7 +231,7 @@ public sealed class FakeRemoteEnd : IAsyncDisposable
 
         using StreamReader reader = new(context.Request.Body);
         string body = await reader.ReadToEndAsync();
-        this.httpCalls.Enqueue(new HttpCall(context.Request.Method, context.Request.Path, body.Length > 0 ? JsonNode.Parse(body) : null));
+        this.httpCalls.Enqueue(new HttpCall(context.Request.Method, context.Request.Path, body.Length > 0 ? JsonNode.Parse(body) : null, context.Request.Headers.ToDictionary(header => header.Key, header => header.Value.ToString(), StringComparer.OrdinalIgnoreCase)));
 
         JsonNode value = null;
         if (context.Request.Method == "POST" && context.Request.Path == "/session")

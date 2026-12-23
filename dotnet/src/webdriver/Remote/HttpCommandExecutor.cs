@@ -43,6 +43,7 @@ public class HttpCommandExecutor : ICommandExecutor
     private bool isDisposed;
     private CommandInfoRepository commandInfoRepository = new W3CWireProtocolCommandInfoRepository();
     private readonly Lazy<HttpClient> client;
+    private readonly ObservableEventSource<SendingRemoteHttpRequestEventArgs> sendingRemoteHttpRequest = new();
 
     private static readonly ILogger _logger = Log.GetLogger<HttpCommandExecutor>();
 
@@ -85,10 +86,11 @@ public class HttpCommandExecutor : ICommandExecutor
     }
 
     /// <summary>
-    /// Occurs when the <see cref="HttpCommandExecutor"/> is sending an HTTP
-    /// request to the remote end WebDriver implementation.
+    /// Gets the event raised when the <see cref="HttpCommandExecutor"/> is about to send an HTTP request to the
+    /// remote end. A handler can add headers to the request, and the request waits for every handler, including
+    /// asynchronous ones. An exception a handler throws is thrown by the command, and the request is not sent.
     /// </summary>
-    public event EventHandler<SendingRemoteHttpRequestEventArgs>? SendingRemoteHttpRequest;
+    public ObservableEvent<SendingRemoteHttpRequestEventArgs> SendingRemoteHttpRequest => this.sendingRemoteHttpRequest.Event;
 
     /// <summary>
     /// Gets or sets an <see cref="IWebProxy"/> object to be used to proxy requests
@@ -210,14 +212,16 @@ public class HttpCommandExecutor : ICommandExecutor
     /// Raises the <see cref="SendingRemoteHttpRequest"/> event.
     /// </summary>
     /// <param name="eventArgs">A <see cref="SendingRemoteHttpRequestEventArgs"/> that contains the event data.</param>
-    protected virtual void OnSendingRemoteHttpRequest(SendingRemoteHttpRequestEventArgs eventArgs)
+    /// <param name="cancellationToken">A token that stops notifying the handlers not yet notified.</param>
+    /// <returns>A task that completes when every handler has run.</returns>
+    protected virtual Task OnSendingRemoteHttpRequestAsync(SendingRemoteHttpRequestEventArgs eventArgs, CancellationToken cancellationToken)
     {
         if (eventArgs == null)
         {
             throw new ArgumentNullException(nameof(eventArgs), "eventArgs must not be null");
         }
 
-        this.SendingRemoteHttpRequest?.Invoke(this, eventArgs);
+        return this.sendingRemoteHttpRequest.NotifyAsync(eventArgs, cancellationToken);
     }
 
     /// <summary>
@@ -274,7 +278,7 @@ public class HttpCommandExecutor : ICommandExecutor
     private async Task<HttpResponseInfo> MakeHttpRequest(HttpRequestInfo requestInfo, CancellationToken cancellationToken)
     {
         SendingRemoteHttpRequestEventArgs eventArgs = new SendingRemoteHttpRequestEventArgs(requestInfo.HttpMethod, requestInfo.FullUri.ToString(), requestInfo.RequestBody);
-        this.OnSendingRemoteHttpRequest(eventArgs);
+        await this.OnSendingRemoteHttpRequestAsync(eventArgs, cancellationToken).ConfigureAwait(false);
 
         HttpMethod method = new HttpMethod(requestInfo.HttpMethod);
         using (HttpRequestMessage requestMessage = new HttpRequestMessage(method, requestInfo.FullUri))

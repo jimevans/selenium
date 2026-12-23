@@ -24,4 +24,4 @@ namespace OpenQA.Selenium.Tests.BiDi;
 /// <summary>
 /// A classic command that <see cref="FakeRemoteEnd"/> received.
 /// </summary>
-public sealed record HttpCall(string Method, string Path, JsonNode Body);
+public sealed record HttpCall(string Method, string Path, JsonNode Body, IReadOnlyDictionary<string, string> Headers = null);

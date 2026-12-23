@@ -203,6 +203,7 @@ handler in turn, and once all have run, throws what they threw.
 | Users of `NetworkRequestHandler` and similar types | Replaced. See [NETWORK.md](NETWORK.md#moving-from-the-cdp-api) |
 | Users of `NetworkRequestSent`, `NetworkResponseReceived` and `StartMonitoringAsync` | Replaced by monitoring handlers. See [NETWORK.md](NETWORK.md#observing-without-changing) |
 | Users of `JavaScriptEngine` | Removed. Use `driver.Script`; see "The script API" above |
+| Handlers of `HttpCommandExecutor.SendingRemoteHttpRequest` | It is an `ObservableEvent` now: `AddObserver` instead of `+=`. Subclasses override `OnSendingRemoteHttpRequestAsync` |
 | Users of `InstallAddOn` in Firefox | Obsolete. Use `InstallWebExtensionAsync`, which works in Chrome too |
 
 ### Frameworks
