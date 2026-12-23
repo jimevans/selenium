@@ -28,6 +28,7 @@ namespace OpenQA.Selenium;
 internal sealed class NetworkManager : INetwork
 {
     private readonly WebDriver driver;
+    private int isObserving;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NetworkManager"/> class.
@@ -157,10 +158,12 @@ internal sealed class NetworkManager : INetwork
     {
         NetworkTraffic traffic = this.GetTraffic();
         await TranslateErrorsAsync(() => traffic.PrepareForObserverAsync(cancellationToken)).ConfigureAwait(false);
-        traffic.Observer.RequestSent -= this.OnRequestSent;
-        traffic.Observer.RequestSent += this.OnRequestSent;
-        traffic.Observer.ResponseReceived -= this.OnResponseReceived;
-        traffic.Observer.ResponseReceived += this.OnResponseReceived;
+        if (Interlocked.Exchange(ref this.isObserving, 1) == 0)
+        {
+            traffic.Observer.RequestSent.AddObserver(this.OnRequestSent);
+            traffic.Observer.ResponseReceived.AddObserver(this.OnResponseReceived);
+        }
+
         traffic.Observer.Start();
     }
 
