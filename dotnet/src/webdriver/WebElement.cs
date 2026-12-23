@@ -923,6 +923,7 @@ public class WebElement : IWebElement, IFindsElement, IWrapsDriver, ILocatable, 
     /// page to change, then this method will attempt to block until the new page
     /// is loaded.</remarks>
     /// <exception cref="StaleElementReferenceException">Thrown when the target element is no longer valid in the document DOM.</exception>
+    /// <exception cref="UnsupportedOperationException">Thrown when the element is not inside a form.</exception>
     [Obsolete("Use SubmitAsync instead.")]
     public virtual void Submit()
     {
@@ -939,6 +940,7 @@ public class WebElement : IWebElement, IFindsElement, IWrapsDriver, ILocatable, 
     /// is loaded.</remarks>
     /// <returns>A task that represents the asynchronous operation.</returns>
     /// <exception cref="StaleElementReferenceException">Thrown when the target element is no longer valid in the document DOM.</exception>
+    /// <exception cref="UnsupportedOperationException">Thrown when the element is not inside a form.</exception>
     public virtual async Task SubmitAsync(CancellationToken cancellationToken = default)
     {
         string? elementType = await this.GetAttributeAsync("type", cancellationToken).ConfigureAwait(false);
@@ -958,7 +960,15 @@ public class WebElement : IWebElement, IFindsElement, IWrapsDriver, ILocatable, 
                             "e.initEvent('submit', true, true);\n" +
                             "if (form.dispatchEvent(e)) { HTMLFormElement.prototype.submit.call(form) }\n";
 
-            await this.driver.ExecuteScriptAsync(script, [this], cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await this.driver.ExecuteScriptAsync(script, [this], cancellationToken).ConfigureAwait(false);
+            }
+            catch (JavaScriptException ex)
+            {
+                // The script fails when it climbs past the document without finding a form.
+                throw new UnsupportedOperationException("To submit an element, it must be nested inside a form element", ex);
+            }
         }
     }
 

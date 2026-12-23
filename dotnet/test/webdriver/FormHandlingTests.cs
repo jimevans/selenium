@@ -63,7 +63,7 @@ public class FormHandlingTests : DriverTestFixture
     {
         await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
         IWebElement element = await Driver.FindElementAsync(By.Name("SearchableText"));
-        Assert.That(async () => await element.SubmitAsync(), Throws.InstanceOf<JavaScriptException>());
+        Assert.That(async () => await element.SubmitAsync(), Throws.InstanceOf<UnsupportedOperationException>().With.Message.EqualTo("To submit an element, it must be nested inside a form element"));
     }
 
     [Test]
@@ -107,7 +107,7 @@ public class FormHandlingTests : DriverTestFixture
     public async Task ShouldNotBeAbleToSubmitAnInputOutsideAForm()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
-        Assert.That(async () => await (await Driver.FindElementAsync(By.Name("SearchableText"))).SubmitAsync(), Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await (await Driver.FindElementAsync(By.Name("SearchableText"))).SubmitAsync(), Throws.InstanceOf<UnsupportedOperationException>());
     }
 
     [Test]
