@@ -33,6 +33,9 @@ public class SelectTests
     public void SetUp()
     {
         webElement = new Mock<IWebElement>();
+
+        // Selecting by text refuses a disabled select; a mock's IsEnabledAsync would otherwise answer false.
+        webElement.Setup(_ => _.IsEnabledAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
     }
 
     [Test]

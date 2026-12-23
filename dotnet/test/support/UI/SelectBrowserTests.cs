@@ -188,14 +188,69 @@ public class SelectBrowserTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Not working in all bindings.")]
     public async Task ShouldNotAllowInvisibleOptionsToBeSelectedByVisibleText()
     {
-        IWebElement element = await Driver.FindElementAsync(By.Name("invisi_select"));
+        // The select itself is invisible, which is refused before its options are looked at.
+        IWebElement element = await Driver.FindElementAsync(By.Id("invisi_select"));
         SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
             async () => await elementWrapper.SelectByTextAsync("Apples"),
+            Throws.InvalidOperationException);
+    }
+
+    [Test]
+    public async Task ShouldAllowOptionsToBeSelectedByContainsVisibleText()
+    {
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        await elementWrapper.SelectByTextAsync("select", true);
+        IList<IWebElement> selectedOptions = await elementWrapper.GetAllSelectedOptionsAsync();
+
+        Assert.That(await selectedOptions[0].GetTextAsync(), Is.EqualTo("select_1"));
+        Assert.That(selectedOptions, Has.Count.EqualTo(4));
+
+        await elementWrapper.DeselectAllAsync();
+        Assert.That(
+            async () => await elementWrapper.SelectByTextAsync("select_12", true),
             Throws.TypeOf<NoSuchElementException>());
+    }
+
+    [Test]
+    public async Task ShouldNotAllowInvisibleSelectElementToBeSelectedByContainsVisibleText()
+    {
+        IWebElement element = await Driver.FindElementAsync(By.Id("invisi_select"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        Assert.That(
+            async () => await elementWrapper.SelectByTextAsync("Apples", true),
+            Throws.InvalidOperationException);
+    }
+
+    [Test]
+    public async Task ShouldNotAllowInvisibleOptionsToBeSelectedByContainsVisibleText()
+    {
+        IWebElement element = await Driver.FindElementAsync(By.Id("invisible_multi_select"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        foreach (string option in new[] { "Apples", "Pears", "Oranges", "Lemons" })
+        {
+            Assert.That(
+                async () => await elementWrapper.SelectByTextAsync(option, true),
+                Throws.TypeOf<NoSuchElementException>(),
+                option);
+        }
+    }
+
+    [Test]
+    public async Task ShouldThrowExceptionOnSelectByVisibleTextIfOptionHidden()
+    {
+        IWebElement element = await Driver.FindElementAsync(By.Id("invisible_multi_select"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        foreach (string option in new[] { "Apples", "Pears", "Oranges", "Lemons" })
+        {
+            Assert.That(
+                async () => await elementWrapper.SelectByTextAsync(option),
+                Throws.TypeOf<NoSuchElementException>(),
+                option);
+        }
     }
 
     [Test]
@@ -311,14 +366,58 @@ public class SelectBrowserTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "Not working in all bindings.")]
     public async Task ShouldNotAllowUserToDeselectOptionsByInvisibleText()
     {
-        IWebElement element = await Driver.FindElementAsync(By.Name("invisi_select"));
+        // The invisible select allows one selection only, which is refused before its options are looked at.
+        IWebElement element = await Driver.FindElementAsync(By.Id("invisi_select"));
         SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
             async () => await elementWrapper.DeselectByTextAsync("Apples"),
+            Throws.InvalidOperationException);
+    }
+
+    [Test]
+    public async Task ShouldAllowUserToDeselectOptionsByContainsVisibleText()
+    {
+        IWebElement element = await Driver.FindElementAsync(By.Name("multi"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        await elementWrapper.DeselectByTextAsync("Egg", true);
+        IList<IWebElement> returnedOptions = await elementWrapper.GetAllSelectedOptionsAsync();
+
+        Assert.That(returnedOptions, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task ShouldNotAllowUserDeselectOptionsByContainsText()
+    {
+        IWebElement element = await Driver.FindElementAsync(By.Name("multi"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        Assert.That(
+            async () => await elementWrapper.DeselectByTextAsync("Eggs_", true),
             Throws.TypeOf<NoSuchElementException>());
+    }
+
+    [Test]
+    public async Task ShouldNotAllowUserDeselectOptionsByContainsInvisibleText()
+    {
+        IWebElement element = await Driver.FindElementAsync(By.Id("invisible_multi_select"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        Assert.That(
+            async () => await elementWrapper.DeselectByTextAsync("Apples", true),
+            Throws.TypeOf<NoSuchElementException>());
+    }
+
+    [Test]
+    public async Task ShouldAllowOptionsToBeSelectedFromTheSelectElementThatIsNarrowerThanOptions()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.SelectPage);
+        IWebElement element = await Driver.FindElementAsync(By.Id("narrow"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        await elementWrapper.SelectByIndexAsync(1);
+        IList<IWebElement> returnedOptions = await elementWrapper.GetAllSelectedOptionsAsync();
+
+        Assert.That(returnedOptions, Has.Count.EqualTo(1));
+        Assert.That(await returnedOptions[0].GetDomPropertyAsync("value"), Is.EqualTo("savourine"));
     }
 
     [Test]
@@ -364,6 +463,16 @@ public class SelectBrowserTests : DriverTestFixture
     }
 
     [Test]
+    public async Task ShouldThrowExceptionOnDeselectByContainsTextIfOptionDoesNotExist()
+    {
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        Assert.That(
+            async () => await elementWrapper.DeselectByTextAsync("not there", true),
+            Throws.TypeOf<NoSuchElementException>());
+    }
+
+    [Test]
     public async Task ShouldThrowExceptionOnDeselectByIndexIfOptionDoesNotExist()
     {
         IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
@@ -380,6 +489,16 @@ public class SelectBrowserTests : DriverTestFixture
         SelectElement elementWrapper = await SelectElement.CreateAsync(element);
         Assert.That(
             async () => await elementWrapper.DeselectByTextAsync("Four"),
+            Throws.InvalidOperationException);
+    }
+
+    [Test]
+    public async Task ShouldNotAllowUserToDeselectByContainsTextDoesNotSupportMultipleSelections()
+    {
+        IWebElement element = await Driver.FindElementAsync(By.Name("selectomatic"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        Assert.That(
+            async () => await elementWrapper.DeselectByTextAsync("Four", true),
             Throws.InvalidOperationException);
     }
 
@@ -401,5 +520,49 @@ public class SelectBrowserTests : DriverTestFixture
         Assert.That(
             async () => await elementWrapper.DeselectByIndexAsync(0),
             Throws.InvalidOperationException);
+    }
+
+    [Test]
+    public async Task MultipleSelectShouldBePossibleIfMultipleAttributeEmpty()
+    {
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_empty_multiple"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        await elementWrapper.SelectByIndexAsync(1);
+        await elementWrapper.SelectByIndexAsync(2);
+
+        List<string?> pickedIds = new List<string?>();
+        foreach (IWebElement option in await elementWrapper.GetAllSelectedOptionsAsync())
+        {
+            pickedIds.Add(await option.GetDomAttributeAsync("id"));
+        }
+
+        Assert.That(pickedIds, Is.EqualTo(new[] { "multi_2", "multi_3" }));
+
+        await elementWrapper.DeselectAllAsync();
+        Assert.That(await elementWrapper.GetAllSelectedOptionsAsync(), Is.Empty);
+    }
+
+    [Test]
+    public async Task SelectByVisibleTextShouldNormalizeSpaces()
+    {
+        IWebElement element = await Driver.FindElementAsync(By.Name("select_with_spaces"));
+        SelectElement elementWrapper = await SelectElement.CreateAsync(element);
+        IList<IWebElement> options = await elementWrapper.GetOptionsAsync();
+
+        string one = await options[0].GetTextAsync();
+        await elementWrapper.SelectByTextAsync(one);
+        Assert.That(await (await elementWrapper.GetSelectedOptionAsync()).GetTextAsync(), Is.EqualTo(one));
+
+        string two = await options[1].GetTextAsync();
+        await elementWrapper.SelectByTextAsync(two);
+        Assert.That(await (await elementWrapper.GetSelectedOptionAsync()).GetTextAsync(), Is.EqualTo(two));
+
+        string four = await options[2].GetTextAsync();
+        await elementWrapper.SelectByTextAsync(four.Trim());
+        Assert.That(await (await elementWrapper.GetSelectedOptionAsync()).GetTextAsync(), Is.EqualTo(four));
+
+        string longOptionText = await options[3].GetTextAsync();
+        await elementWrapper.SelectByTextAsync(longOptionText.Trim());
+        Assert.That(await (await elementWrapper.GetSelectedOptionAsync()).GetTextAsync(), Is.EqualTo(longOptionText));
     }
 }

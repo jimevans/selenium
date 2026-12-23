@@ -177,6 +177,16 @@ public class SelectElement : IWrapsElement
             throw new ArgumentNullException(nameof(text), "text must not be null");
         }
 
+        if (!await this.WrappedElement.IsEnabledAsync(cancellationToken).ConfigureAwait(false))
+        {
+            throw new InvalidOperationException("You may not select an option in a disabled select");
+        }
+
+        if (!await IsVisibleByCssAsync(this.WrappedElement, cancellationToken).ConfigureAwait(false))
+        {
+            throw new InvalidOperationException("You may not select an option in an invisible select");
+        }
+
         bool matched = false;
         ReadOnlyCollection<IWebElement> options;
 
@@ -192,6 +202,7 @@ public class SelectElement : IWrapsElement
 
         foreach (IWebElement option in options)
         {
+            await EnsureOptionIsVisibleAsync(option, text, cancellationToken).ConfigureAwait(false);
             await SetSelectedAsync(option, true, cancellationToken).ConfigureAwait(false);
             if (!this.IsMultiple)
             {
@@ -220,6 +231,7 @@ public class SelectElement : IWrapsElement
             {
                 if (text == await option.GetTextAsync(cancellationToken).ConfigureAwait(false))
                 {
+                    await EnsureOptionIsVisibleAsync(option, text, cancellationToken).ConfigureAwait(false);
                     await SetSelectedAsync(option, true, cancellationToken).ConfigureAwait(false);
                     if (!this.IsMultiple)
                     {
@@ -374,6 +386,22 @@ public class SelectElement : IWrapsElement
     }
 
     /// <summary>
+    /// Deselect the options by the text displayed.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Thrown when attempting to deselect option from a SELECT
+    /// that does not support multiple selections.</exception>
+    /// <exception cref="NoSuchElementException">Thrown when no option has the specified text, or when
+    /// <paramref name="partialMatch"/> is true and an option that has it is not visible.</exception>
+    /// <param name="text">The text of the options to be deselected.</param>
+    /// <param name="partialMatch">If true, deselect every option whose text contains <paramref name="text"/>;
+    /// otherwise, the options whose text is exactly <paramref name="text"/>.</param>
+    [Obsolete("Use DeselectByTextAsync instead.")]
+    public void DeselectByText(string text, bool partialMatch)
+    {
+        Task.Run(() => this.DeselectByTextAsync(text, partialMatch)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
     /// Deselect the option by the text displayed.
     /// </summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
@@ -387,27 +415,48 @@ public class SelectElement : IWrapsElement
     /// &lt;option value="foo"&gt;Bar&lt;/option&gt;
     /// </para>
     /// </remarks>
-    public async Task DeselectByTextAsync(string text, CancellationToken cancellationToken = default)
+    public Task DeselectByTextAsync(string text, CancellationToken cancellationToken = default)
+    {
+        return this.DeselectByTextAsync(text, false, cancellationToken);
+    }
+
+    /// <summary>
+    /// Deselect the options by the text displayed.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when attempting to deselect option from a SELECT
+    /// that does not support multiple selections.</exception>
+    /// <exception cref="NoSuchElementException">Thrown when no option has the specified text, or when
+    /// <paramref name="partialMatch"/> is true and an option that has it is not visible.</exception>
+    /// <param name="text">The text of the options to be deselected.</param>
+    /// <param name="partialMatch">If true, deselect every option whose text contains <paramref name="text"/>;
+    /// otherwise, the options whose text is exactly <paramref name="text"/>.</param>
+    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
+    public async Task DeselectByTextAsync(string text, bool partialMatch, CancellationToken cancellationToken = default)
     {
         if (!this.IsMultiple)
         {
             throw new InvalidOperationException("You may only deselect option if multi-select is supported");
         }
 
-        bool matched = false;
-        StringBuilder builder = new StringBuilder(".//option[normalize-space(.) = ");
-        builder.Append(EscapeQuotes(text));
-        builder.Append("]");
-        IList<IWebElement> options = await this.WrappedElement.FindElementsAsync(By.XPath(builder.ToString()), cancellationToken).ConfigureAwait(false);
-        foreach (IWebElement option in options)
-        {
-            await SetSelectedAsync(option, false, cancellationToken).ConfigureAwait(false);
-            matched = true;
-        }
-
-        if (!matched)
+        string condition = partialMatch
+            ? "contains(normalize-space(.), " + EscapeQuotes(text.Trim()) + ")"
+            : "normalize-space(.) = " + EscapeQuotes(text);
+        IList<IWebElement> options = await this.WrappedElement.FindElementsAsync(By.XPath(".//option[" + condition + "]"), cancellationToken).ConfigureAwait(false);
+        if (options.Count == 0)
         {
             throw new NoSuchElementException("Cannot locate option with text: " + text);
+        }
+
+        foreach (IWebElement option in options)
+        {
+            // Java's Select checks visibility only when matching part of the text.
+            if (partialMatch)
+            {
+                await EnsureOptionIsVisibleAsync(option, text, cancellationToken).ConfigureAwait(false);
+            }
+
+            await SetSelectedAsync(option, false, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -595,6 +644,29 @@ public class SelectElement : IWrapsElement
         }
 
         return result;
+    }
+
+    // Java's Select treats an element as hidden when its CSS hides it in any of these ways.
+    private static async Task<bool> IsVisibleByCssAsync(IWebElement element, CancellationToken cancellationToken)
+    {
+        foreach (string property in new[] { "visibility", "display", "opacity" })
+        {
+            string value = await element.GetCssValueAsync(property, cancellationToken).ConfigureAwait(false);
+            if (value is "hidden" or "none" or "0" or "0.0")
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static async Task EnsureOptionIsVisibleAsync(IWebElement option, string text, CancellationToken cancellationToken)
+    {
+        if (!await IsVisibleByCssAsync(option, cancellationToken).ConfigureAwait(false))
+        {
+            throw new NoSuchElementException("Invisible option with text: " + text);
+        }
     }
 
     private static async Task SetSelectedAsync(IWebElement option, bool select, CancellationToken cancellationToken = default)
