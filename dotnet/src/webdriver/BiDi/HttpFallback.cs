@@ -69,6 +69,7 @@ internal sealed class HttpFallback
 
     private readonly ICommandExecutor httpExecutor;
     private readonly HashSet<string> registeredCommands;
+    private readonly ICollection<string> bidiCommands;
     private readonly BiDiSession session;
     private readonly FrameLocator frames;
 
@@ -79,10 +80,11 @@ internal sealed class HttpFallback
     private bool hasHttpInput;
     private string httpFrame;
 
-    public HttpFallback(ICommandExecutor httpExecutor, HashSet<string> registeredCommands, BiDiSession session, FrameLocator frames)
+    public HttpFallback(ICommandExecutor httpExecutor, HashSet<string> registeredCommands, ICollection<string> bidiCommands, BiDiSession session, FrameLocator frames)
     {
         this.httpExecutor = httpExecutor;
         this.registeredCommands = registeredCommands;
+        this.bidiCommands = bidiCommands;
         this.session = session;
         this.frames = frames;
         this.httpWindow = session.CurrentWindow;
@@ -112,7 +114,8 @@ internal sealed class HttpFallback
     /// <returns><see langword="true"/> if it does.</returns>
     public bool Handles(string commandName)
     {
-        return this.UsesChromeContext || httpCommands.Contains(commandName) || this.registeredCommands.Contains(commandName);
+        // A browser driver registers its own commands with an HTTP end point, but some of them BiDi can do too.
+        return this.UsesChromeContext || httpCommands.Contains(commandName) || (this.registeredCommands.Contains(commandName) && !this.bidiCommands.Contains(commandName));
     }
 
     /// <summary>

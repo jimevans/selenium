@@ -92,7 +92,7 @@ Each of these is marked `CLASSIC HTTP FALLBACK` in the code, so that it can be r
 | File upload, downloads and session events in Grid | They belong to Grid, not to the browser |
 | Logs (`Manage().Logs`) | An extension of chromedriver |
 | Actions that use a pen, in Chrome | Over BiDi, Chrome sends no events while a pen hovers, and misplaces a pen by up to two pixels |
-| Commands registered by vendors or users, such as casting and Firefox's `SetContext` | An HTTP end point is all that describes them |
+| Commands registered by vendors or users, such as casting and Firefox's `SetContext` | An HTTP end point is all that describes them. A registered command that has a BiDi handler under the same name, such as Firefox's `fullPageScreenshot`, goes over BiDi instead |
 
 The browser driver does not know which window and frame the client has chosen, so `HttpFallback` sends it there first.
 
@@ -103,7 +103,7 @@ A command that is neither implemented nor listed throws. A gap cannot hide behin
 1. Add a method to the command group it belongs to, and register it in `AddHandlers`. It gets the classic parameters,
    and returns a value in the shape that classic HTTP would.
 2. Throw `BiDiCommandException` with a classic error code. Errors from the browser are translated for you.
-3. If it was in `HttpFallback`, remove it from there.
+3. If it was in `HttpFallback`, remove it from there. A command a browser driver registers needs nothing more: once it has a handler, it no longer goes over HTTP.
 4. Add it to `commandsThatIgnorePrompts` or `commandsThatPromptsCutShort` in `BiDiCommandRunner` if it belongs there.
 5. Prefer an event to a script. If it needs a script, put the function in `Scripts`, and add its name to
    `PageFunctions`. Use `CallAsync` for a function that only reads, and `ActAsync` for one that can open a prompt.

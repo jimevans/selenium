@@ -21,6 +21,7 @@ using System.Collections;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using OpenQA.Selenium.Firefox;
 using OpenQA.Selenium.Interactions;
 using OpenQA.Selenium.Internal;
 using OpenQA.Selenium.VirtualAuth;
@@ -30,7 +31,7 @@ namespace OpenQA.Selenium;
 /// <summary>
 /// A base class representing a driver for a web browser.
 /// </summary>
-public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator, IHasWebExtensions, IHasNetwork, IHasScript
+public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator, IHasWebExtensions, IHasNetwork, ITakesFullPageScreenshot, IHasScript
 {
     /// <summary>
     /// The default command timeout for HTTP requests in a RemoteWebDriver instance.
@@ -649,6 +650,25 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     public Task UninstallWebExtensionAsync(WebExtension extension, CancellationToken cancellationToken = default)
     {
         return new WebExtensionManager(this).UninstallAsync(extension, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<Screenshot> GetFullPageScreenshotAsync(CancellationToken cancellationToken = default)
+    {
+        if (!this.UsesBiDi)
+        {
+            if (this.Capabilities.GetCapability(CapabilityType.BrowserName) is not "firefox")
+            {
+                throw new WebDriverException("This session cannot take a full-page screenshot, because it does not use WebDriver BiDi.");
+            }
+
+            // Only FirefoxDriver registers the command itself, but a remote Firefox has it too.
+            this.RegisterDriverCommand(FirefoxDriver.GetFullPageScreenshotCommand, FirefoxDriver.CustomCommandDefinitions[FirefoxDriver.GetFullPageScreenshotCommand], true);
+        }
+
+        Response response = await this.ExecuteAsync(FirefoxDriver.GetFullPageScreenshotCommand, null, cancellationToken).ConfigureAwait(false);
+        response.EnsureValueIsNotNull();
+        return new Screenshot(response.Value.ToString()!);
     }
 
     /// <summary>

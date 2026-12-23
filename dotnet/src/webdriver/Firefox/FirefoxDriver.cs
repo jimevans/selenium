@@ -476,20 +476,6 @@ public class FirefoxDriver : WebDriver
     }
 
     /// <summary>
-    /// Gets a <see cref="Screenshot"/> object representing the image of the full page on the screen.
-    /// </summary>
-    /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
-    /// <returns>A task that represents the asynchronous operation. The task result contains the following: A <see cref="Screenshot"/> object containing the image.</returns>
-    public async Task<Screenshot> GetFullPageScreenshotAsync(CancellationToken cancellationToken = default)
-    {
-        Response screenshotResponse = await this.ExecuteAsync(GetFullPageScreenshotCommand, null, cancellationToken).ConfigureAwait(false);
-
-        screenshotResponse.EnsureValueIsNotNull();
-        string base64 = screenshotResponse.Value.ToString()!;
-        return new Screenshot(base64);
-    }
-
-    /// <summary>
     /// In derived classes, the <see cref="PrepareEnvironment"/> method prepares the environment for test execution.
     /// </summary>
     protected virtual void PrepareEnvironment()

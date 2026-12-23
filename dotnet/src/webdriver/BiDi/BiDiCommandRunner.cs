@@ -82,7 +82,7 @@ internal sealed class BiDiCommandRunner
         NavigationSettler settler = new(session, this.waiter, scripts);
         FrameLocator frames = new(session, scripts);
         this.prompts = new PromptCommands(session, this.waiter, settler);
-        this.fallback = new HttpFallback(httpExecutor, registeredCommands, session, frames);
+        this.fallback = new HttpFallback(httpExecutor, registeredCommands, this.handlers.Keys, session, frames);
 
         ICommandGroup[] groups =
         [
