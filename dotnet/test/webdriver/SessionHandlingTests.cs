@@ -156,4 +156,16 @@ public class SessionHandlingTests : DriverTestFixture
             Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Hello WebDriver"));
         }
     }
+
+    [Test]
+    public async Task ShouldContinueAfterSleep()
+    {
+        // Java asks for the window handle. Over BiDi that needs no round trip, so ask for the title, which does.
+        Assert.That(async () => await Driver.GetTitleAsync(), Throws.Nothing);
+
+        // The pause is what this test is about: the connection to the driver has to survive a short idle spell.
+        await Task.Delay(TimeSpan.FromMilliseconds(50));
+
+        Assert.That(async () => await Driver.GetTitleAsync(), Throws.Nothing);
+    }
 }
