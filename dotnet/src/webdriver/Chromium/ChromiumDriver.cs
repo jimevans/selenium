@@ -269,6 +269,7 @@ public class ChromiumDriver : WebDriver, ISupportsLogs, IDevTools
     /// <param name="cancellationToken">A token that cancels waiting for the operation. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="permissionName"/> or <paramref name="permissionValue"/> are <see langword="null"/>.</exception>
+    [Obsolete("Use SetPermissionAsync(string, PermissionState, string?, CancellationToken) instead, which works in every browser.")]
     public async Task SetPermissionAsync(string permissionName, string permissionValue, CancellationToken cancellationToken = default)
     {
         if (permissionName == null)

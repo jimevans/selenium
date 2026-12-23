@@ -21,6 +21,7 @@ using System.Collections;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using OpenQA.Selenium.BiDi;
 using OpenQA.Selenium.Firefox;
 using OpenQA.Selenium.Interactions;
 using OpenQA.Selenium.Internal;
@@ -31,7 +32,7 @@ namespace OpenQA.Selenium;
 /// <summary>
 /// A base class representing a driver for a web browser.
 /// </summary>
-public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator, IHasWebExtensions, IHasNetwork, ITakesFullPageScreenshot, IHasScript
+public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator, IHasWebExtensions, IHasNetwork, ITakesFullPageScreenshot, IHasPermissions, IHasScript
 {
     /// <summary>
     /// The default command timeout for HTTP requests in a RemoteWebDriver instance.
@@ -669,6 +670,33 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
         Response response = await this.ExecuteAsync(FirefoxDriver.GetFullPageScreenshotCommand, null, cancellationToken).ConfigureAwait(false);
         response.EnsureValueIsNotNull();
         return new Screenshot(response.Value.ToString()!);
+    }
+
+    /// <inheritdoc/>
+    public async Task SetPermissionAsync(string name, PermissionState state, string? origin = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        Dictionary<string, object?> parameters = new()
+        {
+            ["descriptor"] = new Dictionary<string, object?> { ["name"] = name },
+            ["state"] = ToProtocolName(state),
+        };
+        if (this.UsesBiDi)
+        {
+            parameters[PermissionCommands.OriginParameter] = origin;
+        }
+        else
+        {
+            if (origin is not null)
+            {
+                throw new WebDriverException("This session cannot set a permission for a named origin, because it does not use WebDriver BiDi.");
+            }
+
+            // The Permissions specification defines this end point, but only Chrome's driver registers it.
+            this.RegisterDriverCommand(PermissionCommands.SetCommand, new HttpCommandInfo(HttpCommandInfo.PostCommand, "/session/{sessionId}/permissions"), true);
+        }
+
+        await this.ExecuteAsync(PermissionCommands.SetCommand, parameters, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -1723,5 +1751,16 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
         parameters.Add("isUserVerified", verified);
 
         await this.ExecuteAsync(driverCommandToExecute: DriverCommand.SetUserVerified, parameters, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static string ToProtocolName(PermissionState state)
+    {
+        return state switch
+        {
+            PermissionState.Granted => "granted",
+            PermissionState.Denied => "denied",
+            PermissionState.Prompt => "prompt",
+            _ => throw new ArgumentOutOfRangeException(nameof(state), state, "The permission state is not one of the values of PermissionState"),
+        };
     }
 }
