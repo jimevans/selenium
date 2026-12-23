@@ -95,6 +95,28 @@ public class ScriptTests : BiDiTestFixture
     }
 
     [Test]
+    public void ShouldReportAnExceptionFirefoxCouldNotDescribeAsAJavaScriptError()
+    {
+        RemoteEnd.Answer("script.callFunction", parameters =>
+        {
+            string declaration = (string)parameters["functionDeclaration"];
+            throw declaration.Contains("rancid")
+                ? new BiDiErrorException("unknown error", "Error: Missing stack, unable to build exceptionDetails for exception: Error: rancid cheese")
+                : new BiDiErrorException("unknown error", "something else went wrong");
+        });
+
+        Assert.That(
+            async () => await driver.Script.ExecuteAsync("() => { throw new Error('rancid cheese') }"),
+            Throws.TypeOf<JavaScriptException>().With.Message.Contains("Error: rancid cheese"));
+        Assert.That(
+            async () => await driver.ExecuteScriptAsync("throw new Error('rancid cheese')"),
+            Throws.TypeOf<JavaScriptException>().With.Message.Contains("Error: rancid cheese"));
+        Assert.That(
+            async () => await driver.ExecuteScriptAsync("return 1"),
+            Throws.InstanceOf<WebDriverException>().And.Not.InstanceOf<JavaScriptException>());
+    }
+
+    [Test]
     public async Task ShouldPinAScriptForPagesThatLoadLater()
     {
         PinnedScript pinned = await driver.Script.PinAsync("(element) => element.id", new PinOptions { WindowHandle = FakeRemoteEnd.Window, Sandbox = "mine" });

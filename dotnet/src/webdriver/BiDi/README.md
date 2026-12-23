@@ -161,10 +161,11 @@ Commands take turns, even if the caller does not await them one by one.
 - Handlers run in the order events arrive, and an exception one throws is logged, not thrown.
 - Window handles and sandboxes narrow where scripts and handlers apply.
 
-**Firefox limitation:** once any preload script runs in a page itself, rather than a sandbox, Firefox cannot report an
-exception that a later script throws in that page. Instead of a `JavaScriptException`, the command fails with "unknown
-error: Missing stack, unable to build exceptionDetails". This affects `ExecuteScriptAsync` too. A script pinned in a
-sandbox, or an event handler whose script runs in one, avoids it.
+**Firefox limitation:** once any preload script runs in a page itself, rather than a sandbox, Firefox cannot describe
+an exception that a later script throws in that page, and fails the command with "unknown error: Missing stack, unable
+to build exceptionDetails". A workaround in `ScriptRunner` reports it as the `JavaScriptException` it is, but without a
+stack trace. This applies to `ExecuteScriptAsync` too. A script pinned in a sandbox, or an event handler whose script
+runs in one, avoids it.
 
 ### Handlers and events
 

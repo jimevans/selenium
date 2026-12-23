@@ -117,6 +117,28 @@ internal sealed class ScriptRunner
         {
             throw new BiDiCommandException(WebDriverError.JavaScriptError, "javascript error: document unloaded while waiting for result");
         }
+        catch (WebDriverBiDiErrorResponseException ex) when (ReadErrorWithoutStack(ex) is { } scriptError)
+        {
+            // WORKAROUND: once a preload script runs in a page itself, Firefox cannot describe an exception that a
+            // later script throws there, and fails the command instead. The script did throw, so it is reported as a
+            // JavaScript error, without the stack trace that Firefox lost. Remove this once Firefox reports such
+            // exceptions; it is not reported to Mozilla yet.
+            throw new BiDiCommandException(WebDriverError.JavaScriptError, $"javascript error: {scriptError}");
+        }
+    }
+
+    /// <summary>
+    /// Reads the exception that Firefox could not describe, from the error it fails a command with instead.
+    /// </summary>
+    /// <param name="error">The error.</param>
+    /// <returns>The exception as text, or <see langword="null"/> if the error is not that one.</returns>
+    private static string? ReadErrorWithoutStack(WebDriverBiDiErrorResponseException error)
+    {
+        const string Prefix = "Error: Missing stack, unable to build exceptionDetails for exception: ";
+        string? message = error.ProtocolErrorMessage;
+        return error.ErrorCode == ErrorCode.UnknownError && message is not null && message.StartsWith(Prefix, StringComparison.Ordinal)
+            ? message.Substring(Prefix.Length)
+            : null;
     }
 
     private async Task<ScriptOutcome?> CallPreloadedAsync(string function, object?[] arguments, string? context, CancellationToken cancellationToken)

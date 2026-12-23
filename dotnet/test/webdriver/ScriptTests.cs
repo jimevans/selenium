@@ -61,6 +61,18 @@ public class ScriptTests : DriverTestFixture
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
+    public async Task ShouldReportWhatAScriptThrowsInAPageThatKeepsAPinnedScript()
+    {
+        // Firefox loses the stack of such an exception, but it is still a JavaScript error.
+        await script.PinAsync("() => { window.pinned = true }");
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+
+        Assert.That(async () => await script.ExecuteAsync("() => { throw new Error('rancid cheese') }"), Throws.InstanceOf<JavaScriptException>().With.Message.Contains("rancid cheese"));
+        Assert.That(async () => await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("throw new Error('moldy cheese')"), Throws.InstanceOf<JavaScriptException>().With.Message.Contains("moldy cheese"));
+    }
+
+    [Test]
+    [NeedsFreshDriver(IsCreatedAfterTest = true)]
     public async Task ShouldKeepTheGlobalsOfASandboxApartFromThePage()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
