@@ -17,6 +17,9 @@
 // under the License.
 // </copyright>
 
+using System.Diagnostics;
+using OpenQA.Selenium.Internal.Telemetry;
+
 namespace OpenQA.Selenium.BiDi;
 
 /// <summary>
@@ -66,26 +69,34 @@ internal sealed class EventQueue
     /// <summary>
     /// Adds an event, if events are being accepted.
     /// </summary>
+    /// <param name="name">The name of the event, for tracing.</param>
     /// <param name="handle">Runs the handlers, which can be asynchronous.</param>
-    public void Add(Func<Task> handle)
+    public void Add(string name, Func<Task> handle)
     {
         lock (this.queueLock)
         {
             if (this.isActive)
             {
-                this.queue = this.queue.ContinueWith(_ => this.RunAsync(handle), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
+                this.queue = this.queue.ContinueWith(_ => this.RunAsync(name, handle), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
             }
         }
     }
 
-    private async Task RunAsync(Func<Task> handle)
+    private async Task RunAsync(string name, Func<Task> handle)
     {
+        // Each event is traced on its own, not as part of whatever was being traced when the session connected. A change
+        // made in an asynchronous method does not reach its caller, so nothing else loses the current activity.
+        Activity.Current = null;
+        using Activity? activity = SeleniumActivitySource.Instance.StartActivity(name, ActivityKind.Consumer);
         try
         {
             await handle().ConfigureAwait(false);
+            activity?.SetStatus(ActivityStatusCode.Ok);
         }
         catch (Exception ex)
         {
+            // Only the type: the message can carry content from the page or the user.
+            activity?.SetStatus(ActivityStatusCode.Error, ex.GetType().Name);
             this.reportError(ex);
         }
     }

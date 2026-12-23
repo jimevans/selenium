@@ -17,7 +17,9 @@
 // under the License.
 // </copyright>
 
+using System.Diagnostics;
 using OpenQA.Selenium.Internal.Logging;
+using OpenQA.Selenium.Internal.Telemetry;
 using WebDriverBiDi;
 
 namespace OpenQA.Selenium.BiDi;
@@ -153,6 +155,23 @@ internal sealed class BiDiCommandRunner
     }
 
     private async Task<Response> ExecuteAsync(Command command, bool isInHandler, CancellationToken cancellationToken)
+    {
+        using Activity? activity = SeleniumActivitySource.Instance.StartActivity(command.Name, ActivityKind.Client);
+        try
+        {
+            Response response = await this.ExecuteCoreAsync(command, isInHandler, cancellationToken).ConfigureAwait(false);
+            activity?.SetStatus(response.Status == WebDriverResult.Success ? ActivityStatusCode.Ok : ActivityStatusCode.Error, response.Status.ToString());
+            return response;
+        }
+        catch (Exception ex)
+        {
+            // Only the type: the message can carry content from the page or the user.
+            activity?.SetStatus(ActivityStatusCode.Error, ex.GetType().Name);
+            throw;
+        }
+    }
+
+    private async Task<Response> ExecuteCoreAsync(Command command, bool isInHandler, CancellationToken cancellationToken)
     {
         if (_logger.IsEnabled(LogEventLevel.Debug))
         {

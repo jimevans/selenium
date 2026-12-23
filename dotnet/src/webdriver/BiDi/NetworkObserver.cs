@@ -114,7 +114,7 @@ internal sealed class NetworkObserver
     {
         if (this.requestsSent.HasHandlers)
         {
-            this.events.Add(() => this.requestsSent.NotifyAsync(NetworkConverter.ReadRequest(networkEvent, this.session.State)));
+            this.events.Add("network.beforeRequestSent", () => this.requestsSent.NotifyAsync(NetworkConverter.ReadRequest(networkEvent, this.session.State)));
         }
     }
 
@@ -122,7 +122,7 @@ internal sealed class NetworkObserver
     {
         if (this.responsesReceived.HasHandlers)
         {
-            this.events.Add(() => this.responsesReceived.NotifyAsync(new ReceivedResponse(
+            this.events.Add("network.responseCompleted", () => this.responsesReceived.NotifyAsync(new ReceivedResponse(
                 NetworkConverter.ReadRequest(networkEvent, this.session.State),
                 NetworkConverter.ReadResponse(networkEvent.Response))));
         }

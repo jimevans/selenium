@@ -157,7 +157,7 @@ internal sealed class ScriptTraffic
     {
         if (this.entries.Event.HasObservers)
         {
-            this.events.Add(() => this.entries.NotifyAsync(entry));
+            this.events.Add(EntryAdded, () => this.entries.NotifyAsync(entry));
         }
     }
 
@@ -166,7 +166,7 @@ internal sealed class ScriptTraffic
         if (this.channels.ContainsKey(message.ChannelId))
         {
             // A channel removed while the message waited its turn is not reported to.
-            this.events.Add(() => this.channels.TryGetValue(message.ChannelId, out Func<MessageEventArgs, Task>? handler) ? handler(message) : Task.CompletedTask);
+            this.events.Add(Message, () => this.channels.TryGetValue(message.ChannelId, out Func<MessageEventArgs, Task>? handler) ? handler(message) : Task.CompletedTask);
         }
     }
 }
