@@ -26,6 +26,22 @@ namespace OpenQA.Selenium.BiDi;
 /// </summary>
 internal sealed class ScriptCommands : ICommandGroup
 {
+    /// <summary>
+    /// The command behind <see cref="IScript.ExecuteAsync(string, object?[])"/>, which classic WebDriver does not have.
+    /// It takes the classic parameters of Execute Script, and optionally the window and the sandbox to run in.
+    /// </summary>
+    public const string ExecuteCommand = "scriptExecute";
+
+    /// <summary>
+    /// The parameter for the window to run the script in.
+    /// </summary>
+    public const string WindowParameter = "window";
+
+    /// <summary>
+    /// The parameter for the sandbox to run the script in.
+    /// </summary>
+    public const string SandboxParameter = "sandbox";
+
     private readonly BiDiSession session;
     private readonly ScriptRunner scripts;
     private readonly NavigationSettler settler;
@@ -42,6 +58,7 @@ internal sealed class ScriptCommands : ICommandGroup
     {
         handlers[DriverCommand.ExecuteScript] = this.ExecuteScriptAsync;
         handlers[DriverCommand.ExecuteAsyncScript] = this.ExecuteAsyncScriptAsync;
+        handlers[ExecuteCommand] = this.ExecuteAsync;
     }
 
     private Task<object?> ExecuteScriptAsync(Dictionary<string, object?> parameters, CancellationToken cancellationToken)
@@ -54,14 +71,32 @@ internal sealed class ScriptCommands : ICommandGroup
         return this.RunAsync(parameters, true, cancellationToken);
     }
 
-    private async Task<object?> RunAsync(Dictionary<string, object?> parameters, bool usesCallback, CancellationToken cancellationToken)
+    private Task<object?> ExecuteAsync(Dictionary<string, object?> parameters, CancellationToken cancellationToken)
     {
-        this.session.EnsureContext();
-        long activityBefore = this.session.State.GetActivityCount(this.session.CurrentContext);
+        string? window = parameters.TryGetValue(WindowParameter, out object? given) ? given as string : null;
+        if (window is not null && !this.session.State.IsWindow(window))
+        {
+            throw new BiDiCommandException(WebDriverError.NoSuchWindow, $"no such window: there is no window with the handle '{window}'");
+        }
+
+        string? sandbox = parameters.TryGetValue(SandboxParameter, out object? named) ? named as string : null;
+        return this.RunAsync(parameters, false, cancellationToken, window, sandbox);
+    }
+
+    private async Task<object?> RunAsync(Dictionary<string, object?> parameters, bool usesCallback, CancellationToken cancellationToken, string? window = null, string? sandbox = null)
+    {
+        if (window is null)
+        {
+            this.session.EnsureContext();
+        }
+
+        string context = window ?? this.session.CurrentContext;
+        long activityBefore = this.session.State.GetActivityCount(context);
         string script = parameters["script"]?.ToString() ?? string.Empty;
         object?[] arguments = ((IEnumerable)parameters["args"]!).Cast<object?>().ToArray();
-        ScriptOutcome? outcome = await this.scripts.RunUserScriptAsync(script, arguments, usesCallback, cancellationToken).ConfigureAwait(false);
-        if (outcome is { HasNavigated: true })
+        ScriptOutcome? outcome = await this.scripts.RunUserScriptAsync(script, arguments, usesCallback, cancellationToken, context, sandbox).ConfigureAwait(false);
+        // Only the current window's navigation is waited for, as after any other command.
+        if (outcome is { HasNavigated: true } && context == this.session.CurrentContext)
         {
             await this.settler.SettleAsync(activityBefore, true, cancellationToken).ConfigureAwait(false);
         }

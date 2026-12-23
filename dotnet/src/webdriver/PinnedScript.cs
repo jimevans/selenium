@@ -18,68 +18,57 @@
 // </copyright>
 
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
+using OpenQA.Selenium.BiDi;
 
 namespace OpenQA.Selenium;
 
 /// <summary>
-/// A class representing a pinned JavaScript function that can be repeatedly called
-/// without sending the entire script across the wire for every execution.
+/// A script that pages keep, from <see cref="IScript.PinAsync(string, PinOptions?, CancellationToken)"/>, so that it can
+/// be run without sending its source again.
 /// </summary>
 public sealed class PinnedScript
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="PinnedScript"/> class.
-    /// </summary>
-    /// <param name="script">The body of the JavaScript function to pin.</param>
-    /// <param name="stringHandle">The unique handle for this pinned script.</param>
-    /// <param name="scriptId">The internal ID of this script.</param>
-    /// <remarks>
-    /// This constructor is explicitly internal. Creation of pinned script objects
-    /// is strictly the purview of Selenium, and should not be required by external
-    /// libraries.
-    /// </remarks>
-    internal PinnedScript(string script, string stringHandle, string scriptId)
+    internal PinnedScript(string source, string handle, string preloadId, string? sandbox, string? windowHandle)
     {
-        this.Source = script;
-        this.Handle = stringHandle;
-        this.ScriptId = scriptId;
+        this.Source = source;
+        this.Handle = handle;
+        this.PreloadId = preloadId;
+        this.Sandbox = sandbox;
+        this.WindowHandle = windowHandle;
     }
 
     /// <summary>
-    /// Gets the unique handle for this pinned script.
+    /// Gets the ID that identifies the script on each page.
     /// </summary>
     public string Handle { get; }
 
     /// <summary>
-    /// Gets the source representing the body of the function in the pinned script.
+    /// Gets the source of the script, a function expression.
     /// </summary>
     [StringSyntax(StringSyntaxConstants.JavaScript)]
     public string Source { get; }
 
-    internal static string MakeCreationScript(string scriptHandle, string scriptSource)
-    {
-        return string.Format(CultureInfo.InvariantCulture, "() => {{ globalThis.__webdriver_{0} = function (arguments) {{ {1}\n}} }}", scriptHandle, scriptSource);
-    }
+    /// <summary>
+    /// Gets the sandbox the script is kept in, or <see langword="null"/> if the page itself keeps it.
+    /// </summary>
+    public string? Sandbox { get; }
 
     /// <summary>
-    /// Gets the script used to execute the pinned script in the browser.
+    /// Gets the handle of the only window whose pages keep the script, or <see langword="null"/> for every window.
     /// </summary>
+    public string? WindowHandle { get; }
+
+    /// <summary>
+    /// Gets the ID of the preload script that keeps it on new pages.
+    /// </summary>
+    internal string PreloadId { get; }
+
+    /// <summary>
+    /// Creates the body of a function that calls the script with its arguments, for classic Execute Script.
+    /// </summary>
+    /// <returns>A function body.</returns>
     internal string MakeExecutionScript()
     {
-        return string.Format(CultureInfo.InvariantCulture, "return __webdriver_{0}(arguments)", this.Handle);
+        return PageScripts.CallPinnedScript(this.Handle);
     }
-
-    /// <summary>
-    /// Gets the script used to remove the pinned script from the browser.
-    /// </summary>
-    internal string MakeRemovalScript()
-    {
-        return string.Format(CultureInfo.InvariantCulture, "() => {{ delete globalThis.__webdriver_{0} }}", this.Handle);
-    }
-
-    /// <summary>
-    /// Gets or sets the ID of this script.
-    /// </summary>
-    internal string ScriptId { get; }
 }

@@ -477,23 +477,24 @@ public class ExecutingJavascriptTests : DriverTestFixture
     public async Task ShouldBeAbleToPinJavascriptCodeAndExecuteRepeatedly()
     {
         RequireBiDi();
-        await using IJavaScriptEngine jsEngine = new JavaScriptEngine(Driver);
+        IScript script = ((IHasScript)Driver).Script;
+        PinnedScript pinned = await script.PinAsync("() => document.title", new PinOptions { RunOnLoad = false });
 
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
 
-        PinnedScript script = await jsEngine.PinScriptAsync("return document.title;");
         for (int i = 0; i < 5; i++)
         {
-            object result = await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(script);
+            object result = await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(pinned);
 
             Assert.That(result, Is.InstanceOf<string>());
             Assert.That(result, Is.EqualTo("XHTML Test Page"));
         }
 
-        await jsEngine.UnpinScriptAsync(script);
+        await script.UnpinAsync(pinned);
+        await Driver.Navigate().RefreshAsync();
 
         Assert.That(
-            async () => await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(script),
+            async () => await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(pinned),
             Throws.TypeOf<JavaScriptException>());
     }
 
@@ -504,52 +505,31 @@ public class ExecutingJavascriptTests : DriverTestFixture
     [IgnoreBrowser(Browser.Safari, "Safari does not support WebDriver BiDi")]
     public async Task ShouldBeAbleToAddInitializationScriptAndExecuteOnNewDocument()
     {
-        const string ScriptValue = "alert('notice')";
-        const string ScriptName = "AlertScript";
-
+        // A pinned script that declares no parameters is what runs on each new document.
         RequireBiDi();
-        await using IJavaScriptEngine jsEngine = new JavaScriptEngine(Driver);
+        IScript script = ((IHasScript)Driver).Script;
 
-        var initScript = await jsEngine.AddInitializationScriptAsync(ScriptName, ScriptValue);
+        PinnedScript initScript = await script.PinAsync("() => alert('notice')");
 
         Assert.That(initScript, Is.Not.Null);
-        Assert.That(initScript.ScriptSource, Is.EqualTo(ScriptValue));
-        Assert.That(initScript.ScriptName, Is.EqualTo(ScriptName));
-        Assert.That(initScript.ScriptId, Is.Not.Null);
-
-        await jsEngine.StartEventMonitoringAsync();
+        Assert.That(initScript.Source, Is.EqualTo("() => alert('notice')"));
 
         await Driver.Navigate().RefreshAsync();
         await (await Driver.SwitchTo().AlertAsync()).AcceptAsync();
 
-        Assert.That(jsEngine.InitializationScripts, Does.Contain(initScript));
-        await jsEngine.RemoveInitializationScriptAsync(ScriptName);
+        await script.UnpinAsync(initScript);
 
         await Driver.Navigate().RefreshAsync();
         Assert.That(async () => await (await Driver.SwitchTo().AlertAsync()).AcceptAsync(), Throws.TypeOf<NoAlertPresentException>());
 
-        Assert.That(jsEngine.InitializationScripts, Does.Not.Contain(initScript));
-
-        await jsEngine.AddInitializationScriptAsync(ScriptName, ScriptValue);
+        PinnedScript again = await script.PinAsync("() => alert('notice')");
 
         await Driver.Navigate().RefreshAsync();
         await (await Driver.SwitchTo().AlertAsync()).AcceptAsync();
-        Assert.That(jsEngine.InitializationScripts, Does.Contain(initScript));
 
-        await jsEngine.ClearInitializationScriptsAsync();
-
+        await script.UnpinAsync(again);
         await Driver.Navigate().RefreshAsync();
         Assert.That(async () => await (await Driver.SwitchTo().AlertAsync()).AcceptAsync(), Throws.TypeOf<NoAlertPresentException>());
-        Assert.That(jsEngine.InitializationScripts, Is.Empty);
-
-        await jsEngine.AddInitializationScriptAsync(ScriptName, ScriptValue);
-        await Driver.Navigate().RefreshAsync();
-        await (await Driver.SwitchTo().AlertAsync()).AcceptAsync();
-
-        await jsEngine.ClearAllAsync();
-        await Driver.Navigate().RefreshAsync();
-        Assert.That(async () => await (await Driver.SwitchTo().AlertAsync()).AcceptAsync(), Throws.TypeOf<NoAlertPresentException>());
-        Assert.That(jsEngine.InitializationScripts, Is.Empty);
     }
 
     [Test]
@@ -559,46 +539,26 @@ public class ExecutingJavascriptTests : DriverTestFixture
     [IgnoreBrowser(Browser.Safari, "Safari does not support WebDriver BiDi")]
     public async Task ShouldBeAbleToAddAndRemoveScriptCallbackBinding()
     {
-        const string ScriptValue = "alert('Hello world')";
-        const string ScriptName = "alert";
-
+        // An event handler whose script defines the function a page calls is what a callback binding was.
         RequireBiDi();
-        await using IJavaScriptEngine jsEngine = new JavaScriptEngine(Driver);
-
-        var executedBindings = new List<string>();
-        jsEngine.JavaScriptCallbackExecuted += AddToList;
-        await jsEngine.AddInitializationScriptAsync(ScriptName, ScriptValue);
-        await jsEngine.StartEventMonitoringAsync();
+        IScript script = ((IHasScript)Driver).Script;
+        await using EventRecorder<ScriptEvent> calls = new();
+        ScriptHandler binding = await script.AddEventHandlerAsync("(emit) => { window.alert = (message) => emit(message) }", calls.Add);
 
         await Driver.Navigate().RefreshAsync();
-        await (await Driver.SwitchTo().AlertAsync()).AcceptAsync();
-
-        await jsEngine.AddScriptCallbackBindingAsync(ScriptName);
-
-        await Driver.Navigate().RefreshAsync();
+        await script.ExecuteAsync("() => alert('Hello world')");
         Assert.That(async () => await (await Driver.SwitchTo().AlertAsync()).AcceptAsync(), Throws.TypeOf<NoAlertPresentException>());
+        Assert.That((await calls.WaitForAsync(_ => true, TimeSpan.FromSeconds(30))).Value, Is.EqualTo("Hello world"));
 
-        // The callback is reported on a connection of its own, so it can arrive after the page has loaded.
-        await WaitForAsync(() => Task.FromResult(executedBindings.Contains(ScriptName)), "The callback was not reported");
-        int oldCount = executedBindings.Count;
         await Driver.Navigate().RefreshAsync();
+        await script.ExecuteAsync("() => alert('again')");
+        Assert.That((await calls.WaitForAsync(_ => true, TimeSpan.FromSeconds(30))).Value, Is.EqualTo("again"));
 
-        await WaitForAsync(() => Task.FromResult(executedBindings.Count > oldCount), "The callback was not reported again");
-        Assert.That(jsEngine.ScriptCallbackBindings, Does.Contain(ScriptName));
-        oldCount = executedBindings.Count;
-
-        await jsEngine.RemoveScriptCallbackBindingAsync(ScriptName);
-        Assert.That(jsEngine.ScriptCallbackBindings, Is.Empty);
-        await jsEngine.AddScriptCallbackBindingAsync(ScriptName);
-        Assert.That(jsEngine.ScriptCallbackBindings, Does.Contain(ScriptName));
-        await jsEngine.ClearScriptCallbackBindingsAsync();
-        Assert.That(jsEngine.ScriptCallbackBindings, Is.Empty);
-
-        jsEngine.JavaScriptCallbackExecuted -= AddToList;
+        await script.RemoveEventHandlerAsync(binding);
         await Driver.Navigate().RefreshAsync();
-        Assert.That(executedBindings, Has.Count.EqualTo(oldCount));
-
-        void AddToList(object sender, JavaScriptCallbackExecutedEventArgs e) => executedBindings.Add(e.BindingName);
+        await script.ExecuteAsync("() => alert('afterwards')");
+        await (await Driver.SwitchTo().AlertAsync()).AcceptAsync();
+        Assert.That(calls.TakeAll(), Is.Empty);
     }
 
     [Test]

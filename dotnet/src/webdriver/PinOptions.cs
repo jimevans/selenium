@@ -1,4 +1,4 @@
-// <copyright file="DomMutatedEventArgs.cs" company="Selenium Committers">
+// <copyright file="PinOptions.cs" company="Selenium Committers">
 // Licensed to the Software Freedom Conservancy (SFC) under one
 // or more contributor license agreements.  See the NOTICE file
 // distributed with this work for additional information
@@ -20,17 +20,24 @@
 namespace OpenQA.Selenium;
 
 /// <summary>
-/// Provides data for the AttributeValueChanged event
+/// Chooses how <see cref="IScript.PinAsync(string, PinOptions?, CancellationToken)"/> keeps a script on pages.
 /// </summary>
-public class DomMutatedEventArgs : EventArgs
+public class PinOptions
 {
-    internal DomMutatedEventArgs(DomMutationData attributeData)
-    {
-        AttributeData = attributeData;
-    }
+    /// <summary>
+    /// Gets or sets the handle of the only window whose pages keep the script. By default every window does,
+    /// including those opened later.
+    /// </summary>
+    public string? WindowHandle { get; set; }
 
     /// <summary>
-    /// Gets the data about the attribute being changed.
+    /// Gets or sets the name of the sandbox to keep the script in. By default the page itself keeps it.
     /// </summary>
-    public DomMutationData AttributeData { get; }
+    public string? Sandbox { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a script that declares no parameters is called when each page loads.
+    /// The default is <see langword="true"/>. A script that declares parameters is never called on load.
+    /// </summary>
+    public bool RunOnLoad { get; set; } = true;
 }

@@ -69,6 +69,47 @@ internal static class ScriptValues
     }
 
     /// <summary>
+    /// Converts a value that the browser sent of its own accord, such as an argument of a console method or a value a
+    /// page emitted, into the shapes of a classic script result: elements, shadow roots and windows as references,
+    /// arrays and objects as arrays and dictionaries, and whole numbers as <see cref="long"/>.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <param name="context">The browsing context the value came from, if known, where any element it holds is.</param>
+    /// <param name="state">The state of the session, which learns where the elements are.</param>
+    /// <returns>The value in classic shapes. Something with no classic shape, such as a text node, is <see langword="null"/>.</returns>
+    public static object? FromRemoteValue(RemoteValue value, string? context, BrowserState state)
+    {
+        switch (value)
+        {
+            case StringRemoteValue text:
+                return text.Value;
+            case BooleanRemoteValue boolean:
+                return boolean.Value;
+            case NumberRemoteValue number:
+                return ReadNumber(number.Value);
+            case DateRemoteValue date:
+                return date.Value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+            case NodeRemoteValue node:
+                return ReadNode(node, context, state);
+            case WindowProxyRemoteValue window:
+                return ToReference(window, false);
+            case CollectionRemoteValue { Value: { } items }:
+                return items.Select(item => FromRemoteValue(item, context, state)).ToArray();
+            case KeyValuePairCollectionRemoteValue { Value: { } pairs }:
+                Dictionary<string, object?> result = [];
+                foreach (KeyValuePair<object, RemoteValue> pair in pairs)
+                {
+                    string key = pair.Key is RemoteValue remoteKey ? Convert.ToString(FromRemoteValue(remoteKey, context, state), CultureInfo.InvariantCulture) ?? string.Empty : pair.Key.ToString() ?? string.Empty;
+                    result[key] = FromRemoteValue(pair.Value, context, state);
+                }
+
+                return result;
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>
     /// Creates a classic reference to a node or window.
     /// </summary>
     /// <param name="value">The node or window.</param>
@@ -203,5 +244,40 @@ internal static class ScriptValues
             default:
                 return null;
         }
+    }
+
+    private static object ReadNumber(double number)
+    {
+        // A classic result has whole numbers as integers, as JSON would.
+        if (!double.IsNaN(number) && !double.IsInfinity(number) && Math.Floor(number) == number && Math.Abs(number) < long.MaxValue)
+        {
+            return (long)number;
+        }
+
+        return number;
+    }
+
+    private static Dictionary<string, object?>? ReadNode(NodeRemoteValue node, string? context, BrowserState state)
+    {
+        const uint ElementNode = 1;
+        const uint FragmentNode = 11;
+        if (node.SharedId is not { } id)
+        {
+            return null;
+        }
+
+        bool isShadow = node.Value?.NodeType == FragmentNode && node.Value.Mode is not null;
+        if (node.Value?.NodeType != ElementNode && !isShadow)
+        {
+            // Only elements and shadow roots have classic references.
+            return null;
+        }
+
+        if (context is not null)
+        {
+            state.ElementFound(context, id);
+        }
+
+        return ToReference(node, isShadow);
     }
 }

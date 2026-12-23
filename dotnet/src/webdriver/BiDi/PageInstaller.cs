@@ -43,14 +43,15 @@ internal sealed class PageInstaller
     /// <param name="channel">A channel to pass to it, if it sends messages.</param>
     /// <param name="sandbox">The sandbox to run it in, or <see langword="null"/> for the page itself.</param>
     /// <param name="cancellationToken">A token that cancels the wait.</param>
+    /// <param name="window">The only window to run it in, or <see langword="null"/> for every window.</param>
     /// <returns>The ID of the preload script.</returns>
     /// <exception cref="JavaScriptException">If the function fails in an open page. It is then not installed.</exception>
-    public async Task<string> InstallAsync(string declaration, string? channel, string? sandbox, CancellationToken cancellationToken)
+    public async Task<string> InstallAsync(string declaration, string? channel, string? sandbox, CancellationToken cancellationToken, string? window = null)
     {
-        string id = await this.AddPreloadScriptAsync(declaration, channel, sandbox, cancellationToken).ConfigureAwait(false);
+        string id = await this.AddPreloadScriptAsync(declaration, channel, sandbox, cancellationToken, window).ConfigureAwait(false);
         try
         {
-            await this.RunInOpenPagesAsync(declaration, channel, sandbox, cancellationToken).ConfigureAwait(false);
+            await this.RunInOpenPagesAsync(declaration, channel, sandbox, cancellationToken, window).ConfigureAwait(false);
             return id;
         }
         catch
@@ -67,10 +68,16 @@ internal sealed class PageInstaller
     /// <param name="channel">A channel to pass to it, if it sends messages.</param>
     /// <param name="sandbox">The sandbox to run it in, or <see langword="null"/> for the page itself.</param>
     /// <param name="cancellationToken">A token that cancels the wait.</param>
+    /// <param name="window">The only window to run it in, or <see langword="null"/> for every window.</param>
     /// <returns>The ID of the preload script.</returns>
-    public async Task<string> AddPreloadScriptAsync(string declaration, string? channel, string? sandbox, CancellationToken cancellationToken)
+    public async Task<string> AddPreloadScriptAsync(string declaration, string? channel, string? sandbox, CancellationToken cancellationToken, string? window = null)
     {
         AddPreloadScriptCommandParameters command = new(declaration) { Sandbox = sandbox };
+        if (window is not null)
+        {
+            command.Contexts.Add(window);
+        }
+
         if (channel is not null)
         {
             command.Arguments.Add(CreateChannel(channel));
@@ -97,12 +104,18 @@ internal sealed class PageInstaller
     /// <param name="channel">A channel to pass to it, if it sends messages.</param>
     /// <param name="sandbox">The sandbox to run it in, or <see langword="null"/> for the page itself.</param>
     /// <param name="cancellationToken">A token that cancels the wait.</param>
+    /// <param name="window">The only window to run it in, with its frames, or <see langword="null"/> for every window.</param>
     /// <returns>A task that completes when every page that can has run it.</returns>
     /// <exception cref="JavaScriptException">If the function fails.</exception>
-    public async Task RunInOpenPagesAsync(string declaration, string? channel, string? sandbox, CancellationToken cancellationToken)
+    public async Task RunInOpenPagesAsync(string declaration, string? channel, string? sandbox, CancellationToken cancellationToken, string? window = null)
     {
         foreach (string id in this.session.State.GetAllIds())
         {
+            if (window is not null && this.session.State.GetWindowId(id) != window)
+            {
+                continue;
+            }
+
             CallFunctionCommandParameters command = new(declaration, new ContextTarget(id) { Sandbox = sandbox }, false);
             if (channel is not null)
             {
