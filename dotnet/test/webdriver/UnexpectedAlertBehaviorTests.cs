@@ -42,62 +42,126 @@ public class UnexpectedAlertBehaviorTests : DriverTestFixture
         await CreateFreshDriverAsync();
     }
 
+    private const string PromptText = "Enter something";
+
     [Test]
     public async Task CanAcceptUnhandledAlert()
     {
-        await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.AcceptAndNotify, "This is a default value");
+        await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.AcceptAndNotify, "This is a default value", true);
     }
 
     [Test]
     public async Task CanSilentlyAcceptUnhandledAlert()
     {
-        await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.Accept, "This is a default value");
+        await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.Accept, "This is a default value", false);
     }
 
     [Test]
     public async Task CanDismissUnhandledAlert()
     {
-        await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.DismissAndNotify, "null");
+        await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.DismissAndNotify, "null", true);
     }
 
     [Test]
     public async Task CanSilentlyDismissUnhandledAlert()
     {
-        await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.Dismiss, "null");
+        await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.Dismiss, "null", false);
     }
 
     [Test]
     public async Task CanDismissUnhandledAlertsByDefault()
     {
-        await ExecuteTestWithUnhandledPrompt(null, "null");
+        // The default is to dismiss and notify.
+        await ExecuteTestWithUnhandledPrompt(null, "null", true);
     }
 
     [Test]
     public async Task CanDismissUnhandledAlertsViaPerType()
     {
+        // The default would accept the prompt, so dismissing it shows that the behavior for prompts was used.
         await ExecuteTestWithUnhandledPrompt(new UserPromptHandler.PerPromptType
         {
-            Alert = UnhandledPromptBehavior.Dismiss
-        }, "null");
+            Prompt = UnhandledPromptBehavior.Dismiss,
+            Default = UnhandledPromptBehavior.Accept,
+        }, "null", false);
     }
 
     [Test]
     public async Task CanDismissUnhandledAlertsViaDefaultPerType()
     {
-        await ExecuteTestWithUnhandledPrompt(new UserPromptHandler.PerPromptType(), "null");
+        await ExecuteTestWithUnhandledPrompt(new UserPromptHandler.PerPromptType(), "null", true);
+    }
+
+    [Test]
+    public async Task CanAcceptUnhandledConfirmsViaPerType()
+    {
+        // The default would dismiss the confirm and stay on the page. Accepting it follows the link.
+        await StartWithBehaviorAsync(new UserPromptHandler.PerPromptType
+        {
+            Confirm = UnhandledPromptBehavior.Accept,
+            Default = UnhandledPromptBehavior.Dismiss,
+        });
+        await (await localDriver.FindElementAsync(By.Id("confirm"))).ClickAsync();
+
+        Assert.That(async () => await localDriver.GetTitleAsync(), Throws.Nothing);
+        await WaitForAsync(async () => await localDriver.GetTitleAsync() == "Hello WebDriver", "The confirm was not accepted");
+    }
+
+    [Test]
+    [IgnoreBrowser(Browser.Safari, "Test hangs waiting for alert acknowledgement in Safari, but works in Tech Preview")]
+    public async Task CanIgnoreUnhandledAlertsViaPerType()
+    {
+        // The default would dismiss the alert, so finding it still open shows that the behavior for alerts was used.
+        await StartWithBehaviorAsync(new UserPromptHandler.PerPromptType
+        {
+            Alert = UnhandledPromptBehavior.Ignore,
+            Default = UnhandledPromptBehavior.Dismiss,
+        });
+        await (await localDriver.FindElementAsync(By.Id("alert"))).ClickAsync();
+
+        Assert.That(async () => await localDriver.GetTitleAsync(), Throws.InstanceOf<UnhandledAlertException>().With.Property("AlertText").EqualTo("cheese"));
+        IAlert alert = await localDriver.SwitchTo().AlertAsync();
+        Assert.That(await alert.GetTextAsync(), Is.EqualTo("cheese"));
+        await alert.DismissAsync();
     }
 
     [Test]
     [IgnoreBrowser(Browser.Safari, "Test hangs waiting for alert acknowledgement in Safari, but works in Tech Preview")]
     public async Task CanIgnoreUnhandledAlert()
     {
-        Assert.That(
-            async () => await ExecuteTestWithUnhandledPrompt(UnhandledPromptBehavior.Ignore, "Text ignored"),
-            Throws.InstanceOf<WebDriverException>().With.InnerException.InstanceOf<UnhandledAlertException>());
-        await (await localDriver.SwitchTo().AlertAsync()).DismissAsync();
+        await StartWithBehaviorAsync(UnhandledPromptBehavior.Ignore);
+        IWebElement result = await localDriver.FindElementAsync(By.Id("text"));
+        await (await localDriver.FindElementAsync(By.Id("prompt-with-default"))).ClickAsync();
+
+        Assert.That(async () => await result.GetTextAsync(), Throws.InstanceOf<UnhandledAlertException>().With.Property("AlertText").EqualTo(PromptText));
+
+        // The prompt stays open for the user to deal with.
+        IAlert alert = await localDriver.SwitchTo().AlertAsync();
+        Assert.That(await alert.GetTextAsync(), Is.EqualTo(PromptText));
+        await alert.DismissAsync();
+        await WaitForAsync(async () => await result.GetTextAsync() == "null", "The prompt was not dismissed");
     }
 
-    private async Task ExecuteTestWithUnhandledPrompt(UserPromptHandler behavior, string expectedAlertText)
+    private async Task ExecuteTestWithUnhandledPrompt(UserPromptHandler behavior, string expectedText, bool notifies)
+    {
+        await StartWithBehaviorAsync(behavior);
+        IWebElement result = await localDriver.FindElementAsync(By.Id("text"));
+        await (await localDriver.FindElementAsync(By.Id("prompt-with-default"))).ClickAsync();
+
+        // The first command after the prompt opens deals with it, and only a behavior that notifies makes it fail.
+        if (notifies)
+        {
+            Assert.That(async () => await result.GetTextAsync(), Throws.InstanceOf<UnhandledAlertException>().With.Property("AlertText").EqualTo(PromptText));
+        }
+        else
+        {
+            Assert.That(async () => await result.GetTextAsync(), Throws.Nothing);
+        }
+
+        await WaitForAsync(async () => await result.GetTextAsync() == expectedText, "Did not find text");
+    }
+
+    private async Task StartWithBehaviorAsync(UserPromptHandler behavior)
     {
         UnhandledPromptBehaviorOptions options = new()
         {
@@ -106,12 +170,7 @@ public class UnexpectedAlertBehaviorTests : DriverTestFixture
 
         localDriver = await CreateDriverInstanceAsync(options);
         await localDriver.Navigate().GoToUrlAsync(Urls.AlertsPage);
-        IWebElement resultElement = await localDriver.FindElementAsync(By.Id("text"));
-        await (await localDriver.FindElementAsync(By.Id("prompt-with-default"))).ClickAsync();
-
-        await WaitForAsync(async () => await resultElement.GetTextAsync() == expectedAlertText, "Did not find text");
     }
-
 
     public class UnhandledPromptBehaviorOptions : DriverOptions
     {
