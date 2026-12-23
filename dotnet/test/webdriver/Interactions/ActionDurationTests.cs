@@ -78,4 +78,18 @@ public class ActionDurationTests : DriverTestFixture
             + "window.pageYOffset&&t+o>window.pageXOffset";
         return (bool)await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(script, element);
     }
+
+    [Test]
+    public void ShouldBeDefaultActionDuration250ms()
+    {
+        Actions actions = new Actions(Driver);
+        Assert.That(actions.ActionDuration, Is.EqualTo(TimeSpan.FromMilliseconds(250)));
+    }
+
+    [Test]
+    public void ShouldBeCustomDuration110ms()
+    {
+        Actions actions = new Actions(Driver, TimeSpan.FromMilliseconds(110));
+        Assert.That(actions.ActionDuration, Is.EqualTo(TimeSpan.FromMilliseconds(110)));
+    }
 }

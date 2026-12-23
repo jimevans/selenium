@@ -63,6 +63,15 @@ public class Actions : IAction
     protected IActionExecutor ActionExecutor { get; }
 
     /// <summary>
+    /// Gets how long the pointer moves and wheel scrolls that this object adds take, unless they are given a duration
+    /// of their own. The default is 250 milliseconds.
+    /// </summary>
+    public TimeSpan ActionDuration
+    {
+        get { return this.duration; }
+    }
+
+    /// <summary>
     /// Sets the active pointer device for this Actions class.
     /// </summary>
     /// <param name="kind">The kind of pointer device to set as active.</param>
