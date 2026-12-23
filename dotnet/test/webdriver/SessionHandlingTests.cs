@@ -61,7 +61,7 @@ public class SessionHandlingTests : DriverTestFixture
             string url = string.Empty;
             await testDriver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
             await testDriver.CloseAsync();
-            Assert.That(async () => await testDriver.GetUrlAsync() == Urls.FormsPage, Throws.InstanceOf<WebDriverException>().Or.InstanceOf<InvalidOperationException>());
+            Assert.That(async () => await testDriver.GetUrlAsync() == Urls.FormsPage, Throws.InstanceOf<NoSuchSessionException>());
         }
         finally
         {
@@ -80,7 +80,10 @@ public class SessionHandlingTests : DriverTestFixture
             string url = string.Empty;
             await testDriver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
             await testDriver.QuitAsync();
-            Assert.That(async () => await testDriver.GetUrlAsync() == Urls.FormsPage, Throws.InstanceOf<WebDriverException>().Or.InstanceOf<InvalidOperationException>());
+
+            // Quitting disposes the driver's command executor. .NET reports a disposed object this way; Java throws
+            // NoSuchSessionException.
+            Assert.That(async () => await testDriver.GetUrlAsync() == Urls.FormsPage, Throws.InstanceOf<ObjectDisposedException>());
         }
         finally
         {

@@ -258,6 +258,12 @@ public sealed class FakeRemoteEnd : IAsyncDisposable
             this.socket?.Abort();
         }
 
+        // A value that describes an error gets the status that the W3C specification gives it.
+        if (value is JsonObject answer && answer["error"] is JsonValue error)
+        {
+            context.Response.StatusCode = (string)error == "invalid session id" ? 404 : 500;
+        }
+
         context.Response.ContentType = "application/json; charset=utf-8";
         await context.Response.WriteAsync(new JsonObject { ["value"] = value }.ToJsonString());
     }

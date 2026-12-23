@@ -1126,7 +1126,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
                         throw new InvalidSelectorException(errorMessage);
 
                     case WebDriverResult.NoSuchDriver:
-                        throw new WebDriverException(errorMessage);
+                        throw new NoSuchSessionException(errorMessage);
 
                     case WebDriverResult.InvalidArgument:
                         throw new WebDriverArgumentException(errorMessage);
