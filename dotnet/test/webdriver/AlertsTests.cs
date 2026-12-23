@@ -404,7 +404,7 @@ public class AlertsTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
-    [IgnoreBrowser(Browser.Chrome, "Test with onLoad alert hangs Chrome.")]
+    [IgnoreBrowser(Browser.Chrome, "An alert in a popup blocks the opener's scripts, so commands in the opener wait until they time out, over BiDi and classic HTTP")]
     [IgnoreBrowser(Browser.Edge, "Test with onLoad alert hangs Edge.")]
     [IgnoreBrowser(Browser.Safari, "Safari driver does not allow commands in any window when an alert is active")]
     public async Task ShouldNotHandleAlertInAnotherWindow()
@@ -436,9 +436,14 @@ public class AlertsTests : DriverTestFixture
         }
         finally
         {
-            await Driver.SwitchTo().WindowAsync(onloadWindow);
-            await (await WaitForAsync<IAlert>(AlertToBePresent, "No alert found")).DismissAsync();
-            await Driver.CloseAsync();
+            // Without the window there is no alert to dismiss, and trying would hide why the test failed.
+            if (onloadWindow is not null)
+            {
+                await Driver.SwitchTo().WindowAsync(onloadWindow);
+                await (await WaitForAsync<IAlert>(AlertToBePresent, "No alert found")).DismissAsync();
+                await Driver.CloseAsync();
+            }
+
             await Driver.SwitchTo().WindowAsync(mainWindow);
             await WaitForAsync(ElementTextToEqual(await Driver.FindElementAsync(By.Id("open-new-window")), "open new window"), "Could not find element with text 'open new window'");
         }
