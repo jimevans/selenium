@@ -431,7 +431,7 @@ public class AlertsTests : DriverTestFixture
                 IWebElement el = await Driver.FindElementAsync(By.Id("open-new-window"));
                 await WaitForAsync<IAlert>(AlertToBePresent, TimeSpan.FromSeconds(5), "No alert found");
             },
-            Throws.InstanceOf<WebDriverException>());
+            Throws.InstanceOf<WebDriverTimeoutException>());
 
         }
         finally

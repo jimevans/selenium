@@ -35,7 +35,7 @@ public class RelativeLocatorTests : DriverTestFixture
         ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("p")).Above(lowest));
 
         var values = await GetIds(elements);
-        Assert.That(values, Is.EquivalentTo(new List<string>() { "above", "mid" }));
+        Assert.That(values, Is.EqualTo(new[] { "mid", "above" }));
     }
 
     [Test]
@@ -48,7 +48,7 @@ public class RelativeLocatorTests : DriverTestFixture
         var elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.XPath("//td[1]")).Above(lowest));
 
         var values = await GetIds(elements);
-        Assert.That(values, Is.EquivalentTo(new List<string> { "left", "topLeft" }));
+        Assert.That(values, Is.EqualTo(new[] { "left", "topLeft" }));
     }
 
     [Test]
@@ -61,7 +61,7 @@ public class RelativeLocatorTests : DriverTestFixture
         var elements = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.CssSelector("p")).Above(lowest));
 
         var values = await GetIds(elements);
-        Assert.That(values, Is.EquivalentTo(new List<string> { "mid", "above" }));
+        Assert.That(values, Is.EqualTo(new[] { "mid", "above" }));
     }
 
     [Test]
@@ -72,7 +72,7 @@ public class RelativeLocatorTests : DriverTestFixture
         ReadOnlyCollection<IWebElement> seen = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.TagName("td")).Above(By.Id("center")).RightOf(By.Id("top")));
 
         var elementIds = await GetIds(seen);
-        Assert.That(elementIds, Is.EquivalentTo(new List<string>() { "topRight" }));
+        Assert.That(elementIds, Is.EqualTo(new[] { "topRight" }));
     }
 
     [Test]
@@ -83,7 +83,7 @@ public class RelativeLocatorTests : DriverTestFixture
         ReadOnlyCollection<IWebElement> seen = await Driver.FindElementsAsync(RelativeBy.WithLocator(By.XPath("//td[1]")).Below(By.Id("top")).Above(By.Id("bottomLeft")));
 
         var values = await GetIds(seen);
-        Assert.That(values, Is.EquivalentTo(new List<string> { "left" }));
+        Assert.That(values, Is.EqualTo(new[] { "left" }));
     }
 
     [Test]
@@ -95,7 +95,7 @@ public class RelativeLocatorTests : DriverTestFixture
             RelativeBy.WithLocator(By.CssSelector("td")).Above(By.Id("center")).RightOf(By.Id("top")));
 
         var values = await GetIds(seen);
-        Assert.That(values, Is.EquivalentTo(new List<string> { "topRight" }));
+        Assert.That(values, Is.EqualTo(new[] { "topRight" }));
     }
 
     [Test]
@@ -115,7 +115,7 @@ public class RelativeLocatorTests : DriverTestFixture
         // 5-8. Diagonally close (pythagoras sorting, with top row first
         //    because of DOM insertion order)
         var values = await GetIds(seen);
-        Assert.That(values, Is.EquivalentTo(new List<string> { "top", "bottom", "left", "right", "topLeft", "topRight", "bottomLeft", "bottomRight" }));
+        Assert.That(values, Is.EqualTo(new[] { "top", "bottom", "left", "right", "topLeft", "topRight", "bottomLeft", "bottomRight" }));
     }
 
     [Test]
@@ -135,7 +135,7 @@ public class RelativeLocatorTests : DriverTestFixture
         // 5-8. Diagonally close (pythagoras sorting, with top row first
         //    because of DOM insertion order)
         var values = await GetIds(seen);
-        Assert.That(values, Is.EquivalentTo(new List<string> { "top", "bottom", "left", "right", "topLeft", "topRight", "bottomLeft", "bottomRight" }));
+        Assert.That(values, Is.EqualTo(new[] { "top", "bottom", "left", "right", "topLeft", "topRight", "bottomLeft", "bottomRight" }));
     }
 
     [Test]
@@ -155,7 +155,7 @@ public class RelativeLocatorTests : DriverTestFixture
         // 5-8. Diagonally close (pythagoras sorting, with top row first
         //    because of DOM insertion order)
         var values = await GetIds(seen);
-        Assert.That(values, Is.EquivalentTo(new List<string> { "top", "bottom", "left", "right", "topLeft", "topRight", "bottomLeft", "bottomRight" }));
+        Assert.That(values, Is.EqualTo(new[] { "top", "bottom", "left", "right", "topLeft", "topRight", "bottomLeft", "bottomRight" }));
     }
 
     [Test]

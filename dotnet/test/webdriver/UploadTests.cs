@@ -74,7 +74,7 @@ public class UploadTests : DriverTestFixture
     {
         await Driver.Navigate().GoToUrlAsync(Urls.UploadPage);
         IWebElement element = await Driver.FindElementAsync(By.Id("upload"));
-        Assert.That(async () => await element.ClickAsync(), Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await element.ClickAsync(), Throws.InstanceOf<WebDriverArgumentException>());
     }
 
     [Test]

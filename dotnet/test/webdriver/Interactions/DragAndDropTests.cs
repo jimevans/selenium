@@ -148,7 +148,7 @@ public class DragAndDropTests : DriverTestFixture
         // its original location after the drag.
         Point originalLocation = new Point(0, 0);
         Actions actionProvider = new Actions(Driver);
-        Assert.That(async () => await actionProvider.DragAndDropToOffset(img, 2147480000, 2147400000).PerformAsync(), Throws.InstanceOf<WebDriverException>());
+        Assert.That(async () => await actionProvider.DragAndDropToOffset(img, 2147480000, 2147400000).PerformAsync(), Throws.InstanceOf<MoveTargetOutOfBoundsException>());
         await new Actions(Driver).Release().PerformAsync();
     }
 
