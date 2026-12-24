@@ -241,6 +241,72 @@ public class PromptTests : BiDiTestFixture
         Assert.That(async () => await driver.SwitchTo().AlertAsync(), Throws.InstanceOf<NoAlertPresentException>());
     }
 
+    [Test]
+    public async Task ShouldClosePromptThatOpensBeforeTheDriverRunsACommandAndRunItAgain()
+    {
+        RemoteWebDriver driver = await CreateDriverAsync(new ChromeOptions { UnhandledPromptBehavior = UnhandledPromptBehavior.Accept });
+        AllowPromptsToBeHandled("alert");
+        WebElement element = await FindButtonAsync(driver);
+        AnswerRoleAfterPromptOnce();
+
+        Assert.That(await element.GetComputedAccessibleRoleAsync(), Is.EqualTo("button"));
+
+        Assert.That((bool)GetHandledPrompts().Single()["accept"], Is.True);
+        Assert.That(RemoteEnd.HttpCalls.Count(call => call.Path.EndsWith("/computedrole")), Is.EqualTo(2));
+    }
+
+    [Test]
+    public async Task ShouldReportPromptThatOpensBeforeTheDriverRunsACommand()
+    {
+        RemoteWebDriver driver = await CreateDriverAsync();
+        AllowPromptsToBeHandled("alert");
+        WebElement element = await FindButtonAsync(driver);
+        AnswerRoleAfterPromptOnce();
+
+        // The browser driver left it open, as the session told it to. The default behavior closes it and reports it.
+        Assert.That(async () => await element.GetComputedAccessibleRoleAsync(), Throws.InstanceOf<UnhandledAlertException>().With.Property("AlertText").EqualTo("hello"));
+
+        Assert.That((bool)GetHandledPrompts().Single()["accept"], Is.False);
+        Assert.That(RemoteEnd.HttpCalls.Count(call => call.Path.EndsWith("/computedrole")), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task ShouldLetAnAlertHandlerClosePromptThatOpensBeforeTheDriverRunsACommand()
+    {
+        RemoteWebDriver driver = await CreateDriverAsync();
+        AllowPromptsToBeHandled("alert");
+        WebElement element = await FindButtonAsync(driver);
+        await driver.Alerts.AddHandlerAsync(alert => alert.DismissAsync());
+        AnswerRoleAfterPromptOnce();
+
+        Assert.That(await element.GetComputedAccessibleRoleAsync(), Is.EqualTo("button"));
+
+        Assert.That((bool)GetHandledPrompts().Single()["accept"], Is.False);
+    }
+
+    private async Task<WebElement> FindButtonAsync(RemoteWebDriver driver)
+    {
+        RemoteEnd.Answer("browsingContext.locateNodes", new JsonObject { ["nodes"] = new JsonArray(new JsonObject { ["type"] = "node", ["sharedId"] = "element-1" }) });
+        return (WebElement)await driver.FindElementAsync(By.Id("button"));
+    }
+
+    // The first request finds a prompt that opened after the client checked for one. Later ones work normally.
+    private void AnswerRoleAfterPromptOnce()
+    {
+        bool hasPromptOpened = false;
+        RemoteEnd.HttpAnswers["/computedrole"] = async () =>
+        {
+            if (hasPromptOpened)
+            {
+                return "button";
+            }
+
+            hasPromptOpened = true;
+            await OpenPromptAsync("alert");
+            return new JsonObject { ["error"] = "unexpected alert open", ["message"] = "unexpected alert open: {Alert text : hello}", ["stacktrace"] = string.Empty };
+        };
+    }
+
     private void AllowPromptsToBeHandled(string type)
     {
         RemoteEnd.Answer("browsingContext.handleUserPrompt", async parameters =>

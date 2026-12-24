@@ -64,6 +64,7 @@ internal sealed class BiDiCommandRunner
         DriverCommand.IsElementDisplayed,
     ];
 
+    private readonly BiDiSession session;
     private readonly PageWaiter waiter;
     private readonly HandlerErrors alertErrors;
     private readonly PromptCommands prompts;
@@ -80,6 +81,7 @@ internal sealed class BiDiCommandRunner
     {
         this.Network = new NetworkTraffic(session);
         this.Script = new ScriptTraffic(session);
+        this.session = session;
         this.waiter = new PageWaiter(session);
         this.alertErrors = session.Alerts.Errors;
         ScriptRunner scripts = new(session, this.waiter);
@@ -225,7 +227,7 @@ internal sealed class BiDiCommandRunner
             }
             else if (this.fallback.Handles(command))
             {
-                response = await this.fallback.ExecuteAsync(command, cancellationToken).ConfigureAwait(false);
+                response = await this.ExecuteOverHttpAsync(command, isInHandler, cancellationToken).ConfigureAwait(false);
             }
             else
             {
@@ -255,6 +257,38 @@ internal sealed class BiDiCommandRunner
         }
 
         return response;
+    }
+
+    /// <summary>
+    /// Sends a command over HTTP. A prompt can open after the check that comes before every command, and the browser
+    /// driver then meets it first, under "ignore", as the session was told. In that case the prompt is dealt with as if
+    /// it had been found before the command, and if it is closed, the command is sent once more, as classic drivers do.
+    /// </summary>
+    private async Task<Response> ExecuteOverHttpAsync(Command command, bool isInHandler, CancellationToken cancellationToken)
+    {
+        Response response = await this.fallback.ExecuteAsync(command, cancellationToken).ConfigureAwait(false);
+        if (isInHandler || IgnoresPrompts(command.Name) || !await this.IsBlockedByPromptAsync(response, cancellationToken).ConfigureAwait(false))
+        {
+            return response;
+        }
+
+        _logger.Debug($"A prompt opened before the browser driver could run {command.Name}");
+        await this.prompts.HandleUnexpectedPromptAsync(cancellationToken).ConfigureAwait(false);
+        return await this.fallback.ExecuteAsync(command, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<bool> IsBlockedByPromptAsync(Response response, CancellationToken cancellationToken)
+    {
+        // Chromedriver reports an open beforeunload prompt as an invalid argument.
+        bool isPromptError = response.Status == WebDriverResult.UnexpectedAlertOpen
+            || (response.Value is Dictionary<string, object?> error && error.TryGetValue("message", out object? message) && message is string text && text.Contains("Unexpected dialog type"));
+        if (!isPromptError)
+        {
+            return false;
+        }
+
+        // The event that announces the prompt can come after the browser driver's answer.
+        return await this.waiter.WaitForStateAsync(() => this.session.State.GetPrompt(this.session.CurrentWindow) is not null, PageWaiter.AnnouncementTimeout, cancellationToken).ConfigureAwait(false);
     }
 
     private void ThrowHandlerErrors()

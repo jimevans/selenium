@@ -184,6 +184,11 @@ windows, and Quit.
 
 The check matters most in Chrome. Observed: a script sent while a prompt is open hangs there, but runs in Firefox.
 
+A prompt can still open after the check. A command that goes over classic HTTP then meets it in the browser driver,
+which leaves it open, as the session told it to, and fails with "unexpected alert open" (chromedriver says "invalid
+argument: Unexpected dialog type" for `beforeunload`). Wait briefly for the prompt's event, apply the behavior as above,
+and if the prompt was closed, send the command once more.
+
 ### A prompt that interrupts a command
 
 A page can open a prompt at any time, for example from a timer. Classic drivers do not agree on what to do. Observed, with

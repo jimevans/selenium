@@ -95,6 +95,12 @@ public sealed class FakeRemoteEnd : IAsyncDisposable
     public ConcurrentDictionary<string, JsonNode> HttpValues { get; } = new();
 
     /// <summary>
+    /// Gets the answers to HTTP requests whose path ends with a key, for answers that change or that send events
+    /// first. They take precedence over <see cref="HttpValues"/>.
+    /// </summary>
+    public ConcurrentDictionary<string, Func<Task<JsonNode>>> HttpAnswers { get; } = new();
+
+    /// <summary>
     /// Gets or sets the page load strategy that new sessions report.
     /// </summary>
     public string PageLoadStrategy { get; set; } = "normal";
@@ -250,6 +256,14 @@ public sealed class FakeRemoteEnd : IAsyncDisposable
             if (context.Request.Path.Value.EndsWith(entry.Key, StringComparison.Ordinal))
             {
                 value = entry.Value?.DeepClone();
+            }
+        }
+
+        foreach (KeyValuePair<string, Func<Task<JsonNode>>> entry in this.HttpAnswers)
+        {
+            if (context.Request.Path.Value.EndsWith(entry.Key, StringComparison.Ordinal))
+            {
+                value = await entry.Value();
             }
         }
 
