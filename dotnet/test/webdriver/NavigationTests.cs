@@ -175,6 +175,7 @@ public class NavigationTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Over classic HTTP, chromedriver shows the certificate error page and reports no error", OnlyOverClassicHttp = true)]
+    [IgnoreBrowser(Browser.Edge, "Over classic HTTP, msedgedriver shows the certificate error page and reports no error", OnlyOverClassicHttp = true)]
     public async Task ShouldReportAnUntrustedCertificateWhenNavigating()
     {
         // The test server's certificate is self-signed, which a session that does not accept such certificates refuses.

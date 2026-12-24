@@ -73,8 +73,8 @@ internal sealed class BiDiSessionRequest
         List<Dictionary<string, object>> candidates = [.. GetCandidates(capabilities)];
         foreach (Dictionary<string, object> candidate in candidates)
         {
-            // Only Chrome and Firefox have been tested. Others, including Edge, stay on HTTP.
-            bool isSupported = candidate.TryGetValue(CapabilityType.BrowserName, out object? name) && name is "chrome" or "firefox";
+            // Only Chrome, Edge and Firefox have been tested. Others, including Safari, stay on HTTP.
+            bool isSupported = candidate.TryGetValue(CapabilityType.BrowserName, out object? name) && name is "chrome" or "MicrosoftEdge" or "firefox";
             if (!isSupported || (candidate.TryGetValue(CapabilityType.WebSocketUrl, out object? requested) && requested is false))
             {
                 return null;

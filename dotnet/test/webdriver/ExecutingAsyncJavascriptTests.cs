@@ -216,7 +216,7 @@ public class ExecutingAsyncJavascriptTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses", OnlyOverClassicHttp = true)]
-    [IgnoreBrowser(Browser.Edge, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses")]
+    [IgnoreBrowser(Browser.Edge, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.Firefox, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.IE, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses")]
     [IgnoreBrowser(Browser.Safari, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses")]

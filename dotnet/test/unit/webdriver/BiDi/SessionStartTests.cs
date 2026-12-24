@@ -24,6 +24,7 @@ using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Edge;
 using OpenQA.Selenium.Firefox;
 using OpenQA.Selenium.Remote;
+using OpenQA.Selenium.Safari;
 
 namespace OpenQA.Selenium.Tests.BiDi;
 
@@ -47,9 +48,17 @@ public class SessionStartTests : BiDiTestFixture
     }
 
     [Test]
-    public async Task ShouldNotAskForBiDiForEdge()
+    public async Task ShouldAskForBiDiForEdge()
     {
         await CreateDriverAsync(new EdgeOptions());
+
+        Assert.That((bool)GetCapabilities(RemoteEnd.NewSessions.Single())["webSocketUrl"], Is.True);
+    }
+
+    [Test]
+    public async Task ShouldNotAskForBiDiForSafari()
+    {
+        await CreateDriverAsync(new SafariOptions());
 
         Assert.That(GetCapabilities(RemoteEnd.NewSessions.Single()).ContainsKey("webSocketUrl"), Is.False);
     }

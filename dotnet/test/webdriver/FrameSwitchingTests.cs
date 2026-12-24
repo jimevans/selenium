@@ -513,7 +513,7 @@ public class FrameSwitchingTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Chrome driver throws NoSuchElementException", OnlyOverClassicHttp = true)]
-    [IgnoreBrowser(Browser.Edge, "Edge driver throws NoSuchElementException")]
+    [IgnoreBrowser(Browser.Edge, "Edge driver throws NoSuchElementException", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.IE, "IE driver throws NoSuchElementException")]
     public async Task ShouldNotBeAbleToDoAnythingTheFrameIsDeletedFromUnderUs()
     {

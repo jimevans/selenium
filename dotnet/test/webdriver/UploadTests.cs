@@ -187,7 +187,7 @@ public class UploadTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Chrome 153+ raises a JavaScript focus error instead of ElementNotInteractable", OnlyOverClassicHttp = true)]
-    [IgnoreBrowser(Browser.Edge, "Edge 153+ raises a JavaScript focus error instead of ElementNotInteractable")]
+    [IgnoreBrowser(Browser.Edge, "Edge 153+ raises a JavaScript focus error instead of ElementNotInteractable", OnlyOverClassicHttp = true)]
     public async Task ShouldNotUploadWithAnInvisibleFileInputWhenStrictFileInteractabilityIsOn()
     {
         IWebDriver strictDriver = await CreateDriverInstanceAsync(configureOptions: options => options.UseStrictFileInteractability = true);

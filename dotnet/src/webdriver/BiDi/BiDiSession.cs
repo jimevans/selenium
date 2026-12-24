@@ -115,7 +115,7 @@ internal sealed class BiDiSession : IAsyncDisposable
     public object PromptBehavior { get; }
 
     /// <summary>
-    /// Gets a value indicating whether the browser is Firefox. If not, it is Chrome.
+    /// Gets a value indicating whether the browser is Firefox. If not, it is Chrome or Edge, which share their code.
     /// </summary>
     public bool IsFirefox { get; }
 

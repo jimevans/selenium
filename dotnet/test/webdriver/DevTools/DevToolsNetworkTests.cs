@@ -75,7 +75,6 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Edge, "We run it in Chrome and Edge releases are usually late.")]
     public async Task SendRequestWithUrlFiltersAndExtraHeadersAndVerifyRequests()
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
@@ -134,7 +133,6 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Edge, "We run it in Chrome and Edge releases are usually late.")]
     public async Task EmulateNetworkConditionOffline()
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
@@ -176,7 +174,6 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Edge, "We run it in Chrome and Edge releases are usually late.")]
     public async Task VerifyRequestReceivedFromCacheAndResponseBody()
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
@@ -221,7 +218,6 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Edge, "We run it in Chrome and Edge releases are usually late.")]
     public async Task VerifySearchInResponseBody()
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
@@ -261,7 +257,7 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Edge, "We run it in Chrome and Edge releases are usually late.")]
+    [IgnoreBrowser(Browser.Edge, "Edge 159 almost never answers Network.clearBrowserCache")]
     public async Task VerifyCacheDisabledAndClearCache()
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
@@ -295,7 +291,6 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Edge, "We run it in Chrome and Edge releases are usually late.")]
     public async Task VerifyCertificatesAndOverrideUserAgent()
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
@@ -330,7 +325,6 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Edge, "We run it in Chrome and Edge releases are usually late.")]
     public async Task VerifyResponseReceivedEventAndNetworkDisable()
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
@@ -352,7 +346,6 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Edge, "We run it in Chrome and Edge releases are usually late.")]
     public async Task VerifyWebSocketOperations()
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
@@ -395,7 +388,6 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Edge, "We run it in Chrome and Edge releases are usually late.")]
     public async Task VerifyRequestPostData()
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
@@ -433,7 +425,6 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Edge, "We run it in Chrome and Edge releases are usually late.")]
     public async Task ByPassServiceWorker()
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
@@ -470,7 +461,6 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Edge, "We run it in Chrome and Edge releases are usually late.")]
     public async Task InterceptRequestAndContinue()
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();

@@ -89,7 +89,7 @@ public class ContentEditableTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Typing into rich text editors broken since 149", OnlyOverClassicHttp = true)]
-    [IgnoreBrowser(Browser.Edge, "Typing into rich text editors broken since 149")]
+    [IgnoreBrowser(Browser.Edge, "Typing into rich text editors broken since 149", OnlyOverClassicHttp = true)]
     public async Task ShouldBeAbleToTypeIntoTinyMCE()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("tinymce.html"));
@@ -105,7 +105,7 @@ public class ContentEditableTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Typing into rich text editors broken since 149", OnlyOverClassicHttp = true)]
-    [IgnoreBrowser(Browser.Edge, "Typing into rich text editors broken since 149")]
+    [IgnoreBrowser(Browser.Edge, "Typing into rich text editors broken since 149", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.Firefox, "Driver prepends text in contentEditable areas")]
     [IgnoreBrowser(Browser.IE, "Prepends text")]
     [IgnoreBrowser(Browser.Safari, "Driver prepends text to contentEditable areas")]

@@ -22,7 +22,6 @@ using System.Collections.Concurrent;
 namespace OpenQA.Selenium.Tests;
 
 [TestFixture]
-[IgnoreBrowser(Browser.Edge, "Edge sessions do not use WebDriver BiDi yet")]
 [IgnoreBrowser(Browser.IE, "IE does not support WebDriver BiDi")]
 [IgnoreBrowser(Browser.Safari, "Safari does not support WebDriver BiDi")]
 public class NetworkInterceptionTests : DriverTestFixture

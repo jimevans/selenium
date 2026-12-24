@@ -19,12 +19,13 @@ These follow the decision records on [BiDi boundaries][17670], the [low-level la
 
 | Session | Protocol |
 |---------|----------|
-| Chrome and Firefox, local or remote | BiDi |
+| Chrome, Edge and Firefox, local or remote | BiDi |
 | The same, with `options.UseWebSocketUrl = false` | Classic HTTP |
 | The same, if the server returns no `webSocketUrl` | Classic HTTP, with a warning in the log |
-| Edge, Safari and Internet Explorer | Classic HTTP |
+| Safari and Internet Explorer | Classic HTTP |
 
-Edge is based on the same code as Chrome, but has not been tested over BiDi yet.
+Edge is based on the same code as Chrome, so what this documentation says of Chrome applies to Edge too, unless it says
+otherwise.
 
 If the server offers a BiDi connection that cannot be opened, creating the session fails. It does not change to HTTP
 silently.

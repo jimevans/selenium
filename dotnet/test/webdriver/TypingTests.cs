@@ -711,7 +711,7 @@ public class TypingTests : DriverTestFixture
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
     [IgnoreBrowser(Browser.Chrome, "Typing into rich text editors broken since 149", OnlyOverClassicHttp = true)]
-    [IgnoreBrowser(Browser.Edge, "Typing into rich text editors broken since 149")]
+    [IgnoreBrowser(Browser.Edge, "Typing into rich text editors broken since 149", OnlyOverClassicHttp = true)]
     public async Task ShouldBeAbleToTypeIntoTinyMCE()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("tinymce.html"));

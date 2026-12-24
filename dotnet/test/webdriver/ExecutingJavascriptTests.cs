@@ -280,7 +280,7 @@ public class ExecutingJavascriptTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses", OnlyOverClassicHttp = true)]
-    [IgnoreBrowser(Browser.Edge, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses")]
+    [IgnoreBrowser(Browser.Edge, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.Firefox, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses", OnlyOverClassicHttp = true)]
     [IgnoreBrowser(Browser.IE, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses")]
     [IgnoreBrowser(Browser.Safari, "Classic WebDriver over HTTP reports the stack trace as text, in a form each driver chooses")]
@@ -509,7 +509,6 @@ public class ExecutingJavascriptTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Edge, "Edge sessions do not use WebDriver BiDi yet")]
     [IgnoreBrowser(Browser.IE, "IE does not support WebDriver BiDi")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support WebDriver BiDi")]
     public async Task ShouldBeAbleToPinJavascriptCodeAndExecuteRepeatedly()
@@ -538,7 +537,6 @@ public class ExecutingJavascriptTests : DriverTestFixture
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    [IgnoreBrowser(Browser.Edge, "Edge sessions do not use WebDriver BiDi yet")]
     [IgnoreBrowser(Browser.IE, "IE does not support WebDriver BiDi")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support WebDriver BiDi")]
     public async Task ShouldBeAbleToAddInitializationScriptAndExecuteOnNewDocument()
@@ -572,7 +570,6 @@ public class ExecutingJavascriptTests : DriverTestFixture
 
     [Test]
     [NeedsFreshDriver(IsCreatedAfterTest = true)]
-    [IgnoreBrowser(Browser.Edge, "Edge sessions do not use WebDriver BiDi yet")]
     [IgnoreBrowser(Browser.IE, "IE does not support WebDriver BiDi")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support WebDriver BiDi")]
     public async Task ShouldBeAbleToAddAndRemoveScriptCallbackBinding()
@@ -675,7 +672,7 @@ public class ExecutingJavascriptTests : DriverTestFixture
 
     [Test]
     [IgnoreBrowser(Browser.Chrome, "Browser does not return Date object.", OnlyOverClassicHttp = true)]
-    [IgnoreBrowser(Browser.Edge, "Browser does not return Date object.")]
+    [IgnoreBrowser(Browser.Edge, "Browser does not return Date object.", OnlyOverClassicHttp = true)]
     public async Task ShouldBeAbleToReturnADateObject()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);

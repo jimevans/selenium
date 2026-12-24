@@ -28,7 +28,6 @@ public class DevToolsSecurityTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Edge, "We run it in Chrome and Edge releases are usually late.")]
     public async Task LoadInsecureWebsite()
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
@@ -61,7 +60,6 @@ public class DevToolsSecurityTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
-    [IgnoreBrowser(Browser.Edge, "We run it in Chrome and Edge releases are usually late.")]
     public async Task LoadSecureWebsite()
     {
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();

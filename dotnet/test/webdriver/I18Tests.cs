@@ -63,7 +63,6 @@ public class I18Tests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Edge, "EdgeDriver only supports characters in the BMP")]
     public async Task ShouldBeAbleToEnterSupplementaryCharacters()
     {
         if (await TestUtilities.IsOldIE(Driver))

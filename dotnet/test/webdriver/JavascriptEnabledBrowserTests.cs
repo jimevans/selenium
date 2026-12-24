@@ -50,7 +50,6 @@ public class JavascriptEnabledBrowserTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Edge, "Not working properly in Edge")]
     public async Task ShouldWaitForLoadsToCompleteAfterJavascriptCausesANewPageToLoad()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
@@ -61,7 +60,6 @@ public class JavascriptEnabledBrowserTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Edge, "Not working properly in Edge")]
     public async Task ShouldBeAbleToFindElementAfterJavascriptCausesANewPageToLoad()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
