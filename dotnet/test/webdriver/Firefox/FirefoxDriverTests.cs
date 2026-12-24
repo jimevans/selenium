@@ -30,7 +30,6 @@ namespace OpenQA.Selenium.Tests.Firefox;
 [IgnoreBrowser(Browser.Safari)]
 public class FirefoxDriverTests : DriverTestFixture
 {
-    [Ignore("")]
     [Test]
     public async Task ShouldContinueToWorkIfUnableToFindElementById()
     {
@@ -44,7 +43,6 @@ public class FirefoxDriverTests : DriverTestFixture
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
     }
 
-    [Ignore("")]
     [Test]
     public async Task ShouldWaitUntilBrowserHasClosedProperly()
     {
@@ -64,7 +62,6 @@ public class FirefoxDriverTests : DriverTestFixture
         Assert.That(seenText, Is.EqualTo(expectedText));
     }
 
-    [Ignore("")]
     [Test]
     public async Task ShouldBeAbleToStartMoreThanOneInstanceOfTheFirefoxDriverSimultaneously()
     {
@@ -80,7 +77,6 @@ public class FirefoxDriverTests : DriverTestFixture
         await secondDriver.QuitAsync();
     }
 
-    [Ignore("")]
     [Test]
     public async Task ShouldBeAbleToStartANamedProfile()
     {
@@ -111,7 +107,6 @@ public class FirefoxDriverTests : DriverTestFixture
         Assert.That(profileLocation, Does.Not.Exist);
     }
 
-    [Ignore("")]
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
     public async Task FocusRemainsInOriginalWindowWhenOpeningNewWindow()
@@ -136,7 +131,6 @@ public class FirefoxDriverTests : DriverTestFixture
         Assert.That(await keyReporter.GetAttributeAsync("value"), Is.EqualTo("ABC DEF"));
     }
 
-    [Ignore("")]
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
     public async Task SwitchingWindowShouldSwitchFocus()
@@ -182,7 +176,6 @@ public class FirefoxDriverTests : DriverTestFixture
         Assert.That(await keyReporter2.GetAttributeAsync("value"), Is.EqualTo("QWERTY"));
     }
 
-    [Ignore("")]
     [Test]
     [NeedsFreshDriver(IsCreatedBeforeTest = true, IsCreatedAfterTest = true)]
     public async Task ClosingWindowAndSwitchingToOriginalSwitchesFocus()
@@ -238,7 +231,6 @@ public class FirefoxDriverTests : DriverTestFixture
         }
     }
 
-    [Ignore("")]
     [Test]
     public async Task ShouldAllowUserToSuccessfullyOverrideTheHomePage()
     {
@@ -281,7 +273,6 @@ public class FirefoxDriverTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=2045054")]
     public async Task ShouldInstallAndUninstallUnSignedZipAddon()
     {
         FirefoxDriver firefoxDriver = Driver as FirefoxDriver;
@@ -340,7 +331,6 @@ public class FirefoxDriverTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, "https://bugzilla.mozilla.org/show_bug.cgi?id=2045054")]
     public async Task ShouldInstallAndUninstallUnSignedDirAddon()
     {
         FirefoxDriver firefoxDriver = Driver as FirefoxDriver;

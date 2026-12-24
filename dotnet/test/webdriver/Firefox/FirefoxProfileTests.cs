@@ -21,7 +21,6 @@ using OpenQA.Selenium.Firefox;
 
 namespace OpenQA.Selenium.Tests.Firefox;
 
-[Ignore("")]
 [TestFixture]
 public class FirefoxProfileTests
 {

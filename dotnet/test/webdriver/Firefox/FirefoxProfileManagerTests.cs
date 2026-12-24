@@ -21,7 +21,6 @@ using OpenQA.Selenium.Firefox;
 
 namespace OpenQA.Selenium.Tests.Firefox;
 
-[Ignore("")]
 [TestFixture]
 public class FirefoxProfileManagerTests
 {
@@ -34,6 +33,7 @@ public class FirefoxProfileManagerTests
     }
 
     [Test]
+    [Ignore("Needs a Firefox profile named \"default\" on this computer, which test machines do not have")]
     public void ShouldGetNamedProfile()
     {
         FirefoxProfile profile = manager.GetProfile("default");

@@ -173,7 +173,6 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     }
 
     [Test]
-    [Ignore("The request ID is not getting added to cache")]
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
@@ -292,7 +291,6 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     }
 
     [Test]
-    [Ignore("Unable to open secure url")]
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
@@ -446,7 +444,7 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     }
 
     [Test]
-    [Ignore("Unable to open secure url")]
+    [Ignore("The test server serves no signed exchange, so Chrome never reports one")]
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]

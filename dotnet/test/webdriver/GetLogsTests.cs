@@ -21,7 +21,6 @@ using System.Collections.ObjectModel;
 
 namespace OpenQA.Selenium.Tests;
 
-[Ignore("")]
 [TestFixture]
 [IgnoreBrowser(Browser.Firefox, "Firefox driver (when using Marionette/Geckodriver) does not support logs API")]
 [IgnoreBrowser(Browser.IE, "IE driver does not support logs API")]

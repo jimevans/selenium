@@ -25,7 +25,6 @@ namespace OpenQA.Selenium.Tests.DevTools;
 public class DevToolsLogTests : DevToolsTestFixture
 {
     [Test]
-    [Ignore("Unable to open secure url")]
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
