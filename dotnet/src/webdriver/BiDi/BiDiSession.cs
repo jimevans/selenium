@@ -183,7 +183,16 @@ internal sealed class BiDiSession : IAsyncDisposable
         // A preload script only affects documents created after it.
         foreach (string id in this.State.GetAllIds())
         {
-            await this.Connection.Script.CallFunctionAsync(new CallFunctionCommandParameters(PageScripts.Preload, false, new ContextTarget(id) { Sandbox = PageScripts.Sandbox }), null, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await this.Connection.Script.CallFunctionAsync(new CallFunctionCommandParameters(PageScripts.Preload, false, new ContextTarget(id) { Sandbox = PageScripts.Sandbox }), null, cancellationToken).ConfigureAwait(false);
+            }
+            catch (WebDriverBiDiErrorResponseException ex) when (ex.ErrorCode == ErrorCode.UnsupportedOperation)
+            {
+                // Observed: started with a profile of the user's, Firefox opens its first page in the parent process,
+                // where scripts need system access. The preload script still runs in the documents that come after.
+                _logger.Debug($"The preload script could not run in a page that was already open: {ex.ProtocolErrorMessage}");
+            }
         }
 
         this.CurrentWindow = this.State.GetWindowIds().FirstOrDefault()

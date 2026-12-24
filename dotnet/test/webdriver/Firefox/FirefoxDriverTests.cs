@@ -98,7 +98,6 @@ public class FirefoxDriverTests : DriverTestFixture
         }
     }
 
-    [Ignore("")]
     [Test]
     public async Task ShouldRemoveProfileAfterExit()
     {
