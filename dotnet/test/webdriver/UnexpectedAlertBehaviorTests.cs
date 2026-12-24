@@ -75,6 +75,8 @@ public class UnexpectedAlertBehaviorTests : DriverTestFixture
         await ExecuteTestWithUnhandledPrompt(null, "null", true);
     }
 
+    // These cover a deprecated API for as long as it exists.
+#pragma warning disable CS0618 // Type or member is obsolete
     [Test]
     public async Task CanDismissUnhandledAlertsViaPerType()
     {
@@ -124,6 +126,7 @@ public class UnexpectedAlertBehaviorTests : DriverTestFixture
         Assert.That(await alert.GetTextAsync(), Is.EqualTo("cheese"));
         await alert.DismissAsync();
     }
+#pragma warning restore CS0618 // Type or member is obsolete
 
     [Test]
     [IgnoreBrowser(Browser.Safari, "Test hangs waiting for alert acknowledgement in Safari, but works in Tech Preview")]

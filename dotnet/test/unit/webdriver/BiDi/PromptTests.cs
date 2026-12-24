@@ -65,7 +65,10 @@ public class PromptTests : BiDiTestFixture
     [Test]
     public async Task ShouldUseTheBehaviorForEachTypeOfPrompt()
     {
+        // The type is deprecated, but still works while it exists.
+#pragma warning disable CS0618 // Type or member is obsolete
         UserPromptHandler.PerPromptType behavior = new() { Confirm = UnhandledPromptBehavior.Accept, Default = UnhandledPromptBehavior.Dismiss };
+#pragma warning restore CS0618 // Type or member is obsolete
         RemoteWebDriver driver = await CreateDriverWithPromptAsync("confirm", behavior);
 
         await driver.GetTitleAsync();

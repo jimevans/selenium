@@ -30,7 +30,7 @@ namespace OpenQA.Selenium;
 /// Available variants:
 /// <list type="bullet">
 /// <item><description><see cref="Uniform"/> - Wraps a single <see cref="UnhandledPromptBehavior"/> value applied to all prompt types. Create via the implicit conversion from <see cref="UnhandledPromptBehavior"/> or by constructing <see cref="Uniform"/> directly.</description></item>
-/// <item><description><see cref="PerPromptType"/> - Allows configuring per-prompt behaviors (Alert, Confirm, Prompt, BeforeUnload, File, Default).</description></item>
+/// <item><description><see cref="PerPromptType"/> - Allows configuring per-prompt behaviors (Alert, Confirm, Prompt, BeforeUnload, File, Default). Obsolete: use alert handlers to treat types of prompt differently.</description></item>
 /// </list>
 /// </para>
 /// </remarks>
@@ -86,6 +86,7 @@ public abstract record UserPromptHandler
     /// <remarks>Use this variant to configure distinct behaviors for alert, confirm, prompt, beforeunload, and file
     /// selection dialogs encountered during browser automation. Each property allows you to control the response to a
     /// specific type of unhandled prompt, enabling fine-grained handling beyond a single global setting.</remarks>
+    [Obsolete("A behavior for each type of prompt is deprecated and will be removed. Use one UnhandledPromptBehavior for every prompt, and the alert handlers of driver.Alerts (IHasAlerts) to treat types of prompt differently.")]
     public sealed record PerPromptType : UserPromptHandler
     {
         /// <summary>

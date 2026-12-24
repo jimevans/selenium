@@ -238,6 +238,7 @@ handler in turn, and once all have run, throws what they threw.
 | Users of `NetworkRequestSent`, `NetworkResponseReceived` and `StartMonitoringAsync` | Replaced by monitoring handlers. See [NETWORK.md](NETWORK.md#observing-without-changing) |
 | Users of `JavaScriptEngine` | Removed. Use `driver.Script`; see "The script API" above |
 | Handlers of `HttpCommandExecutor.SendingRemoteHttpRequest` | It is an `ObservableEvent` now: `AddObserver` instead of `+=`. Subclasses override `OnSendingRemoteHttpRequestAsync` |
+| Users of `UserPromptHandler.PerPromptType` | Obsolete, as draft record 18283 asks. Use one behavior for every prompt, and alert handlers to treat types of prompt differently. It still works |
 | Users of `InstallAddOn` in Firefox | Obsolete. Use `InstallWebExtensionAsync`, which works in Chrome too |
 
 ### Frameworks
