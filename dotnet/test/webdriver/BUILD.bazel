@@ -40,5 +40,6 @@ dotnet_nunit_test_suite(
         nuget_package("Moq"),
         nuget_package("NUnit.Analyzers"),
         nuget_package("Runfiles"),
+        nuget_package("WebDriverBiDi"),
     ],
 )

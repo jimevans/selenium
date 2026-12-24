@@ -18,6 +18,9 @@
 // </copyright>
 
 using System.Collections.Concurrent;
+using OpenQA.Selenium.BiDi;
+using WebDriverBiDi;
+using WebDriverBiDi.Network;
 
 namespace OpenQA.Selenium.Tests;
 
@@ -26,6 +29,8 @@ namespace OpenQA.Selenium.Tests;
 [IgnoreBrowser(Browser.Safari, "Safari does not support WebDriver BiDi")]
 public class NetworkInterceptionTests : DriverTestFixture
 {
+    private static readonly TimeSpan EventTimeout = TimeSpan.FromSeconds(30);
+
     private INetwork network;
 
     [SetUp]
@@ -136,6 +141,87 @@ public class NetworkInterceptionTests : DriverTestFixture
         await Driver.Navigate().GoToUrlAsync(Urls.AuthenticationPage);
 
         Assert.That(await (await Driver.FindElementAsync(By.CssSelector("h1"))).GetTextAsync(), Is.EqualTo("authorized"));
+    }
+
+    [Test]
+    public async Task DoesNotPauseRequestsForAnAuthenticationHandler()
+    {
+        TaskCompletionSource<bool> paused = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // The handler is there only so that the session receives the event.
+        await network.AddRequestSentHandlerAsync(_ => { });
+        EventObserver<BeforeRequestSentEventArgs> observer = BiDiConnection.For(Driver).Network.OnBeforeRequestSent.AddObserver(e =>
+        {
+            if (e.Request.Url == Urls.SimpleTestPage)
+            {
+                paused.TrySetResult(e.IsBlocked);
+            }
+        });
+
+        try
+        {
+            await network.AddAuthenticationAsync(new PasswordCredentials("test", "test"));
+
+            // A request paused for no handler would never finish, so the navigation is awaited only after the check.
+            Task navigation = Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+
+            Assert.That(await paused.Task.WaitAsync(EventTimeout), Is.False);
+            await navigation;
+        }
+        finally
+        {
+            observer.Unobserve();
+        }
+    }
+
+    [Test]
+    public async Task HandlesEveryRequestPausedWhileAHandlerIsAdded()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        int paused = 0;
+        int handled = 0;
+
+        // The handler is there only so that the session receives the event before the request handler is added.
+        await network.AddRequestSentHandlerAsync(_ => { });
+        EventObserver<BeforeRequestSentEventArgs> observer = BiDiConnection.For(Driver).Network.OnBeforeRequestSent.AddObserver(e =>
+        {
+            if (e.IsBlocked && e.Request.Url == Urls.SimpleTestPage)
+            {
+                Interlocked.Increment(ref paused);
+            }
+        });
+
+        IJavaScriptExecutor executor = (IJavaScriptExecutor)Driver;
+        try
+        {
+            // Requests go out every millisecond, so that some reach the browser while it adds the intercept.
+            await executor.ExecuteScriptAsync(
+                "window.pending = 0;" +
+                "window.timer = setInterval(() => {" +
+                "  window.pending++;" +
+                "  fetch(location.href, { cache: 'no-store' }).finally(() => window.pending--);" +
+                "}, 1);");
+
+            await network.AddRequestHandlerAsync(
+                request =>
+                {
+                    if (request.Url == Urls.SimpleTestPage)
+                    {
+                        Interlocked.Increment(ref handled);
+                    }
+                });
+            await executor.ExecuteScriptAsync("clearInterval(window.timer);");
+
+            await WaitForAsync(async () => Convert.ToInt64(await executor.ExecuteScriptAsync("return window.pending;")) == 0, EventTimeout, "Requests were still pending");
+        }
+        finally
+        {
+            await executor.ExecuteScriptAsync("clearInterval(window.timer);");
+            observer.Unobserve();
+        }
+
+        Assert.That(Volatile.Read(ref paused), Is.Positive);
+        Assert.That(Volatile.Read(ref handled), Is.EqualTo(Volatile.Read(ref paused)));
     }
 
     [Test]
