@@ -154,7 +154,8 @@ public class By
     /// Gets a mechanism to find elements by their ID.
     /// </summary>
     /// <param name="idToFind">The ID to find.</param>
-    /// <returns>A <see cref="By"/> object the driver can use to find the elements.</returns>
+    /// <returns>A <see cref="By"/> object the driver can use to find the elements. Finding elements with an empty ID
+    /// throws <see cref="InvalidSelectorException"/>.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="idToFind"/> is <see langword="null"/>.</exception>
     public static By Id(string idToFind)
     {
@@ -163,17 +164,16 @@ public class By
             throw new ArgumentNullException(nameof(idToFind), "Cannot find elements with a null id attribute.");
         }
 
-        string selector = EscapeCssSelector(idToFind);
-        By by = new By(CssSelectorMechanism, "#" + selector);
+        By by = new By(CssSelectorMechanism, "#" + EscapeCssSelector(idToFind));
         by.Description = "By.Id: " + idToFind;
-        if (string.IsNullOrEmpty(selector))
+        if (idToFind.Length == 0)
         {
-            // Finding multiple elements with an empty ID will return
-            // an empty list. However, finding by a CSS selector of '#'
-            // throws an exception, even in the multiple elements case,
-            // which means we need to short-circuit that behavior.
-            by.FindElementsMethod = (ISearchContext context) => new List<IWebElement>().AsReadOnly();
-            by.FindElementsAsyncMethod = (context, cancellationToken) => Task.FromResult(new List<IWebElement>().AsReadOnly());
+            // The selector would be "#", which is not valid CSS. Drivers do not agree on how to report it, and
+            // chromedriver reports it wrongly, so it is rejected before it is sent, when elements are found, as Java does.
+            by.FindElementMethod = _ => throw CreateEmptyIdException();
+            by.FindElementsMethod = _ => throw CreateEmptyIdException();
+            by.FindElementAsyncMethod = (_, _) => Task.FromException<IWebElement>(CreateEmptyIdException());
+            by.FindElementsAsyncMethod = (_, _) => Task.FromException<ReadOnlyCollection<IWebElement>>(CreateEmptyIdException());
         }
 
         return by;
@@ -450,6 +450,11 @@ public class By
         {
             throw new InvalidSelectorException("Compound class names not allowed. Cannot have whitespace in class name. Use CSS selectors instead.");
         }
+    }
+
+    private static InvalidSelectorException CreateEmptyIdException()
+    {
+        return new InvalidSelectorException("Cannot find elements with an empty id attribute: the CSS selector \"#\" is not valid.");
     }
 
     /// <summary>

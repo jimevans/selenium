@@ -103,11 +103,10 @@ public class ElementFindingTests : DriverTestFixture
     }
 
     [Test]
-    public async Task FindingMultipleElementsByEmptyIdShouldReturnEmptyList()
+    public async Task FindingMultipleElementsByEmptyIdShouldThrow()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
-        ReadOnlyCollection<IWebElement> elements = await Driver.FindElementsAsync(By.Id(""));
-        Assert.That(elements, Is.Empty);
+        Assert.That(async () => await Driver.FindElementsAsync(By.Id("")), Throws.InstanceOf<InvalidSelectorException>());
     }
 
     [Test]
