@@ -13,6 +13,7 @@ dotnet_nunit_test_suite(
     out = "Selenium.Support.Tests",
     browsers = [
         "chrome",
+        "edge",
         "firefox",
     ],
     data = [

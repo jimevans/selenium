@@ -19,6 +19,7 @@
 
 using System.Runtime.CompilerServices;
 using OpenQA.Selenium.Chrome;
+using OpenQA.Selenium.Edge;
 using OpenQA.Selenium.Firefox;
 using OpenQA.Selenium.Interactions;
 
@@ -80,6 +81,14 @@ internal static class Program
             chromeOptions.AddArguments("--headless", "--no-sandbox", "--disable-dev-shm-usage");
             chromeOptions.AddUserProfilePreference("intl.accept_languages", "en");
             return await ChromeDriver.CreateAsync(chromeOptions, ChromeDriverService.CreateDefaultService(driverPath));
+        }
+
+        if (browser == "edge")
+        {
+            EdgeOptions edgeOptions = new() { BinaryLocation = browserPath, UseWebSocketUrl = usesBiDi };
+            edgeOptions.AddArguments("--headless", "--no-sandbox", "--disable-dev-shm-usage");
+            edgeOptions.AddUserProfilePreference("intl.accept_languages", "en");
+            return await EdgeDriver.CreateAsync(edgeOptions, EdgeDriverService.CreateDefaultService(driverPath));
         }
 
         FirefoxOptions firefoxOptions = new() { BinaryLocation = browserPath, UseWebSocketUrl = usesBiDi };

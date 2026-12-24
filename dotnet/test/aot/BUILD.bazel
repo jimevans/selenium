@@ -1,5 +1,5 @@
 load("@bazel_skylib//rules:native_binary.bzl", "native_test")
-load("//common:browsers.bzl", "COMMON_TAGS", "chrome_data", "firefox_data")
+load("//common:browsers.bzl", "COMMON_TAGS", "chrome_data", "edge_data", "firefox_data")
 load("//dotnet:defs.bzl", "native_aot_binary", "nuget_package")
 
 # The platforms that have both pinned browsers and pinned native compiler packages.
@@ -69,6 +69,20 @@ RUNTIME_IDENTIFIERS = {
                 "macos": [
                     "$(location @mac_chrome//:Chrome.app)/Contents/MacOS/Chrome",
                     "$(location @mac_chromedriver//:chromedriver)",
+                ],
+            },
+        ),
+        (
+            "edge",
+            edge_data,
+            {
+                "linux": [
+                    "$(location @linux_edge//:opt/microsoft/msedge/microsoft-edge)",
+                    "$(location @linux_edgedriver//:msedgedriver)",
+                ],
+                "macos": [
+                    "$(location @mac_edge//:Edge.app)/Contents/MacOS/Microsoft\\ Edge",
+                    "$(location @mac_edgedriver//:msedgedriver)",
                 ],
             },
         ),
