@@ -28,10 +28,10 @@ namespace OpenQA.Selenium.BiDi;
 internal sealed class AuthenticationInterception
 {
     private readonly BiDiSession session;
-    private readonly NetworkErrors errors;
+    private readonly HandlerErrors errors;
     private readonly NetworkAnswer answer;
 
-    public AuthenticationInterception(BiDiSession session, NetworkErrors errors, NetworkAnswer answer)
+    public AuthenticationInterception(BiDiSession session, HandlerErrors errors, NetworkAnswer answer)
     {
         this.session = session;
         this.errors = errors;
@@ -73,7 +73,7 @@ internal sealed class AuthenticationInterception
         {
             foreach (NetworkRegistration<AuthenticationChallenge> handler in handlers)
             {
-                await NetworkHandlerScope.RunAsync(handler.Callback, challenge).ConfigureAwait(false);
+                await HandlerScope.RunAsync(handler.Callback, challenge).ConfigureAwait(false);
                 if (challenge.Settlement.GetDecision() != NetworkDisposition.None)
                 {
                     break;

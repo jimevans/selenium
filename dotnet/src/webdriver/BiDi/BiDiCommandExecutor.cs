@@ -142,7 +142,7 @@ internal sealed class BiDiCommandExecutor : ICommandExecutor
             return response;
         }
 
-        if (NetworkHandlerScope.IsActive)
+        if (HandlerScope.IsActive)
         {
             return await currentRunner.ExecuteInHandlerAsync(commandToExecute, cancellationToken).ConfigureAwait(false);
         }

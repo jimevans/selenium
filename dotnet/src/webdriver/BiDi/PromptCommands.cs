@@ -52,17 +52,24 @@ internal sealed class PromptCommands : ICommandGroup
     }
 
     /// <summary>
-    /// Applies the unhandled prompt behavior, if a prompt is open that the command did not expect.
+    /// Applies the unhandled prompt behavior, if a prompt is open that the command did not expect. A prompt that an
+    /// alert handler is running for is waited for first; one that a handler left open is treated as under "ignore".
     /// </summary>
     /// <param name="cancellationToken">A token that cancels the wait.</param>
     /// <returns>A task that completes when no prompt is open.</returns>
-    /// <exception cref="BiDiCommandException">If the user asked to be told about the prompt, or to leave it open.</exception>
+    /// <exception cref="BiDiCommandException">If the user asked to be told about the prompt, or to leave it open, or if
+    /// an alert handler did not finish in time.</exception>
     public async Task HandleUnexpectedPromptAsync(CancellationToken cancellationToken)
     {
         // Closing one prompt can open the next.
         while (this.session.State.GetPrompt(this.session.CurrentWindow) is { } prompt)
         {
-            string behavior = this.GetPromptBehavior(prompt.Type);
+            if (await this.session.Alerts.WaitForHandlingAsync(prompt, cancellationToken).ConfigureAwait(false))
+            {
+                continue;
+            }
+
+            string behavior = prompt.IsCoveredByHandler ? BiDiSessionRequest.IgnorePrompts : this.GetPromptBehavior(prompt.Type);
             if (behavior != BiDiSessionRequest.IgnorePrompts
                 && !await this.ClosePromptAsync(prompt, behavior.StartsWith("accept", StringComparison.Ordinal), cancellationToken).ConfigureAwait(false))
             {
@@ -72,31 +79,50 @@ internal sealed class PromptCommands : ICommandGroup
 
             if (behavior is not ("accept" or "dismiss"))
             {
-                throw new BiDiCommandException(WebDriverError.UnexpectedAlertOpen, $"unexpected alert open: {{Alert text : {prompt.Message}}}", prompt.Message);
+                throw ReportOpenPrompt(prompt);
             }
         }
     }
 
-    private Task<object?> GetAlertTextAsync(Dictionary<string, object?> parameters, CancellationToken cancellationToken)
+    /// <summary>
+    /// Fails a command that one of the user's handlers sends, if a prompt that an alert handler was chosen for blocks
+    /// the current window. Such a command must not wait for that handler, which may be the one that sent it.
+    /// </summary>
+    /// <param name="commandName">The name of the command.</param>
+    /// <exception cref="BiDiCommandException">If such a prompt is open.</exception>
+    public void ThrowIfHandledPromptBlocks(string commandName)
     {
-        return Task.FromResult<object?>(this.GetOpenPrompt().Message);
+        if (!BiDiCommandRunner.IgnoresPrompts(commandName) && this.session.State.GetPrompt(this.session.CurrentWindow) is { IsCoveredByHandler: true } prompt)
+        {
+            throw ReportOpenPrompt(prompt);
+        }
     }
 
-    private Task<object?> SetAlertTextAsync(Dictionary<string, object?> parameters, CancellationToken cancellationToken)
+    private static BiDiCommandException ReportOpenPrompt(BrowserState.Prompt prompt)
     {
-        BrowserState.Prompt prompt = this.GetOpenPrompt();
+        return new BiDiCommandException(WebDriverError.UnexpectedAlertOpen, $"unexpected alert open: {{Alert text : {prompt.Message}}}", prompt.Message);
+    }
+
+    private async Task<object?> GetAlertTextAsync(Dictionary<string, object?> parameters, CancellationToken cancellationToken)
+    {
+        return (await this.GetOpenPromptAsync(cancellationToken).ConfigureAwait(false)).Message;
+    }
+
+    private async Task<object?> SetAlertTextAsync(Dictionary<string, object?> parameters, CancellationToken cancellationToken)
+    {
+        BrowserState.Prompt prompt = await this.GetOpenPromptAsync(cancellationToken).ConfigureAwait(false);
         if (prompt.Type != UserPromptType.Prompt)
         {
             throw new BiDiCommandException(WebDriverError.ElementNotInteractable, "element not interactable: text can only be typed into a prompt");
         }
 
         prompt.TypedText = parameters.TryGetValue("text", out object? text) ? text?.ToString() : parameters["value"]?.ToString();
-        return Task.FromResult<object?>(null);
+        return null;
     }
 
     private async Task<object?> AcceptAlertAsync(Dictionary<string, object?> parameters, CancellationToken cancellationToken)
     {
-        if (!await this.ClosePromptAsync(this.GetOpenPrompt(), true, cancellationToken).ConfigureAwait(false))
+        if (!await this.ClosePromptAsync(await this.GetOpenPromptAsync(cancellationToken).ConfigureAwait(false), true, cancellationToken).ConfigureAwait(false))
         {
             throw new BiDiCommandException(WebDriverError.NoSuchAlert, "no such alert: the prompt had already closed");
         }
@@ -106,7 +132,7 @@ internal sealed class PromptCommands : ICommandGroup
 
     private async Task<object?> DismissAlertAsync(Dictionary<string, object?> parameters, CancellationToken cancellationToken)
     {
-        if (!await this.ClosePromptAsync(this.GetOpenPrompt(), false, cancellationToken).ConfigureAwait(false))
+        if (!await this.ClosePromptAsync(await this.GetOpenPromptAsync(cancellationToken).ConfigureAwait(false), false, cancellationToken).ConfigureAwait(false))
         {
             throw new BiDiCommandException(WebDriverError.NoSuchAlert, "no such alert: the prompt had already closed");
         }
@@ -176,14 +202,30 @@ internal sealed class PromptCommands : ICommandGroup
         return true;
     }
 
-    private BrowserState.Prompt GetOpenPrompt()
+    /// <summary>
+    /// Gets the prompt open in the current window, once any alert handler running for it has finished.
+    /// </summary>
+    private async Task<BrowserState.Prompt> GetOpenPromptAsync(CancellationToken cancellationToken)
     {
         this.session.EnsureWindow();
-        return this.session.State.GetPrompt(this.session.CurrentWindow) ?? throw new BiDiCommandException(WebDriverError.NoSuchAlert, "no such alert: no prompt is open");
+        while (true)
+        {
+            BrowserState.Prompt prompt = this.session.State.GetPrompt(this.session.CurrentWindow) ?? throw new BiDiCommandException(WebDriverError.NoSuchAlert, "no such alert: no prompt is open");
+            if (!await this.session.Alerts.WaitForHandlingAsync(prompt, cancellationToken).ConfigureAwait(false))
+            {
+                return prompt;
+            }
+        }
     }
 
     private string GetPromptBehavior(UserPromptType type)
     {
+        if (type == UserPromptType.BeforeUnload)
+        {
+            // Classic WebDriver has no such prompts, so its behaviors do not apply. BiDi accepts them unless told otherwise.
+            return this.session.PromptBehavior is IDictionary map && map["beforeUnload"] is { } beforeUnload ? beforeUnload.ToString()! : "accept";
+        }
+
         if (this.session.PromptBehavior is IDictionary behaviors)
         {
             object? behavior = behaviors[type.ToString().ToLowerInvariant()] ?? behaviors["default"];

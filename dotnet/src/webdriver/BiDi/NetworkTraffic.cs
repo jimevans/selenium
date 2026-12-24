@@ -51,7 +51,7 @@ internal sealed class NetworkTraffic
     /// <summary>
     /// Gets the exceptions that handlers have thrown.
     /// </summary>
-    public NetworkErrors Errors { get; } = new();
+    public HandlerErrors Errors { get; } = new("A network handler");
 
     /// <summary>
     /// Gets the object that reports traffic without pausing it.

@@ -104,15 +104,18 @@ internal sealed class PageWaiter
     }
 
     /// <summary>
-    /// Waits for a BiDi command, or for a prompt in its window, which stops the command from finishing.
+    /// Waits for a BiDi command, or for a prompt in its window, which stops the command from finishing. If an alert
+    /// handler is running for the prompt, or the client is accepting it, that is waited for, and if the prompt closes,
+    /// so does the wait for the command go on.
     /// </summary>
     /// <param name="command">The command.</param>
     /// <param name="timeout">How long to wait, or <see langword="null"/> for no limit.</param>
     /// <param name="timeoutError">The classic error to report if time runs out.</param>
     /// <param name="cancellationToken">A token that cancels the wait.</param>
     /// <param name="window">The window that the command is for. The default is the current one.</param>
-    /// <returns><see langword="true"/> if the command finished; <see langword="false"/> if a prompt opened.</returns>
-    /// <exception cref="BiDiCommandException">If time ran out first.</exception>
+    /// <returns><see langword="true"/> if the command finished; <see langword="false"/> if a prompt opened and stayed
+    /// open.</returns>
+    /// <exception cref="BiDiCommandException">If time ran out first, or an alert handler did not finish in time.</exception>
     public async Task<bool> FinishesBeforePromptAsync(Task command, TimeSpan? timeout, string timeoutError, CancellationToken cancellationToken, string? window = null)
     {
         using CancellationTokenSource timerSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -128,8 +131,26 @@ internal sealed class PageWaiter
                     return true;
                 }
 
-                if (this.session.State.GetPrompt(window ?? this.session.CurrentWindow) is not null)
+                string promptWindow = window ?? this.session.CurrentWindow;
+                if (this.session.State.GetPrompt(promptWindow) is { } prompt)
                 {
+                    bool hasWaited;
+                    try
+                    {
+                        hasWaited = await this.session.Alerts.WaitForHandlingAsync(prompt, cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (Exception)
+                    {
+                        Abandon(command);
+                        throw;
+                    }
+
+                    if (hasWaited && this.session.State.GetPrompt(promptWindow) != prompt)
+                    {
+                        // Whatever handled the prompt closed it, so the command can finish as if it had never opened.
+                        continue;
+                    }
+
                     Abandon(command);
                     return false;
                 }

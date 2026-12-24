@@ -253,20 +253,28 @@ internal sealed class BrowserState
         });
     }
 
-    public void PromptOpened(string contextId, UserPromptType type, string message, string? defaultValue)
+    /// <summary>
+    /// Records a prompt that has opened in its window. A prompt raised by a frame blocks the whole window.
+    /// </summary>
+    /// <param name="prompt">The prompt, with whatever is to handle it already set.</param>
+    public void PromptOpened(Prompt prompt)
     {
-        // Both browsers accept these themselves, even when told to leave prompts open.
-        if (type == UserPromptType.BeforeUnload)
-        {
-            return;
-        }
-
-        this.Update(() => this.prompts[this.FindTop(contextId)] = new Prompt(type, message, defaultValue));
+        this.Update(() => this.prompts[prompt.WindowId] = prompt);
     }
 
-    public void PromptClosed(string contextId)
+    public void PromptClosed(string contextId, bool isAccepted)
     {
-        this.Update(() => this.prompts.Remove(this.FindTop(contextId)));
+        this.Update(() =>
+        {
+            string windowId = this.FindTop(contextId);
+            if (this.prompts.TryGetValue(windowId, out Prompt? prompt) && prompt.Type == UserPromptType.BeforeUnload && !isAccepted && this.Find(windowId) is { } window)
+            {
+                // Staying on the page cancels the navigation that asked. Browsers do not always announce that.
+                window.IsNavigating = false;
+            }
+
+            this.prompts.Remove(windowId);
+        });
     }
 
     /// <summary>
@@ -504,10 +512,17 @@ internal sealed class BrowserState
     }
 
     /// <summary>
-    /// An open alert, confirm or prompt.
+    /// An open alert, confirm, prompt or <c>beforeunload</c> prompt.
     /// </summary>
-    internal sealed class Prompt(UserPromptType type, string message, string? defaultValue)
+    internal sealed class Prompt(string windowId, UserPromptType type, string message, string? defaultValue)
     {
+        private int isHandlingAbandoned;
+
+        /// <summary>
+        /// Gets the window the prompt blocks.
+        /// </summary>
+        public string WindowId { get; } = windowId;
+
         public UserPromptType Type { get; } = type;
 
         public string Message { get; } = message;
@@ -518,6 +533,32 @@ internal sealed class BrowserState
         /// Gets or sets the text the user has asked to type. BiDi only takes it when the prompt is accepted.
         /// </summary>
         public string? TypedText { get; set; }
+
+        /// <summary>
+        /// Gets a value indicating whether one of the user's alert handlers was chosen for the prompt. The unhandled
+        /// prompt behavior does not apply to it: if the handler leaves it open, it is treated as under "ignore".
+        /// </summary>
+        public bool IsCoveredByHandler { get; init; }
+
+        /// <summary>
+        /// Gets the task that completes once whatever was chosen to handle the prompt as it opened has finished: one of
+        /// the user's alert handlers, or the client accepting a <c>beforeunload</c> prompt. It never fails.
+        /// </summary>
+        public Task? Handling { get; init; }
+
+        /// <summary>
+        /// Gets a value indicating whether a command gave up waiting for <see cref="Handling"/>, so that later commands
+        /// do not wait for it again.
+        /// </summary>
+        public bool IsHandlingAbandoned => Volatile.Read(ref this.isHandlingAbandoned) == 1;
+
+        /// <summary>
+        /// Stops later commands from waiting for <see cref="Handling"/>.
+        /// </summary>
+        public void AbandonHandling()
+        {
+            Volatile.Write(ref this.isHandlingAbandoned, 1);
+        }
     }
 
     private sealed class Context(string id, string? parentId, string url)

@@ -1,4 +1,4 @@
-// <copyright file="NetworkHandlerScope.cs" company="Selenium Committers">
+// <copyright file="HandlerScope.cs" company="Selenium Committers">
 // Licensed to the Software Freedom Conservancy (SFC) under one
 // or more contributor license agreements.  See the NOTICE file
 // distributed with this work for additional information
@@ -20,18 +20,19 @@
 namespace OpenQA.Selenium.BiDi;
 
 /// <summary>
-/// Tells whether code is running inside a network handler.
+/// Tells whether code is running inside one of the user's handlers that a command can be waiting for: a network handler,
+/// whose request the browser holds until it has run, or an alert handler, which commands in its window wait for.
 /// </summary>
 /// <remarks>
-/// The browser holds a request until its handlers have run. A command that a handler sends must therefore not wait for
-/// the command in progress, which may itself be waiting for that request.
+/// A command that such a handler sends must therefore not wait for the command in progress, nor for a handler, which may
+/// themselves be waiting for this one. The flag flows only into the handler and what it starts, never to its caller.
 /// </remarks>
-internal static class NetworkHandlerScope
+internal static class HandlerScope
 {
     private static readonly AsyncLocal<bool> isActive = new();
 
     /// <summary>
-    /// Gets a value indicating whether the calling code is running inside a network handler.
+    /// Gets a value indicating whether the calling code is running inside such a handler.
     /// </summary>
     public static bool IsActive => isActive.Value;
 
@@ -40,12 +41,12 @@ internal static class NetworkHandlerScope
     /// </summary>
     /// <typeparam name="TEvent">The type of event that the handler takes.</typeparam>
     /// <param name="handler">The handler.</param>
-    /// <param name="networkEvent">The event.</param>
+    /// <param name="handledEvent">The event.</param>
     /// <returns>A task that completes when the handler has finished.</returns>
-    public static async Task RunAsync<TEvent>(Func<TEvent, Task> handler, TEvent networkEvent)
+    public static async Task RunAsync<TEvent>(Func<TEvent, Task> handler, TEvent handledEvent)
     {
         // A change made in an asynchronous method is not seen by its caller, so it does not have to be undone.
         isActive.Value = true;
-        await handler(networkEvent).ConfigureAwait(false);
+        await handler(handledEvent).ConfigureAwait(false);
     }
 }

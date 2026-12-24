@@ -113,7 +113,10 @@ public class SessionStartTests : BiDiTestFixture
     {
         RemoteWebDriver driver = await CreateDriverAsync(new ChromeOptions { UnhandledPromptBehavior = UnhandledPromptBehavior.Accept });
 
-        Assert.That((string)GetCapabilities(RemoteEnd.NewSessions.Single())["unhandledPromptBehavior"], Is.EqualTo("ignore"));
+        // "ignore" alone would let browsers accept beforeunload prompts themselves.
+        JsonNode sent = GetCapabilities(RemoteEnd.NewSessions.Single())["unhandledPromptBehavior"];
+        Assert.That((string)sent["default"], Is.EqualTo("ignore"));
+        Assert.That((string)sent["beforeUnload"], Is.EqualTo("ignore"));
         Assert.That(driver.Capabilities.GetCapability("unhandledPromptBehavior"), Is.EqualTo("accept"));
     }
 

@@ -33,7 +33,7 @@ namespace OpenQA.Selenium;
 /// <summary>
 /// A base class representing a driver for a web browser.
 /// </summary>
-public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator, IHasWebExtensions, IHasNetwork, ITakesFullPageScreenshot, IHasPermissions, IHasScript, IHasFederatedCredentialManagement
+public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator, IHasWebExtensions, IHasNetwork, ITakesFullPageScreenshot, IHasPermissions, IHasScript, IHasFederatedCredentialManagement, IHasAlerts
 {
     /// <summary>
     /// The default command timeout for HTTP requests in a RemoteWebDriver instance.
@@ -43,6 +43,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     private NetworkManager? network;
     private FederatedCredentialManagementManager? federatedCredentialManagement;
     private ScriptManager? script;
+    private AlertManager? alerts;
     private WebElementFactory elementFactory;
 
     private readonly List<string> registeredCommands = new List<string>();
@@ -166,6 +167,9 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
 
     /// <inheritdoc/>
     public IScript Script => this.script ??= new ScriptManager(this);
+
+    /// <inheritdoc/>
+    public IAlerts Alerts => this.alerts ??= new AlertManager(this);
 
     /// <summary>
     /// Gets a value indicating whether the session uses WebDriver BiDi.

@@ -31,9 +31,9 @@ internal sealed class NetworkAnswer
     private static readonly ILogger _logger = Log.GetLogger<NetworkAnswer>();
 
     private readonly BiDiSession session;
-    private readonly NetworkErrors errors;
+    private readonly HandlerErrors errors;
 
-    public NetworkAnswer(BiDiSession session, NetworkErrors errors)
+    public NetworkAnswer(BiDiSession session, HandlerErrors errors)
     {
         this.session = session;
         this.errors = errors;

@@ -75,6 +75,7 @@ internal sealed class BiDiSession : IAsyncDisposable
         this.PromptBehavior = promptBehavior;
         this.Connection = new BiDiDriver(commandTimeout);
         this.Subscriptions = new EventSubscriptions(this);
+        this.Alerts = new AlertHandlers(this);
         this.IsFirefox = capabilities.TryGetValue(CapabilityType.BrowserName, out object? browser) && browser is "firefox";
         this.AddVendorModules();
         this.StrictFileInteractability = capabilities.TryGetValue(CapabilityType.UseStrictFileInteractability, out object? strict) && strict is true;
@@ -104,6 +105,11 @@ internal sealed class BiDiSession : IAsyncDisposable
     /// Gets what events have said about windows, frames, navigations and prompts.
     /// </summary>
     public BrowserState State { get; } = new();
+
+    /// <summary>
+    /// Gets the user's alert handlers, which decide what happens to each prompt as it opens.
+    /// </summary>
+    public AlertHandlers Alerts { get; }
 
     /// <summary>
     /// Gets the timeouts of the session.
@@ -385,8 +391,8 @@ internal sealed class BiDiSession : IAsyncDisposable
 
         // A navigation that turns out to be a download never shows a page.
         module.OnDownloadWillBegin.AddObserver(e => target.NavigationFinished(e.BrowsingContextId, e.NavigationId));
-        module.OnUserPromptOpened.AddObserver(e => target.PromptOpened(e.BrowsingContextId, e.PromptType, e.Message, e.DefaultValue));
-        module.OnUserPromptClosed.AddObserver(e => target.PromptClosed(e.BrowsingContextId));
+        module.OnUserPromptOpened.AddObserver(this.Alerts.PromptOpened);
+        module.OnUserPromptClosed.AddObserver(e => target.PromptClosed(e.BrowsingContextId, e.IsAccepted));
 
         // Only a document's own realm runs the user's scripts: not a sandbox, nor a worker.
         this.Connection.Script.OnRealmCreated.AddObserver(e =>

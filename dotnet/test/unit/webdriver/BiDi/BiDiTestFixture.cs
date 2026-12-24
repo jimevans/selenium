@@ -53,9 +53,9 @@ public abstract class BiDiTestFixture
         await this.RemoteEnd.DisposeAsync();
     }
 
-    protected async Task<RemoteWebDriver> CreateDriverAsync(DriverOptions options = null)
+    protected async Task<RemoteWebDriver> CreateDriverAsync(DriverOptions options = null, TimeSpan? commandTimeout = null)
     {
-        RemoteWebDriver driver = await RemoteWebDriver.CreateAsync(this.RemoteEnd.Address, options ?? new ChromeOptions());
+        RemoteWebDriver driver = await RemoteWebDriver.CreateAsync(this.RemoteEnd.Address, options ?? new ChromeOptions(), commandTimeout);
         this.drivers.Add(driver);
         return driver;
     }

@@ -31,10 +31,10 @@ internal sealed class RequestInterception
     private static readonly ILogger _logger = Log.GetLogger<RequestInterception>();
 
     private readonly BiDiSession session;
-    private readonly NetworkErrors errors;
+    private readonly HandlerErrors errors;
     private readonly NetworkAnswer answer;
 
-    public RequestInterception(BiDiSession session, NetworkErrors errors, NetworkAnswer answer)
+    public RequestInterception(BiDiSession session, HandlerErrors errors, NetworkAnswer answer)
     {
         this.session = session;
         this.errors = errors;
@@ -72,7 +72,7 @@ internal sealed class RequestInterception
             foreach (NetworkRegistration<InterceptedRequest> handler in handlers)
             {
                 request.CollectedBody = await this.GetBodyAsync(networkEvent.Request, handler.CollectorId).ConfigureAwait(false);
-                await NetworkHandlerScope.RunAsync(handler.Callback, request).ConfigureAwait(false);
+                await HandlerScope.RunAsync(handler.Callback, request).ConfigureAwait(false);
                 if (request.Settlement.GetDecision() != NetworkDisposition.None)
                 {
                     break;

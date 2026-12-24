@@ -81,9 +81,11 @@ internal sealed class BiDiSessionRequest
             }
 
             // Prompts are left open for the client to deal with, which is what classic WebDriver does: it only acts on
-            // a prompt when the next command finds it. The behavior the user asked for is applied by PromptCommands.
+            // a prompt when the next command finds it. The behavior the user asked for is applied by PromptCommands,
+            // and alert handlers replace it. "ignore" alone does not cover beforeunload prompts, which both browsers
+            // then accept themselves, so the map names them too. Chromedriver and geckodriver both take a map here.
             promptBehavior ??= candidate.TryGetValue(CapabilityType.UnhandledPromptBehavior, out object? behavior) ? behavior : null;
-            candidate[CapabilityType.UnhandledPromptBehavior] = IgnorePrompts;
+            candidate[CapabilityType.UnhandledPromptBehavior] = new Dictionary<string, object> { ["default"] = IgnorePrompts, ["beforeUnload"] = IgnorePrompts };
             candidate[CapabilityType.WebSocketUrl] = true;
         }
 

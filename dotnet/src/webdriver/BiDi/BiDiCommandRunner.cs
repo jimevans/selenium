@@ -65,6 +65,7 @@ internal sealed class BiDiCommandRunner
     ];
 
     private readonly PageWaiter waiter;
+    private readonly HandlerErrors alertErrors;
     private readonly PromptCommands prompts;
     private readonly HttpFallback fallback;
     private readonly Dictionary<string, CommandHandler> handlers = [];
@@ -80,6 +81,7 @@ internal sealed class BiDiCommandRunner
         this.Network = new NetworkTraffic(session);
         this.Script = new ScriptTraffic(session);
         this.waiter = new PageWaiter(session);
+        this.alertErrors = session.Alerts.Errors;
         ScriptRunner scripts = new(session, this.waiter);
         NavigationSettler settler = new(session, this.waiter, scripts);
         FrameLocator frames = new(session, scripts);
@@ -122,29 +124,40 @@ internal sealed class BiDiCommandRunner
     public ScriptTraffic Script { get; }
 
     /// <summary>
+    /// Tells whether the classic specification runs a command without first dealing with an open prompt.
+    /// </summary>
+    /// <param name="commandName">The name of the command.</param>
+    /// <returns><see langword="true"/> if it does.</returns>
+    public static bool IgnoresPrompts(string commandName)
+    {
+        return commandsThatIgnorePrompts.Contains(commandName);
+    }
+
+    /// <summary>
     /// Runs a command, over BiDi if possible.
     /// </summary>
     /// <param name="command">The command.</param>
     /// <param name="cancellationToken">A token that cancels the wait.</param>
     /// <returns>The response, which describes an error if there was one.</returns>
-    /// <exception cref="WebDriverException">If the connection failed, or a network handler threw an exception.</exception>
+    /// <exception cref="WebDriverException">If the connection failed, or a network or alert handler threw an exception.</exception>
     /// <exception cref="NotImplementedException">If neither protocol has the command.</exception>
     public async Task<Response> ExecuteAsync(Command command, CancellationToken cancellationToken)
     {
-        this.Network.Errors.ThrowIfAny();
+        this.ThrowHandlerErrors();
         Response response;
         try
         {
             response = await this.ExecuteAsync(command, false, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception) when (this.Network.Errors.HasAny)
+        catch (Exception) when (this.Network.Errors.HasAny || this.alertErrors.HasAny)
         {
-            // If a handler has failed a request, that explains whatever went wrong with the command.
-            this.Network.Errors.ThrowIfAny();
+            // If a handler has failed a request, or failed while the command waited for it, that explains whatever
+            // went wrong with the command.
+            this.ThrowHandlerErrors();
             throw;
         }
 
-        this.Network.Errors.ThrowIfAny();
+        this.ThrowHandlerErrors();
         return response;
     }
 
@@ -189,6 +202,10 @@ internal sealed class BiDiCommandRunner
             if (!isInHandler)
             {
                 await this.PrepareAsync(command.Name, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                this.prompts.ThrowIfHandledPromptBlocks(command.Name);
             }
 
             if (!this.fallback.Handles(command) && this.handlers.TryGetValue(command.Name, out CommandHandler? handler))
@@ -238,6 +255,12 @@ internal sealed class BiDiCommandRunner
         }
 
         return response;
+    }
+
+    private void ThrowHandlerErrors()
+    {
+        this.Network.Errors.ThrowIfAny();
+        this.alertErrors.ThrowIfAny();
     }
 
     private async Task<object?> RunHandlerAsync(CommandHandler handler, Command command, CancellationToken cancellationToken)

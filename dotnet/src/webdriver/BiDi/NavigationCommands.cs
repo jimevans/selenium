@@ -215,10 +215,11 @@ internal sealed class NavigationCommands : ICommandGroup
             throw new BiDiCommandException(WebDriverError.InsecureCertificate, $"insecure certificate: {ex.ProtocolErrorMessage}");
         }
         catch (WebDriverBiDiErrorResponseException ex) when (
-            ex.ProtocolErrorMessage.Contains("ERR_ABORTED") || ex.ProtocolErrorMessage.Contains("NS_BINDING_ABORTED") || this.session.State.GetActivityCount(this.session.CurrentWindow) - activityBefore > 1)
+            ex.ProtocolErrorMessage.Contains("ERR_ABORTED") || ex.ProtocolErrorMessage.Contains("NS_BINDING_ABORTED") || ex.ProtocolErrorMessage.Contains("Beforeunload prompt was rejected") || this.session.State.GetActivityCount(this.session.CurrentWindow) - activityBefore > 1)
         {
-            // Either no page will be shown, as for a download, or the page itself went elsewhere, which shows as a
-            // second navigation. That one may already be over. Classic accepts both.
+            // No page will be shown, as for a download, or because an alert handler dismissed a beforeunload prompt and
+            // stayed on the page (Chrome reports that as ERR_ABORTED). Or the page itself went elsewhere, which shows as
+            // a second navigation. That one may already be over. Classic accepts all of these.
             _logger.Debug($"The navigation was replaced or ended early: {ex.ProtocolErrorMessage}");
         }
 

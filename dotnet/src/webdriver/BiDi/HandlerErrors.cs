@@ -1,4 +1,4 @@
-// <copyright file="NetworkErrors.cs" company="Selenium Committers">
+// <copyright file="HandlerErrors.cs" company="Selenium Committers">
 // Licensed to the Software Freedom Conservancy (SFC) under one
 // or more contributor license agreements.  See the NOTICE file
 // distributed with this work for additional information
@@ -22,14 +22,24 @@ using OpenQA.Selenium.Internal.Logging;
 namespace OpenQA.Selenium.BiDi;
 
 /// <summary>
-/// Keeps the exceptions thrown by network handlers until a driver command can throw them.
+/// Keeps the exceptions thrown by the user's handlers until a driver command can throw them.
 /// </summary>
-internal sealed class NetworkErrors
+internal sealed class HandlerErrors
 {
-    private static readonly ILogger _logger = Log.GetLogger<NetworkErrors>();
+    private static readonly ILogger _logger = Log.GetLogger<HandlerErrors>();
 
     private readonly object errorLock = new();
     private readonly List<Exception> errors = [];
+    private readonly string subject;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="HandlerErrors"/> class.
+    /// </summary>
+    /// <param name="subject">What fails, for messages, such as "A network handler".</param>
+    public HandlerErrors(string subject)
+    {
+        this.subject = subject;
+    }
 
     /// <summary>
     /// Gets a value indicating whether an exception is waiting to be thrown.
@@ -51,7 +61,7 @@ internal sealed class NetworkErrors
     /// <param name="error">The exception.</param>
     public void Add(Exception error)
     {
-        _logger.Warn($"A network handler failed: {error.Message}");
+        _logger.Warn($"{this.subject} failed: {error.Message}");
         lock (this.errorLock)
         {
             this.errors.Add(error);
@@ -88,6 +98,6 @@ internal sealed class NetworkErrors
             this.errors.Clear();
         }
 
-        return new WebDriverException($"A network handler failed: {error.Message}", error);
+        return new WebDriverException($"{this.subject} failed: {error.Message}", error);
     }
 }

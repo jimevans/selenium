@@ -64,6 +64,7 @@ flowchart TD
 | `HttpFallback` | Runs over HTTP what BiDi cannot do |
 | `Network...`, `...Interception` | The network API |
 | `PageInstaller`, `ScriptTraffic` | What `driver.Script` is built on: functions put into every page, and events from scripts |
+| `AlertHandlers`, `HandlerScope` | What `driver.Alerts` is built on: choosing a handler as each prompt opens, and letting commands wait for it |
 | `EventSubscriptions`, `EventQueue` | Subscribe to events when they are first needed, and run the user's handlers in order |
 
 The JavaScript is in [`Scripts`](Scripts). Bazel bundles it with the shared atoms from `javascript/atoms` into one
@@ -72,8 +73,8 @@ preload script.
 ### Starting a session
 
 1. Selenium Manager and the driver service start the browser driver, as they do for HTTP.
-2. New Session goes over HTTP. It asks for `webSocketUrl`, and for prompts to be left open, because the client handles
-   them.
+2. New Session goes over HTTP. It asks for `webSocketUrl`, and for prompts to be left open, `beforeunload` prompts
+   included, because the client handles them.
 3. If the response has a `webSocketUrl`, the executor connects to it. If not, it ends that session and starts another
    without the BiDi settings.
 4. The session subscribes to events, installs the preload script, and runs it in the pages that are already open.
@@ -183,6 +184,22 @@ to build exceptionDetails". A workaround in `ScriptRunner` reports it as the `Ja
 stack trace. This applies to `ExecuteScriptAsync` too. A script pinned in a sandbox, or an event handler whose script
 runs in one, avoids it.
 
+### Alert handlers
+
+`driver.Alerts` follows the [draft decision record 18283][18283], which may still change. A handler added with
+`AddHandlerAsync` is called with a `HandledAlert` as each alert opens, and can accept, dismiss or type into it.
+
+- Only the newest handler for the alert's window is called. Options limit a handler to a window or a user context.
+  Removing one, or disposing the `AlertHandler` it returns, hands its alerts back to the one before.
+- In a window that a handler is for, the unhandled prompt behavior is off, and the handler also gets `beforeunload`
+  prompts. Elsewhere those are accepted, as BiDi does by default. Dismissing one stays on the page, and the navigation
+  returns normally.
+- Commands wait while a handler runs for an alert in their window, so a script that opens a confirm returns the
+  handler's answer. An alert the handler leaves open is treated as under "ignore": the Alert API can act on it.
+- A handler should act only through its `HandledAlert`. A command it sends for the alert's window fails at once, and a
+  handler that waits for the test cannot finish: the command waiting for it gives up after the command timeout.
+- An exception a handler throws is thrown by the command that was waiting for it, or else by the next one.
+
 ### Handlers and events
 
 The handlers of `driver.Script`, and the monitoring handlers of `driver.Network`, can be asynchronous. Within each of the
@@ -259,3 +276,4 @@ the warnings, set `SuppressTfmSupportBuildWarnings` to `true` in the project.
 [17786]: ../../../../docs/decisions/17786-bidi-low-level-behavioral-contract.md
 [17817]: ../../../../docs/decisions/17817-driver-extension-install.md
 [18279]: ../../../../docs/decisions/18279-network-handler-behavior.md
+[18283]: https://github.com/SeleniumHQ/selenium/pull/18283

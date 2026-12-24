@@ -131,8 +131,11 @@ script was never answered in 19 of 25 tries.
 
 None of this needs a script.
 
-Start the session with `unhandledPromptBehavior` set to `ignore`, so that the browser leaves prompts open. Keep the
-behavior the user asked for, apply it in the client, and report that one in the capabilities.
+Start the session with `unhandledPromptBehavior` set to `{"default": "ignore", "beforeUnload": "ignore"}`, so that the
+browser leaves every prompt open. Keep the behavior the user asked for, apply it in the client, and report that one in
+the capabilities. Observed: chromedriver and geckodriver both take this map in classic New Session, and report it back.
+With `ignore` alone, both browsers accept `beforeunload` prompts themselves, and the event's `handler` field says
+`accept`.
 
 For each window, keep the open prompt's type, message and default value, and any text typed so far. A prompt raised in a
 frame reports the frame's context. File it under the window, because it blocks the whole window.
@@ -194,7 +197,37 @@ the default behavior:
 
 ### `beforeunload`
 
-Observed: both browsers accept these themselves, even when told to ignore prompts.
+Classic WebDriver has no such prompts, so its behaviors do not apply to them. Accept one as it opens, unless an alert
+handler is for its window. While one is open:
+
+| | Chrome | Firefox |
+|---|---|---|
+| The navigation that asked, even with `wait: none` | Does not answer until the prompt closes | The same |
+| `script.evaluate` in the page | Hangs until the prompt closes | Runs |
+| A classic HTTP command | Fails with "invalid argument: Unexpected dialog type beforeunload" | Fails with "unexpected alert open" |
+| Accepting it | The navigation finishes | The same |
+| Dismissing it | The navigation fails with "unknown error: net::ERR_ABORTED", and the page stays | Fails with "unknown error: Beforeunload prompt was rejected" |
+| Its message | Empty | The browser's own text |
+
+So send nothing to the window until it has closed. When it is dismissed, the navigation has not happened: report
+success, as for a navigation the page cancels, and stop waiting for it, since browsers do not always end it with an
+event.
+
+### Alert handlers
+
+Draft decision record 18283 lets the user add handlers that are called as each prompt opens. Only the newest handler
+for the prompt's window is called, and the unhandled prompt behavior does not apply to that window.
+
+- **Choose the handler when the prompt opens**, and record the prompt together with it, so that no command sees a prompt
+  without knowing whether a handler is running for it.
+- **Commands wait while the handler runs.** If it closes the prompt, the command that opened it carries on: a script
+  that opened a confirm returns the answer. If it leaves the prompt open, treat that as under `ignore`.
+- **A command that the handler sends must not wait for the handler**, nor for the command that is waiting for it. Fail
+  one that needs the prompt's window at once with "unexpected alert open", since the browser cannot run it.
+- **Limit the wait.** A handler that waits for the test, which waits for the handler, never finishes. After the
+  command timeout, fail the waiting command, and treat the prompt as left open from then on.
+- **Run handlers away from the thread that delivers events.** Closing a prompt waits for the event that says it has
+  closed, which that thread delivers.
 
 ## Timeouts
 
