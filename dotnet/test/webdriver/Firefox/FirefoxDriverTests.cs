@@ -222,33 +222,19 @@ public class FirefoxDriverTests : DriverTestFixture
         Assert.That(await keyReporter.GetAttributeAsync("value"), Is.EqualTo("ABC DEF"));
     }
 
-    [Ignore("")]
     [Test]
     public async Task CanBlockInvalidSslCertificates()
     {
-        FirefoxProfile profile = new FirefoxProfile();
-        string url = Urls.WhereIsSecure("simpleTest.html");
-
-        IWebDriver secondDriver = null;
+        // The test server's certificate is self-signed.
+        FirefoxOptions options = new FirefoxOptions { AcceptInsecureCertificates = false, Profile = new FirefoxProfile() };
+        IWebDriver secondDriver = await FirefoxDriver.CreateAsync(options);
         try
         {
-            FirefoxOptions options = new FirefoxOptions();
-            options.Profile = profile;
-            secondDriver = await FirefoxDriver.CreateAsync(options);
-            await secondDriver.Navigate().GoToUrlAsync(url);
-            string gotTitle = await secondDriver.GetTitleAsync();
-            Assert.That(gotTitle, Is.EqualTo("Hello IWebDriver"));
-        }
-        catch (Exception)
-        {
-            Assert.Fail("Creating driver with untrusted certificates set to false failed.");
+            Assert.That(async () => await secondDriver.Navigate().GoToUrlAsync(Urls.WhereIsSecure("simpleTest.html")), Throws.InstanceOf<InsecureCertificateException>());
         }
         finally
         {
-            if (secondDriver != null)
-            {
-                await secondDriver.QuitAsync();
-            }
+            await secondDriver.QuitAsync();
         }
     }
 

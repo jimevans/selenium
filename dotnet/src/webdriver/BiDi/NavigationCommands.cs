@@ -208,6 +208,12 @@ internal sealed class NavigationCommands : ICommandGroup
             this.waiter.StopLoading();
             throw;
         }
+        catch (WebDriverBiDiErrorResponseException ex) when (IsCertificateError(ex.ProtocolErrorMessage))
+        {
+            // Classic WebDriver calls this "insecure certificate", when the session does not accept such certificates.
+            // BiDi calls it "unknown error", with the browser's own reason.
+            throw new BiDiCommandException(WebDriverError.InsecureCertificate, $"insecure certificate: {ex.ProtocolErrorMessage}");
+        }
         catch (WebDriverBiDiErrorResponseException ex) when (
             ex.ProtocolErrorMessage.Contains("ERR_ABORTED") || ex.ProtocolErrorMessage.Contains("NS_BINDING_ABORTED") || this.session.State.GetActivityCount(this.session.CurrentWindow) - activityBefore > 1)
         {
@@ -218,6 +224,12 @@ internal sealed class NavigationCommands : ICommandGroup
 
         // The page may have sent the browser somewhere else as soon as it loaded.
         await this.waiter.WaitForPageAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static bool IsCertificateError(string message)
+    {
+        // Chrome names its certificate errors net::ERR_CERT_..., and Firefox names them after its security libraries.
+        return message.Contains("ERR_CERT_") || message.Contains("MOZILLA_PKIX_ERROR_") || message.Contains("SEC_ERROR_") || message.Contains("SSL_ERROR_");
     }
 
     private ReadinessState GetReadinessState()

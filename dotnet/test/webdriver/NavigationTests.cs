@@ -172,4 +172,20 @@ public class NavigationTests : DriverTestFixture
         changedDiv = await Driver.FindElementAsync(By.Id("dynamo"));
         Assert.That(await changedDiv.GetTextAsync(), Is.EqualTo("What's for dinner?"));
     }
+
+    [Test]
+    [IgnoreBrowser(Browser.Chrome, "Over classic HTTP, chromedriver shows the certificate error page and reports no error", OnlyOverClassicHttp = true)]
+    public async Task ShouldReportAnUntrustedCertificateWhenNavigating()
+    {
+        // The test server's certificate is self-signed, which a session that does not accept such certificates refuses.
+        IWebDriver strictDriver = await CreateDriverInstanceAsync(configureOptions: options => options.AcceptInsecureCertificates = false);
+        try
+        {
+            Assert.That(async () => await strictDriver.Navigate().GoToUrlAsync(Urls.WhereIsSecure("simpleTest.html")), Throws.InstanceOf<InsecureCertificateException>());
+        }
+        finally
+        {
+            await strictDriver.QuitAsync();
+        }
+    }
 }
