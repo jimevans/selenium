@@ -19,7 +19,6 @@
 
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.IO.Compression;
 using OpenQA.Selenium.Remote;
 
 namespace OpenQA.Selenium.Firefox;
@@ -337,10 +336,9 @@ public class FirefoxDriver : WebDriver
             throw new ArgumentException("Directory " + addOnDirectoryToInstall + " does not exist", nameof(addOnDirectoryToInstall));
         }
 
-        string addOnFileToInstall = Path.Combine(Path.GetTempPath(), "addon" + new Random().Next() + ".zip");
-        ZipFile.CreateFromDirectory(addOnDirectoryToInstall, addOnFileToInstall);
-
-        return await this.InstallAddOnFromFileAsync(addOnFileToInstall, temporary, cancellationToken).ConfigureAwait(false);
+        // The directory is sent as an archive, which Firefox starts, and which works when it runs on another computer.
+        WebExtension extension = await this.InstallWebExtensionAsync(addOnDirectoryToInstall, CreateAddOnOptions(temporary), cancellationToken).ConfigureAwait(false);
+        return extension.Id;
     }
 
     /// <summary>
@@ -424,14 +422,9 @@ public class FirefoxDriver : WebDriver
             throw new ArgumentNullException(nameof(base64EncodedAddOn), "Base64 encoded add-on must not be null or the empty string");
         }
 
-        Dictionary<string, object?> parameters = new Dictionary<string, object?>()
-        {
-            ["addon"] = base64EncodedAddOn,
-            ["temporary"] = temporary
-        };
-        Response response = await this.ExecuteAsync(InstallAddOnCommand, parameters, cancellationToken).ConfigureAwait(false);
-
-        return (string)response.Value!;
+        // Over BiDi this is webExtension.install; without BiDi, it is still geckodriver's own command.
+        WebExtension extension = await this.InstallWebExtensionFromBase64Async(base64EncodedAddOn, CreateAddOnOptions(temporary), cancellationToken).ConfigureAwait(false);
+        return extension.Id;
     }
 
     /// <summary>
@@ -460,9 +453,15 @@ public class FirefoxDriver : WebDriver
             throw new ArgumentNullException(nameof(addOnId), "Base64 encoded add-on must not be null or the empty string");
         }
 
-        Dictionary<string, object?> parameters = new Dictionary<string, object?>();
-        parameters["id"] = addOnId;
-        await this.ExecuteAsync(UninstallAddOnCommand, parameters, cancellationToken).ConfigureAwait(false);
+        await this.UninstallWebExtensionAsync(new WebExtension(addOnId), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Translates the add-on methods' flag: an add-on that is not temporary stays installed after the session.
+    /// </summary>
+    private static FirefoxWebExtensionOptions CreateAddOnOptions(bool temporary)
+    {
+        return new FirefoxWebExtensionOptions { IsPermanent = !temporary };
     }
 
     /// <summary>
