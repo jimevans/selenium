@@ -281,13 +281,14 @@ public class DevToolsNetworkTests : DevToolsTestFixture
         await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
         Assert.That(responseSync.Wait(TimeSpan.FromSeconds(5)), Is.True);
 
+        // Observed: Chrome sometimes never answers clearBrowserCache sent just after a navigation with the cache disabled.
+        await domains.Network.ClearBrowserCache();
         await domains.Network.SetCacheDisabled(new CurrentCdpVersion.Network.SetCacheDisabledCommandSettings()
         {
             CacheDisabled = true
         });
 
         await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
-        await domains.Network.ClearBrowserCache();
     }
 
     [Test]
