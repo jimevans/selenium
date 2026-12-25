@@ -393,6 +393,46 @@ public static class DriverCommand
     public static readonly string SetUserVerified = "setUserVerified";
 
     /// <summary>
+    /// Represents the command that cancels a FedCM dialog.
+    /// </summary>
+    public static readonly string CancelFedCmDialog = "cancelDialog";
+
+    /// <summary>
+    /// Represents the command that chooses an account in a FedCM dialog.
+    /// </summary>
+    public static readonly string SelectFedCmAccount = "selectAccount";
+
+    /// <summary>
+    /// Represents the command that clicks a button of a FedCM dialog.
+    /// </summary>
+    public static readonly string ClickFedCmDialogButton = "clickDialog";
+
+    /// <summary>
+    /// Represents the command that lists the accounts of a FedCM dialog.
+    /// </summary>
+    public static readonly string GetFedCmAccounts = "getAccounts";
+
+    /// <summary>
+    /// Represents the command that reads the title of a FedCM dialog.
+    /// </summary>
+    public static readonly string GetFedCmTitle = "getFedCmTitle";
+
+    /// <summary>
+    /// Represents the command that reads the kind of a FedCM dialog.
+    /// </summary>
+    public static readonly string GetFedCmDialogType = "getFedCmDialogType";
+
+    /// <summary>
+    /// Represents the command that sets whether the browser delays a FedCM promise.
+    /// </summary>
+    public static readonly string SetFedCmDelayEnabled = "setDelayEnabled";
+
+    /// <summary>
+    /// Represents the command that resets the FedCM cooldown.
+    /// </summary>
+    public static readonly string ResetFedCmCooldown = "resetCooldown";
+
+    /// <summary>
     /// Represents the GetDownloadableFiles command.
     /// </summary>
     public static readonly string GetDownloadableFiles = "getDownloadableFiles";
@@ -488,6 +528,14 @@ public static class DriverCommand
         RemoveCredential,
         RemoveAllCredentials,
         SetUserVerified,
+        CancelFedCmDialog,
+        SelectFedCmAccount,
+        ClickFedCmDialogButton,
+        GetFedCmAccounts,
+        GetFedCmTitle,
+        GetFedCmDialogType,
+        SetFedCmDelayEnabled,
+        ResetFedCmCooldown,
         GetDownloadableFiles,
         DownloadFile,
         DeleteDownloadableFiles,

@@ -67,6 +67,25 @@ internal sealed class HttpFallback
         DriverCommand.GetLog,
     ];
 
+    /// <summary>
+    /// Commands that go over classic HTTP and act on the current window, which the browser driver must be sent to first.
+    /// </summary>
+    // ****************************************************************************************************************
+    // CLASSIC HTTP FALLBACK: FedCM's spec defines only classic commands, and no browser offers them over BiDi. Unlike
+    // the commands above, these read and act on the dialog of the current window. Remove them once BiDi has a module.
+    // ****************************************************************************************************************
+    private static readonly HashSet<string> pageHttpCommands =
+    [
+        DriverCommand.CancelFedCmDialog,
+        DriverCommand.SelectFedCmAccount,
+        DriverCommand.ClickFedCmDialogButton,
+        DriverCommand.GetFedCmAccounts,
+        DriverCommand.GetFedCmTitle,
+        DriverCommand.GetFedCmDialogType,
+        DriverCommand.SetFedCmDelayEnabled,
+        DriverCommand.ResetFedCmCooldown,
+    ];
+
     private readonly ICommandExecutor httpExecutor;
     private readonly HashSet<string> registeredCommands;
     private readonly ICollection<string> bidiCommands;
@@ -115,7 +134,7 @@ internal sealed class HttpFallback
     public bool Handles(string commandName)
     {
         // A browser driver registers its own commands with an HTTP end point, but some of them BiDi can do too.
-        return this.UsesChromeContext || httpCommands.Contains(commandName) || (this.registeredCommands.Contains(commandName) && !this.bidiCommands.Contains(commandName));
+        return this.UsesChromeContext || httpCommands.Contains(commandName) || pageHttpCommands.Contains(commandName) || (this.registeredCommands.Contains(commandName) && !this.bidiCommands.Contains(commandName));
     }
 
     /// <summary>

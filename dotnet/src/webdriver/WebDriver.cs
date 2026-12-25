@@ -22,6 +22,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using OpenQA.Selenium.BiDi;
+using OpenQA.Selenium.FederatedCredentialManagement;
 using OpenQA.Selenium.Firefox;
 using OpenQA.Selenium.Interactions;
 using OpenQA.Selenium.Internal;
@@ -32,7 +33,7 @@ namespace OpenQA.Selenium;
 /// <summary>
 /// A base class representing a driver for a web browser.
 /// </summary>
-public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator, IHasWebExtensions, IHasNetwork, ITakesFullPageScreenshot, IHasPermissions, IHasScript
+public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFindsElement, ITakesScreenshot, ISupportsPrint, IActionExecutor, IAllowsFileDetection, IHasCapabilities, IHasCommandExecutor, IHasSessionId, ICustomDriverCommandExecutor, IHasVirtualAuthenticator, IHasWebExtensions, IHasNetwork, ITakesFullPageScreenshot, IHasPermissions, IHasScript, IHasFederatedCredentialManagement
 {
     /// <summary>
     /// The default command timeout for HTTP requests in a RemoteWebDriver instance.
@@ -40,6 +41,7 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
     protected static readonly TimeSpan DefaultCommandTimeout = TimeSpan.FromSeconds(60);
     private IFileDetector fileDetector = new DefaultFileDetector();
     private NetworkManager? network;
+    private FederatedCredentialManagementManager? federatedCredentialManagement;
     private ScriptManager? script;
     private WebElementFactory elementFactory;
 
@@ -155,6 +157,12 @@ public class WebDriver : IWebDriver, ISearchContext, IJavaScriptExecutor, IFinds
 
     /// <inheritdoc/>
     public INetwork Network => this.network ??= new NetworkManager(this);
+
+    /// <summary>
+    /// Gets the commands for the dialogs of the Federated Credential Management API (FedCM). Browsers offer these only
+    /// over classic WebDriver, so they use HTTP even in a WebDriver BiDi session.
+    /// </summary>
+    public IFederatedCredentialManagement FederatedCredentialManagement => this.federatedCredentialManagement ??= new FederatedCredentialManagementManager(this);
 
     /// <inheritdoc/>
     public IScript Script => this.script ??= new ScriptManager(this);

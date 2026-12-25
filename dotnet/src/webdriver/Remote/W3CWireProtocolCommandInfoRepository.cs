@@ -120,6 +120,14 @@ public sealed class W3CWireProtocolCommandInfoRepository : CommandInfoRepository
         this.TryAddCommand(DriverCommand.RemoveCredential, new HttpCommandInfo(HttpCommandInfo.DeleteCommand, "/session/{sessionId}/webauthn/authenticator/{authenticatorId}/credentials/{credentialId}"));
         this.TryAddCommand(DriverCommand.RemoveAllCredentials, new HttpCommandInfo(HttpCommandInfo.DeleteCommand, "/session/{sessionId}/webauthn/authenticator/{authenticatorId}/credentials"));
         this.TryAddCommand(DriverCommand.SetUserVerified, new HttpCommandInfo(HttpCommandInfo.PostCommand, "/session/{sessionId}/webauthn/authenticator/{authenticatorId}/uv"));
+        this.TryAddCommand(DriverCommand.CancelFedCmDialog, new HttpCommandInfo(HttpCommandInfo.PostCommand, "/session/{sessionId}/fedcm/canceldialog"));
+        this.TryAddCommand(DriverCommand.SelectFedCmAccount, new HttpCommandInfo(HttpCommandInfo.PostCommand, "/session/{sessionId}/fedcm/selectaccount"));
+        this.TryAddCommand(DriverCommand.ClickFedCmDialogButton, new HttpCommandInfo(HttpCommandInfo.PostCommand, "/session/{sessionId}/fedcm/clickdialogbutton"));
+        this.TryAddCommand(DriverCommand.GetFedCmAccounts, new HttpCommandInfo(HttpCommandInfo.GetCommand, "/session/{sessionId}/fedcm/accountlist"));
+        this.TryAddCommand(DriverCommand.GetFedCmTitle, new HttpCommandInfo(HttpCommandInfo.GetCommand, "/session/{sessionId}/fedcm/gettitle"));
+        this.TryAddCommand(DriverCommand.GetFedCmDialogType, new HttpCommandInfo(HttpCommandInfo.GetCommand, "/session/{sessionId}/fedcm/getdialogtype"));
+        this.TryAddCommand(DriverCommand.SetFedCmDelayEnabled, new HttpCommandInfo(HttpCommandInfo.PostCommand, "/session/{sessionId}/fedcm/setdelayenabled"));
+        this.TryAddCommand(DriverCommand.ResetFedCmCooldown, new HttpCommandInfo(HttpCommandInfo.PostCommand, "/session/{sessionId}/fedcm/resetcooldown"));
 
         // Commands below here are not included in the W3C specification,
         // but are required for full fidelity of execution with Selenium's

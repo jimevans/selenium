@@ -90,6 +90,7 @@ Each of these is marked `CLASSIC HTTP FALLBACK` in the code, so that it can be r
 | Status | It asks the server, not the session |
 | Computed role and label | BiDi can search by them but not read them |
 | Virtual authenticators | BiDi has no module for them |
+| FedCM dialogs (`FederatedCredentialManagement`) | The FedCM spec defines only classic commands, and no browser offers them over BiDi |
 | File upload, downloads and session events in Grid | They belong to Grid, not to the browser |
 | Logs (`Manage().Logs`) | An extension of chromedriver |
 | Actions that use a pen, in Chrome | Over BiDi, Chrome sends no events while a pen hovers, and misplaces a pen by up to two pixels |
