@@ -65,7 +65,7 @@ public class FirefoxDriverTests : DriverTestFixture
     [Test]
     public async Task ShouldBeAbleToStartMoreThanOneInstanceOfTheFirefoxDriverSimultaneously()
     {
-        IWebDriver secondDriver = await FirefoxDriver.CreateAsync();
+        IWebDriver secondDriver = await CreateDriverInstanceAsync();
 
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
         await secondDriver.Navigate().GoToUrlAsync(Urls.FormsPage);
@@ -83,9 +83,7 @@ public class FirefoxDriverTests : DriverTestFixture
         FirefoxProfile profile = new FirefoxProfileManager().GetProfile("default");
         if (profile != null)
         {
-            FirefoxOptions options = new FirefoxOptions();
-            options.Profile = profile;
-            IWebDriver firefox = await FirefoxDriver.CreateAsync(options);
+            IWebDriver firefox = await CreateDriverInstanceAsync(configureOptions: options => ((FirefoxOptions)options).Profile = profile);
             await firefox.QuitAsync();
         }
         else
@@ -98,9 +96,7 @@ public class FirefoxDriverTests : DriverTestFixture
     public async Task ShouldRemoveProfileAfterExit()
     {
         FirefoxProfile profile = new FirefoxProfile();
-        FirefoxOptions options = new FirefoxOptions();
-        options.Profile = profile;
-        IWebDriver firefox = await FirefoxDriver.CreateAsync(options);
+        IWebDriver firefox = await CreateDriverInstanceAsync(configureOptions: options => ((FirefoxOptions)options).Profile = profile);
         string profileLocation = profile.ProfileDirectory;
 
         await firefox.QuitAsync();
@@ -219,8 +215,11 @@ public class FirefoxDriverTests : DriverTestFixture
     public async Task CanBlockInvalidSslCertificates()
     {
         // The test server's certificate is self-signed.
-        FirefoxOptions options = new FirefoxOptions { AcceptInsecureCertificates = false, Profile = new FirefoxProfile() };
-        IWebDriver secondDriver = await FirefoxDriver.CreateAsync(options);
+        IWebDriver secondDriver = await CreateDriverInstanceAsync(configureOptions: options =>
+        {
+            options.AcceptInsecureCertificates = false;
+            ((FirefoxOptions)options).Profile = new FirefoxProfile();
+        });
         try
         {
             Assert.That(async () => await secondDriver.Navigate().GoToUrlAsync(Urls.WhereIsSecure("simpleTest.html")), Throws.InstanceOf<InsecureCertificateException>());
@@ -238,10 +237,7 @@ public class FirefoxDriverTests : DriverTestFixture
         profile.SetPreference("browser.startup.page", "1");
         profile.SetPreference("browser.startup.homepage", Urls.JavascriptPage);
 
-        FirefoxOptions options = new FirefoxOptions();
-        options.Profile = profile;
-
-        IWebDriver driver2 = await FirefoxDriver.CreateAsync(options);
+        IWebDriver driver2 = await CreateDriverInstanceAsync(configureOptions: options => ((FirefoxOptions)options).Profile = profile);
 
         try
         {
