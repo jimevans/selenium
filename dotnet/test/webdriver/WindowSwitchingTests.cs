@@ -191,7 +191,8 @@ public class WindowSwitchingTests : DriverTestFixture
 
         await (await Driver.FindElementAsync(By.Name("windowThree"))).ClickAsync();
 
-        await Driver.SwitchTo().WindowAsync("result");
+        // A window that is still loading can fail a search by name, so the switch is tried until it works.
+        await WaitForAsync(WindowWithName("result"), TimeSpan.FromSeconds(30), "Could not find window with name 'result'");
 
         try
         {
@@ -218,7 +219,8 @@ public class WindowSwitchingTests : DriverTestFixture
 
         await (await Driver.FindElementAsync(By.Name("windowThree"))).ClickAsync();
 
-        await Driver.SwitchTo().WindowAsync("result");
+        // A window that is still loading can fail a search by name, so the switch is tried until it works.
+        await WaitForAsync(WindowWithName("result"), TimeSpan.FromSeconds(30), "Could not find window with name 'result'");
 
         try
         {
@@ -369,8 +371,8 @@ public class WindowSwitchingTests : DriverTestFixture
         string handle1, handle2;
         handle1 = await Driver.GetCurrentWindowHandleAsync();
 
-        Thread.Sleep(1000);
-        await Driver.SwitchTo().WindowAsync("result");
+        // A window that is still loading can fail a search by name, so the switch is tried until it works.
+        await WaitForAsync(WindowWithName("result"), TimeSpan.FromSeconds(30), "Could not find window with name 'result'");
         handle2 = await Driver.GetCurrentWindowHandleAsync();
 
         ReadOnlyCollection<string> handles = await Driver.GetWindowHandlesAsync();
@@ -399,7 +401,8 @@ public class WindowSwitchingTests : DriverTestFixture
         string handle1, handle2;
         handle1 = await Driver.GetCurrentWindowHandleAsync();
 
-        await Driver.SwitchTo().WindowAsync("result");
+        // A window that is still loading can fail a search by name, so the switch is tried until it works.
+        await WaitForAsync(WindowWithName("result"), TimeSpan.FromSeconds(30), "Could not find window with name 'result'");
         handle2 = await Driver.GetCurrentWindowHandleAsync();
 
         await Driver.CloseAsync();
