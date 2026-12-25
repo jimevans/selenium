@@ -256,7 +256,8 @@ public class FirefoxProfile
         if (!string.IsNullOrEmpty(homePage))
         {
             this.profilePreferences.SetPreference("startup.homepage_welcome_url", string.Empty);
-            if (homePage != "about:blank")
+            // Preferences keeps string values as JavaScript literals, quotes included.
+            if (homePage != "\"about:blank\"")
             {
                 this.profilePreferences.SetPreference("browser.startup.page", 1);
             }

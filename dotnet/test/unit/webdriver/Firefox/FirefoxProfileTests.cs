@@ -75,6 +75,25 @@ public class FirefoxProfileTests
         Assert.That(written, Does.Not.Contain("user_pref(\"test.string\", \"from file\");"));
     }
 
+    [Test]
+    public void ShouldNotSetAStartupPageForTheBlankHomePage()
+    {
+        string[] written = WriteProfile(new FirefoxProfile());
+
+        Assert.That(written, Does.Contain("user_pref(\"browser.startup.homepage\", \"about:blank\");"));
+        Assert.That(written, Has.None.StartsWith("user_pref(\"browser.startup.page\""));
+    }
+
+    [Test]
+    public void ShouldStartWithAHomePageSetInCode()
+    {
+        FirefoxProfile profile = new FirefoxProfile();
+        profile.SetPreference("browser.startup.homepage", "https://example.com/");
+        string[] written = WriteProfile(profile);
+
+        Assert.That(written, Does.Contain("user_pref(\"browser.startup.page\", 1);"));
+    }
+
     private static string[] WriteProfile(FirefoxProfile profile)
     {
         profile.WriteToDisk();
