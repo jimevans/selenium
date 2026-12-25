@@ -93,7 +93,22 @@ public class FirefoxProfileManager
             return Path.Combine(homeDirectory, "Library", "Application Support", "Firefox");
         }
 
-        return Path.Combine(homeDirectory, ".mozilla", "firefox");
+        // Since Firefox 147, profiles are under the XDG configuration directory, unless the old
+        // directory is already in use, so look for the profile list where it actually is.
+        string legacyDirectory = Path.Combine(homeDirectory, ".mozilla", "firefox");
+        if (File.Exists(Path.Combine(legacyDirectory, "profiles.ini")))
+        {
+            return legacyDirectory;
+        }
+
+        // The XDG specification says to ignore a relative path in the variable.
+        string? configDirectory = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+        if (string.IsNullOrEmpty(configDirectory) || !Path.IsPathRooted(configDirectory))
+        {
+            configDirectory = Path.Combine(homeDirectory, ".config");
+        }
+
+        return Path.Combine(configDirectory, "mozilla", "firefox");
     }
 
     private void ReadProfiles(string appDataDirectory)
