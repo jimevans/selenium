@@ -425,6 +425,34 @@ public class WindowSwitchingTests : DriverTestFixture
         Assert.That(newWindowHandle, Is.Not.EqualTo(originalHandle));
     }
 
+    [Test]
+    [IgnoreBrowser(Browser.IE, "Edge in IE Mode does not properly handle multiple windows")]
+    public async Task ShouldShowThePageOfTheWindowSwitchedTo()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        string originalHandle = await Driver.GetCurrentWindowHandleAsync();
+        await Driver.SwitchTo().NewWindowAsync(WindowType.Tab);
+        string newWindowHandle = await Driver.GetCurrentWindowHandleAsync();
+        try
+        {
+            await Driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+
+            await Driver.SwitchTo().WindowAsync(originalHandle);
+
+            // A page behind another tab is hidden, and its animation frames stop.
+            await WaitForAsync(
+                async () => (string)await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return document.visibilityState;") == "visible",
+                TimeSpan.FromSeconds(30),
+                "The page of the window switched to was not visible");
+        }
+        finally
+        {
+            await Driver.SwitchTo().WindowAsync(newWindowHandle);
+            await Driver.CloseAsync();
+            await Driver.SwitchTo().WindowAsync(originalHandle);
+        }
+    }
+
     private void SleepBecauseWindowsTakeTimeToOpen()
     {
         try

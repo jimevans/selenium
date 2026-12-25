@@ -86,6 +86,7 @@ internal sealed class WindowCommands : ICommandGroup
         }
 
         this.session.UseWindow(handle);
+        await this.session.ActivateCurrentWindowAsync(cancellationToken).ConfigureAwait(false);
         return null;
     }
 

@@ -270,8 +270,21 @@ internal sealed class BiDiSession : IAsyncDisposable
     }
 
     /// <summary>
-    /// Brings the current window to the front. Chrome gives no input to a page behind another one, and a screenshot of
-    /// it can wait forever. Classic WebDriver leaves the window where it is, so this is only done when needed.
+    /// Brings the current window to the front, as classic WebDriver does when it switches to a window. A page behind
+    /// another one is hidden, so its animation frames stop and its timers slow down.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels the wait.</param>
+    /// <returns>A task that completes when the window is in front.</returns>
+    public async Task ActivateCurrentWindowAsync(CancellationToken cancellationToken)
+    {
+        await this.Connection.BrowsingContext.ActivateAsync(new ActivateCommandParameters(this.CurrentWindow), null, cancellationToken).ConfigureAwait(false);
+        this.frontWindow = this.CurrentWindow;
+        this.frontWindowPeers = string.Join(" ", this.State.GetWindowIds());
+    }
+
+    /// <summary>
+    /// Brings the current window to the front, unless it is known to be there already. A window opened since the switch
+    /// can cover it, and Chrome gives no input to a page behind another one, and a screenshot of it can wait forever.
     /// </summary>
     /// <param name="cancellationToken">A token that cancels the wait.</param>
     /// <returns>A task that completes when the window is in front.</returns>
@@ -283,9 +296,7 @@ internal sealed class BiDiSession : IAsyncDisposable
             return;
         }
 
-        await this.Connection.BrowsingContext.ActivateAsync(new ActivateCommandParameters(this.CurrentWindow), null, cancellationToken).ConfigureAwait(false);
-        this.frontWindow = this.CurrentWindow;
-        this.frontWindowPeers = peers;
+        await this.ActivateCurrentWindowAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
