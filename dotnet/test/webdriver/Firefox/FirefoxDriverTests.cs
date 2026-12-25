@@ -17,6 +17,8 @@
 // under the License.
 // </copyright>
 
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using OpenQA.Selenium.Firefox;
 
@@ -345,6 +347,104 @@ public class FirefoxDriverTests : DriverTestFixture
         Assert.That((await Driver.FindElementsAsync(By.Id("webextensions-selenium-example"))).Count, Is.Zero);
     }
 
+    [Test]
+    public async Task ShouldReportABrowserThatHasDied()
+    {
+        IWebDriver driver = await CreateDriverInstanceAsync();
+        try
+        {
+            await driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+            int processId = Convert.ToInt32(((IHasCapabilities)driver).Capabilities.GetCapability("moz:processID"), CultureInfo.InvariantCulture);
+
+            // Firefox is geckodriver's child, not this process's, so waiting for it to exit could wait forever.
+            using (Process browser = Process.GetProcessById(processId))
+            {
+                browser.Kill();
+            }
+
+            Assert.That(async () => await driver.Navigate().GoToUrlAsync(Urls.FormsPage), Throws.InstanceOf<WebDriverException>());
+        }
+        finally
+        {
+            try
+            {
+                await driver.QuitAsync();
+            }
+            catch (WebDriverException)
+            {
+                // The browser has gone, so ending its session can fail.
+            }
+        }
+    }
+
+    [Test]
+    public async Task ShouldStartWithVerboseLogging()
+    {
+        // Firefox once hung on start with all of its logging turned on.
+        IWebDriver driver = await CreateDriverInstanceAsync(configureOptions: options => ((FirefoxOptions)options).SetEnvironmentVariable("NSPR_LOG_MODULES", "all:5"));
+        await driver.QuitAsync();
+    }
+
+    [Test]
+    public async Task ShouldUseThePageLoadStrategyOfTheOptions()
+    {
+        IWebDriver driver = await CreateDriverInstanceAsync(configureOptions: options => options.PageLoadStrategy = PageLoadStrategy.None);
+        try
+        {
+            Assert.That(((IHasCapabilities)driver).Capabilities.GetCapability("pageLoadStrategy"), Is.EqualTo("none"));
+        }
+        finally
+        {
+            await driver.QuitAsync();
+        }
+    }
+
+    [Test]
+    public async Task ShouldStartHeadless()
+    {
+        IWebDriver driver = await CreateDriverInstanceAsync(configureOptions: options => ((FirefoxOptions)options).AddArgument("-headless"));
+        try
+        {
+            Assert.That(((IHasCapabilities)driver).Capabilities.GetCapability("moz:headless"), Is.True);
+        }
+        finally
+        {
+            await driver.QuitAsync();
+        }
+    }
+
+    [Test]
+    public async Task ShouldStartWithASubclassOfFirefoxProfile()
+    {
+        IWebDriver driver = await CreateDriverInstanceAsync(configureOptions: options => ((FirefoxOptions)options).Profile = new CustomFirefoxProfile());
+        await driver.QuitAsync();
+    }
+
+    [Test]
+    public async Task ShouldStartWhenTheCultureIsArabic()
+    {
+        // Java once wrote the driver's port with the culture's digits, so the driver never started in an Arabic culture.
+        CultureInfo culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("ar-EG");
+        try
+        {
+            IWebDriver driver = await CreateDriverInstanceAsync();
+            try
+            {
+                await driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+                Assert.That(await driver.GetTitleAsync(), Is.EqualTo("Hello WebDriver"));
+            }
+            finally
+            {
+                await driver.QuitAsync();
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+    }
+
     private string GetPath(string name)
     {
         try
@@ -364,6 +464,10 @@ public class FirefoxDriverTests : DriverTestFixture
     private static bool PlatformHasNativeEvents()
     {
         return true;
+    }
+
+    private sealed class CustomFirefoxProfile : FirefoxProfile
+    {
     }
 
     private void SleepBecauseWindowsTakeTimeToOpen()

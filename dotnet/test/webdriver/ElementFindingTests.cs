@@ -550,6 +550,26 @@ public class ElementFindingTests : DriverTestFixture
     }
 
     [Test]
+    public async Task SearchingByCssDoesNotPolluteGlobalNamespaceWithSizzleLibrary()
+    {
+        // Selenium once found elements by CSS with the Sizzle library, which it left in the page.
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await Driver.FindElementAsync(By.CssSelector("div.content"));
+
+        Assert.That(await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return typeof Sizzle == 'undefined';"), Is.True);
+    }
+
+    [Test]
+    public async Task SearchingByCssDoesNotOverwriteExistingSizzleDefinition()
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("window.Sizzle = 'original sizzle value';");
+        await Driver.FindElementAsync(By.CssSelector("div.content"));
+
+        Assert.That(await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync("return window.Sizzle + '';"), Is.EqualTo("original sizzle value"));
+    }
+
+    [Test]
     public async Task ShouldBeAbleToFindMultipleElementsByCssSelector()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.XhtmlTestPage);
