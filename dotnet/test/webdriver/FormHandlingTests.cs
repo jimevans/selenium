@@ -131,7 +131,7 @@ public class FormHandlingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, OnlyOverClassicHttp = true)]
+    [IgnoreBrowser(Browser.Firefox, "Over classic HTTP, geckodriver types \"\\n\" as a character rather than pressing Enter, so the form is not submitted", OnlyOverClassicHttp = true)]
     public async Task ShouldSubmitAFormUsingTheNewlineLiteral()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);

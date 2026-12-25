@@ -188,7 +188,7 @@ public class CorrectEventFiringTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, OnlyOverClassicHttp = true)]
+    [IgnoreBrowser(Browser.Firefox, "Over classic HTTP, geckodriver fires change when clicking an option that is already selected (https://bugzilla.mozilla.org/show_bug.cgi?id=1550680)", OnlyOverClassicHttp = true)]
     public async Task ShouldEmitOnChangeEventsWhenSelectingElements()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.JavascriptPage);

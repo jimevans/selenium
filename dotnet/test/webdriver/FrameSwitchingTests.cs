@@ -608,7 +608,7 @@ public class FrameSwitchingTests : DriverTestFixture
     }
 
     [Test]
-    [IgnoreBrowser(Browser.Firefox, OnlyOverClassicHttp = true)]
+    [IgnoreBrowser(Browser.Firefox, "Over classic HTTP, geckodriver scrolls the option to the bottom of the narrow frame, where its horizontal scroll bar intercepts the click (https://github.com/mozilla/geckodriver/issues/2013)", OnlyOverClassicHttp = true)]
     public async Task ShouldBeAbleToSelectAFrameByName()
     {
         await Driver.Navigate().GoToUrlAsync(Urls.FramesetPage);
