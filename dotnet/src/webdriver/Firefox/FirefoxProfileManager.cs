@@ -18,6 +18,7 @@
 // </copyright>
 
 using System.Collections.ObjectModel;
+using System.Runtime.InteropServices;
 using OpenQA.Selenium.Firefox.Internal;
 
 namespace OpenQA.Selenium.Firefox;
@@ -30,12 +31,29 @@ public class FirefoxProfileManager
     private readonly Dictionary<string, string> profiles = new Dictionary<string, string>();
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="FirefoxProfileManager"/> class.
+    /// Initializes a new instance of the <see cref="FirefoxProfileManager"/> class, reading the
+    /// profiles of the current user's Firefox installation.
     /// </summary>
     public FirefoxProfileManager()
+        : this(GetApplicationDataDirectory())
     {
-        string appDataDirectory = GetApplicationDataDirectory();
-        this.ReadProfiles(appDataDirectory);
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="FirefoxProfileManager"/> class, reading the
+    /// profiles listed in the <c>profiles.ini</c> file of a given directory.
+    /// </summary>
+    /// <param name="profilesDirectory">The directory containing the <c>profiles.ini</c> file. Relative
+    /// profile paths in the file are resolved against it.</param>
+    /// <exception cref="ArgumentNullException">If <paramref name="profilesDirectory"/> is <see langword="null"/>.</exception>
+    public FirefoxProfileManager(string profilesDirectory)
+    {
+        if (profilesDirectory is null)
+        {
+            throw new ArgumentNullException(nameof(profilesDirectory));
+        }
+
+        this.ReadProfiles(profilesDirectory);
     }
 
     /// <summary>
@@ -62,14 +80,20 @@ public class FirefoxProfileManager
 
     private static string GetApplicationDataDirectory()
     {
-        string appDataDirectory = Environment.OSVersion.Platform switch
+        // Environment.OSVersion.Platform reports Unix on macOS under .NET Core, so it can't tell
+        // the two apart, and ApplicationData is not where Firefox keeps its profiles outside Windows.
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
-            PlatformID.Unix => Path.Combine(".mozilla", "firefox"),
-            PlatformID.MacOSX => Path.Combine("Library", Path.Combine("Application Support", "Firefox")),
-            _ => Path.Combine("Mozilla", "Firefox"),
-        };
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Mozilla", "Firefox");
+        }
 
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), appDataDirectory);
+        string homeDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+        {
+            return Path.Combine(homeDirectory, "Library", "Application Support", "Firefox");
+        }
+
+        return Path.Combine(homeDirectory, ".mozilla", "firefox");
     }
 
     private void ReadProfiles(string appDataDirectory)

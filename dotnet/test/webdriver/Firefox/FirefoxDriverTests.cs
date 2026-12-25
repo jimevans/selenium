@@ -82,15 +82,32 @@ public class FirefoxDriverTests : DriverTestFixture
     [Test]
     public async Task ShouldBeAbleToStartANamedProfile()
     {
-        FirefoxProfile profile = new FirefoxProfileManager().GetProfile("default");
-        if (profile != null)
+        // The test makes its own profiles.ini, so that it doesn't depend on the profiles of the
+        // machine it runs on. A preference in the profile shows that the browser started with it.
+        string profilesDirectory = Path.Combine(Path.GetTempPath(), "named-profile-" + Guid.NewGuid().ToString("N"));
+        string userAgent = "named-profile-" + Guid.NewGuid().ToString("N");
+        Directory.CreateDirectory(Path.Combine(profilesDirectory, "Profiles", "test.selenium"));
+        File.WriteAllText(Path.Combine(profilesDirectory, "profiles.ini"), "[Profile0]\nName=selenium\nIsRelative=1\nPath=Profiles/test.selenium\n");
+        File.WriteAllText(Path.Combine(profilesDirectory, "Profiles", "test.selenium", "prefs.js"), $"user_pref(\"general.useragent.override\", \"{userAgent}\");\n");
+        try
         {
+            FirefoxProfile profile = new FirefoxProfileManager(profilesDirectory).GetProfile("selenium");
+            Assert.That(profile, Is.Not.Null);
+
             IWebDriver firefox = await CreateDriverInstanceAsync(configureOptions: options => ((FirefoxOptions)options).Profile = profile);
-            await firefox.QuitAsync();
+            try
+            {
+                await firefox.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+                Assert.That(await ((IJavaScriptExecutor)firefox).ExecuteScriptAsync("return navigator.userAgent;"), Is.EqualTo(userAgent));
+            }
+            finally
+            {
+                await firefox.QuitAsync();
+            }
         }
-        else
+        finally
         {
-            Assert.Ignore("Skipping test: No profile named \"default\" found.");
+            Directory.Delete(profilesDirectory, true);
         }
     }
 
