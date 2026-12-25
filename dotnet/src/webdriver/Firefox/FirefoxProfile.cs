@@ -29,6 +29,8 @@ namespace OpenQA.Selenium.Firefox;
 public class FirefoxProfile
 {
     private const string UserPreferencesFileName = "user.js";
+    private const string PreferenceLinePrefix = "user_pref(\"";
+    private const string PreferenceLineSuffix = ");";
     private readonly string? sourceProfileDir;
     private readonly bool deleteSource;
     private readonly Preferences profilePreferences;
@@ -291,17 +293,25 @@ public class FirefoxProfile
                 string userPrefs = Path.Combine(this.sourceProfileDir, UserPreferencesFileName);
                 if (File.Exists(userPrefs))
                 {
-                    string[] fileLines = File.ReadAllLines(userPrefs);
-                    foreach (string line in fileLines)
+                    foreach (string fileLine in File.ReadAllLines(userPrefs))
                     {
-                        if (line.StartsWith("user_pref(\"", StringComparison.OrdinalIgnoreCase))
+                        string line = fileLine.Trim();
+                        if (!line.StartsWith(PreferenceLinePrefix, StringComparison.Ordinal) || !line.EndsWith(PreferenceLineSuffix, StringComparison.Ordinal))
                         {
-                            string parsedLine = line.Substring("user_pref(\"".Length);
-                            parsedLine = parsedLine.Substring(0, parsedLine.Length - ");".Length);
-                            string[] parts = line.Split(new string[] { "," }, StringSplitOptions.None);
-                            parts[0] = parts[0].Substring(0, parts[0].Length - 1);
-                            prefs.Add(parts[0].Trim(), parts[1].Trim());
+                            continue;
                         }
+
+                        // The value is kept as the JavaScript literal it is in the file, as Preferences
+                        // stores values, and may hold commas, so only the first quote and comma end the name.
+                        string body = line.Substring(PreferenceLinePrefix.Length, line.Length - PreferenceLinePrefix.Length - PreferenceLineSuffix.Length);
+                        int nameEnd = body.IndexOf("\",", StringComparison.Ordinal);
+                        if (nameEnd < 0)
+                        {
+                            continue;
+                        }
+
+                        // Preferences doubles backslashes when it writes the file, so undo that here.
+                        prefs[body.Substring(0, nameEnd)] = body.Substring(nameEnd + 2).Trim().Replace(@"\\", @"\");
                     }
                 }
             }
