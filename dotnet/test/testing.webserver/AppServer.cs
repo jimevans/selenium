@@ -129,6 +129,7 @@ public class AppServer : IAsyncDisposable
         endpoints.MapGet("/encoding", EncodingHandler.Handle);
         endpoints.MapGet("/sleep", (Delegate)SleepHandler.Handle);
         endpoints.MapGet("/redirect", RedirectHandler.Handle);
+        endpoints.MapGet("/signedExchange", SignedExchangeHandler.Handle);
         endpoints.MapGet("/page/{pageNumber}", PageHandler.Handle);
         endpoints.MapGet("/utf8/{*path}", (HttpContext context, string path) => Utf8Handler.Handle(context, path, _webContentRoot));
         endpoints.MapPost("/createPage", (Delegate)((HttpContext context) => CreatePageHandler.Handle(context, _pages)));

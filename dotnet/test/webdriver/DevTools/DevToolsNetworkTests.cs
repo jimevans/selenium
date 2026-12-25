@@ -436,7 +436,6 @@ public class DevToolsNetworkTests : DevToolsTestFixture
     }
 
     [Test]
-    [Ignore("The test server serves no signed exchange, so Chrome never reports one")]
     [IgnoreBrowser(Browser.IE, "IE does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Firefox, "Firefox does not support Chrome DevTools Protocol")]
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
@@ -445,16 +444,20 @@ public class DevToolsNetworkTests : DevToolsTestFixture
         var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
         await domains.Network.Enable(new CurrentCdpVersion.Network.EnableCommandSettings());
 
-        ManualResetEventSlim requestSync = new ManualResetEventSlim(false);
-        EventHandler<CurrentCdpVersion.Network.SignedExchangeReceivedEventArgs> signedExchangeReceivedHandler = (sender, e) =>
-        {
-            Assert.That(e, Is.Not.Null);
-            requestSync.Set();
-        };
-        domains.Network.SignedExchangeReceived += signedExchangeReceivedHandler;
+        var exchangeReceived = new TaskCompletionSource<CurrentCdpVersion.Network.SignedExchangeInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
+        domains.Network.SignedExchangeReceived += (sender, e) => exchangeReceived.TrySetResult(e.Info);
 
-        await Driver.Navigate().GoToUrlAsync(Urls.WhereIsSecure("simpleTest.html"));
-        Assert.That(requestSync.Wait(TimeSpan.FromSeconds(5)), Is.True);
+        // The test server can't sign an exchange, so it serves one that ends after its fallback
+        // URL. Chrome reports it with an error, then loads the fallback page.
+        string exchangeUrl = Urls.WhereIsSecure("signedExchange");
+        await Driver.Navigate().GoToUrlAsync(exchangeUrl);
+
+        Task received = await Task.WhenAny(exchangeReceived.Task, Task.Delay(TimeSpan.FromSeconds(30)));
+        Assert.That(received, Is.SameAs(exchangeReceived.Task), "Chrome did not report the signed exchange");
+        CurrentCdpVersion.Network.SignedExchangeInfo info = await exchangeReceived.Task;
+        Assert.That(info.OuterResponse.Url, Is.EqualTo(exchangeUrl));
+        Assert.That(info.Errors, Is.Not.Empty);
+        Assert.That(await Driver.GetUrlAsync(), Is.EqualTo(Urls.WhereIsSecure("simpleTest.html")));
     }
 
     [Test]
