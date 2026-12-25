@@ -17,6 +17,7 @@
 // under the License.
 // </copyright>
 
+using OpenQA.Selenium.DevTools;
 using CurrentCdpVersion = OpenQA.Selenium.DevTools.V159;
 
 namespace OpenQA.Selenium.Tests.DevTools;
@@ -55,15 +56,27 @@ public class DevToolsSecurityTests : DevToolsTestFixture
     [IgnoreBrowser(Browser.Safari, "Safari does not support Chrome DevTools Protocol")]
     public async Task LoadSecureWebsite()
     {
-        var domains = session.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
-        await domains.Security.Enable();
-
-        await domains.Security.SetIgnoreCertificateErrors(new CurrentCdpVersion.Security.SetIgnoreCertificateErrorsCommandSettings()
+        // The test server's certificate is self-signed, and the test drivers accept such
+        // certificates, so only a driver that refuses them shows what the DevTools command does.
+        IWebDriver strictDriver = await CreateDriverInstanceAsync(configureOptions: options => options.AcceptInsecureCertificates = false);
+        try
         {
-            Ignore = true
-        });
+            using IDevToolsSession strictSession = ((IDevTools)strictDriver).GetDevToolsSession();
+            var domains = strictSession.GetVersionSpecificDomains<CurrentCdpVersion.DevToolsSessionDomains>();
+            await domains.Security.Enable();
 
-        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("devToolsSecurityTest"));
-        Assert.That(await Driver.GetPageSourceAsync(), Contains.Substring("Security Test"));
+            await domains.Security.SetIgnoreCertificateErrors(new CurrentCdpVersion.Security.SetIgnoreCertificateErrorsCommandSettings()
+            {
+                Ignore = true
+            });
+
+            await strictDriver.Navigate().GoToUrlAsync(Urls.WhereIsSecure("devToolsSecurityTest"));
+            Assert.That(await strictDriver.GetUrlAsync(), Does.StartWith("https://"));
+            Assert.That(await strictDriver.GetPageSourceAsync(), Contains.Substring("Security Test"));
+        }
+        finally
+        {
+            await strictDriver.QuitAsync();
+        }
     }
 }
