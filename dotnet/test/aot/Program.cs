@@ -18,10 +18,14 @@
 // </copyright>
 
 using System.Runtime.CompilerServices;
+using OpenQA.Selenium.BiDi;
 using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Edge;
 using OpenQA.Selenium.Firefox;
 using OpenQA.Selenium.Interactions;
+using WebDriverBiDi;
+using WebDriverBiDi.Chromium.Cdp;
+using WebDriverBiDi.Firefox.WebExtension;
 
 namespace OpenQA.Selenium.Aot;
 
@@ -61,6 +65,7 @@ internal static class Program
                 {
                     await CheckScriptApiAsync(driver);
                     await CheckNetworkAsync(driver, server.Address);
+                    await CheckVendorModuleAsync(driver, args[0]);
                 }
             }
             finally
@@ -218,6 +223,21 @@ internal static class Program
         });
         await driver.Navigate().GoToUrlAsync(address);
         Check("network", sent, "added");
+    }
+
+    private static async Task CheckVendorModuleAsync(WebDriver driver, string browser)
+    {
+        BiDiDriver connection = BiDiConnection.For(driver);
+        if (browser == "firefox")
+        {
+            FirefoxWebExtensionModule extensions = connection.GetModule<FirefoxWebExtensionModule>(FirefoxWebExtensionModule.FirefoxWebExtensionModuleName);
+            Check("extensions", (await extensions.ListExtensionsAsync()).Extensions is not null, true);
+            return;
+        }
+
+        CdpModule cdp = connection.GetModule<CdpModule>(CdpModule.CdpModuleName);
+        SendCommandCommandResult version = await cdp.SendCommandAsync(new SendCommandCommandParameters("Browser.getVersion"));
+        Check("CDP command", version.Result["product"] is string, true);
     }
 
     private static void Check(string name, object? actual, object? expected)

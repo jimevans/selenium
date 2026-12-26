@@ -124,6 +124,20 @@ This returns the connection that the session itself uses, with the types of [Web
 **not supported**: it is outside the deprecation policy and can change in any release. It is separate from the driver on
 purpose, as record 17670 requires.
 
+The connection also has modules for what only one browser can do. Each session gets the ones for its browser:
+
+| Browser | Package | Modules |
+|---------|---------|---------|
+| Chrome and Edge | `WebDriverBiDi.Chromium` | `CdpModule`, `ChromiumBrowsingContextModule` |
+| Firefox | `WebDriverBiDi.Firefox` | `DebuggingModule`, `FirefoxWebExtensionModule`, `ProfilerModule` |
+
+```csharp
+CdpModule cdp = BiDiConnection.For(driver).GetModule<CdpModule>(CdpModule.CdpModuleName);
+```
+
+`GetModule` throws an `ArgumentException` if the module is for another browser. `BiDiSession` creates the modules, because
+the library accepts none once the connection is open.
+
 Ending the session or removing subscriptions through it can break the classic API. Prompts stay open for code that uses
 it, because the client handles them only when it runs a command.
 

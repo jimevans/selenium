@@ -28,9 +28,13 @@
         <dependency id="System.Diagnostics.DiagnosticSource" version="6.0.0" exclude="Build,Analyzers" />
         <dependency id="System.Text.Json" version="11.0.1" exclude="Build,Analyzers" />
         <dependency id="WebDriverBiDi" version="0.0.72" exclude="Build,Analyzers" />
+        <dependency id="WebDriverBiDi.Chromium" version="0.0.72" exclude="Build,Analyzers" />
+        <dependency id="WebDriverBiDi.Firefox" version="0.0.72" exclude="Build,Analyzers" />
       </group>
       <group targetFramework="net10.0">
         <dependency id="WebDriverBiDi" version="0.0.72" exclude="Build,Analyzers" />
+        <dependency id="WebDriverBiDi.Chromium" version="0.0.72" exclude="Build,Analyzers" />
+        <dependency id="WebDriverBiDi.Firefox" version="0.0.72" exclude="Build,Analyzers" />
       </group>
     </dependencies>
     <frameworkAssemblies>

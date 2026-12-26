@@ -62,6 +62,8 @@
 
   <ItemGroup>
     <PackageReference Include="WebDriverBiDi" Version="0.0.72" />
+    <PackageReference Include="WebDriverBiDi.Chromium" Version="0.0.72" />
+    <PackageReference Include="WebDriverBiDi.Firefox" Version="0.0.72" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.0' ">

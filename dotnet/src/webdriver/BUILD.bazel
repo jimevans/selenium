@@ -72,6 +72,8 @@ csharp_sourcelink_library(
         nuget_package("System.Text.Encodings.Web"),
         nuget_package("System.Text.Json"),
         nuget_package("WebDriverBiDi"),
+        nuget_package("WebDriverBiDi.Chromium"),
+        nuget_package("WebDriverBiDi.Firefox"),
     ],
 )
 
@@ -102,6 +104,8 @@ csharp_sourcelink_library(
     deps = [
         nuget_package("Microsoft.NET.ILLink.Tasks"),
         nuget_package("WebDriverBiDi"),
+        nuget_package("WebDriverBiDi.Chromium"),
+        nuget_package("WebDriverBiDi.Firefox"),
     ],
 )
 

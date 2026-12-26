@@ -18,7 +18,11 @@ nuget Microsoft.Testing.Extensions.VSTestBridge 2.1.0
 nuget System.Diagnostics.DiagnosticSource 6.0.0
 nuget System.Text.Json 11.0.1
 nuget Runfiles 0.14.0
+
+# Selenium uses the types of all three together. Keep these on one version.
 nuget WebDriverBiDi 0.0.72
+nuget WebDriverBiDi.Chromium 0.0.72
+nuget WebDriverBiDi.Firefox 0.0.72
 
 # Checks that Selenium works in native AOT applications. Keep these on one version.
 nuget Microsoft.DotNet.ILCompiler 10.0.16

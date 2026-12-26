@@ -20,6 +20,11 @@
 using OpenQA.Selenium.Internal.Logging;
 using WebDriverBiDi;
 using WebDriverBiDi.BrowsingContext;
+using WebDriverBiDi.Chromium.BrowsingContext;
+using WebDriverBiDi.Chromium.Cdp;
+using WebDriverBiDi.Firefox.Debugging;
+using WebDriverBiDi.Firefox.Profiler;
+using WebDriverBiDi.Firefox.WebExtension;
 using WebDriverBiDi.Script;
 using WebDriverBiDi.Session;
 
@@ -71,6 +76,7 @@ internal sealed class BiDiSession : IAsyncDisposable
         this.Connection = new BiDiDriver(commandTimeout);
         this.Subscriptions = new EventSubscriptions(this);
         this.IsFirefox = capabilities.TryGetValue(CapabilityType.BrowserName, out object? browser) && browser is "firefox";
+        this.AddVendorModules();
         this.StrictFileInteractability = capabilities.TryGetValue(CapabilityType.UseStrictFileInteractability, out object? strict) && strict is true;
         if (capabilities.TryGetValue(CapabilityType.PageLoadStrategy, out object? strategy))
         {
@@ -311,6 +317,24 @@ internal sealed class BiDiSession : IAsyncDisposable
             // The browser has already gone, or is going, so there is nothing left to close.
             _logger.Debug($"Closing the BiDi connection failed: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Adds the modules for what only this browser can do. Users of the connection cannot add them, because a module has
+    /// to be created before the connection opens.
+    /// </summary>
+    private void AddVendorModules()
+    {
+        if (this.IsFirefox)
+        {
+            this.Connection.RegisterModule(new DebuggingModule(this.Connection));
+            this.Connection.RegisterModule(new FirefoxWebExtensionModule(this.Connection));
+            this.Connection.RegisterModule(new ProfilerModule(this.Connection));
+            return;
+        }
+
+        this.Connection.RegisterModule(new CdpModule(this.Connection));
+        this.Connection.RegisterModule(new ChromiumBrowsingContextModule(this.Connection));
     }
 
     /// <summary>

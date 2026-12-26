@@ -117,3 +117,11 @@ NUGET
       Microsoft.Bcl.TimeProvider (>= 11.0.1) - restriction: == netstandard2.0
       System.Text.Json (>= 11.0.1) - restriction: == netstandard2.0
       System.Threading.Channels (>= 11.0.1) - restriction: == netstandard2.0
+    WebDriverBiDi.Chromium (0.0.72)
+      Microsoft.Bcl.AsyncInterfaces (>= 11.0.1) - restriction: == netstandard2.0
+      System.Text.Json (>= 11.0.1) - restriction: == netstandard2.0
+      WebDriverBiDi (>= 0.0.72)
+    WebDriverBiDi.Firefox (0.0.72)
+      Microsoft.Bcl.AsyncInterfaces (>= 11.0.1) - restriction: == netstandard2.0
+      System.Text.Json (>= 11.0.1) - restriction: == netstandard2.0
+      WebDriverBiDi (>= 0.0.72)
