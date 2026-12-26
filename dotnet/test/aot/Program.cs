@@ -20,6 +20,7 @@
 using System.Runtime.CompilerServices;
 using OpenQA.Selenium.BiDi;
 using OpenQA.Selenium.Chrome;
+using OpenQA.Selenium.Chromium;
 using OpenQA.Selenium.Edge;
 using OpenQA.Selenium.Firefox;
 using OpenQA.Selenium.Interactions;
@@ -237,7 +238,27 @@ internal static class Program
 
         CdpModule cdp = connection.GetModule<CdpModule>(CdpModule.CdpModuleName);
         SendCommandCommandResult version = await cdp.SendCommandAsync(new SendCommandCommandParameters("Browser.getVersion"));
-        Check("CDP command", version.Result["product"] is string, true);
+        Check("CDP module", version.Result["product"] is string, true);
+
+        Dictionary<string, object?> call = new()
+        {
+            ["functionDeclaration"] = "function(list) { return list.concat(this.location.pathname.length > 0) }",
+            ["returnByValue"] = true,
+            ["objectId"] = Read(await ((ChromiumDriver)driver).ExecuteCdpCommandAsync("Runtime.evaluate", new() { ["expression"] = "window" }), "result", "objectId"),
+            ["arguments"] = new object[] { new Dictionary<string, object> { ["value"] = new object[] { 1, 2.5, "three" } } },
+        };
+        object? list = Read(await ((ChromiumDriver)driver).ExecuteCdpCommandAsync("Runtime.callFunctionOn", call), "result", "value");
+        Check("CDP command", string.Join(' ', (object[])list!), "1 2.5 three True");
+    }
+
+    private static object? Read(object? value, params string[] path)
+    {
+        foreach (string name in path)
+        {
+            value = ((Dictionary<string, object?>)value!)[name];
+        }
+
+        return value;
     }
 
     private static void Check(string name, object? actual, object? expected)

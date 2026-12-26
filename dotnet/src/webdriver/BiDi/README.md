@@ -94,7 +94,7 @@ Each of these is marked `CLASSIC HTTP FALLBACK` in the code, so that it can be r
 | File upload, downloads and session events in Grid | They belong to Grid, not to the browser |
 | Logs (`Manage().Logs`) | An extension of chromedriver |
 | Actions that use a pen, in Chrome | Over BiDi, Chrome sends no events while a pen hovers, and misplaces a pen by up to two pixels |
-| Commands registered by vendors or users, such as casting and Firefox's `SetContext` | An HTTP end point is all that describes them. A registered command that has a BiDi handler under the same name, such as Chrome's `setPermission` or Firefox's `fullPageScreenshot`, goes over BiDi instead |
+| Commands registered by vendors or users, such as casting and Firefox's `SetContext` | An HTTP end point is all that describes them. A registered command that has a BiDi handler under the same name, such as Chrome's `setPermission` and `executeCdpCommand` or Firefox's `fullPageScreenshot`, goes over BiDi instead |
 
 The browser driver does not know which window and frame the client has chosen, so `HttpFallback` sends it there first.
 
@@ -243,7 +243,14 @@ the warnings, set `SuppressTfmSupportBuildWarnings` to `true` in the project.
 - **A busy script cannot be stopped.** After a script timeout, a script that never yields still blocks the page.
 - **The command boundary is untyped.** Commands and results pass through it as dictionaries in their classic shapes. That
   gives both protocols one API, at the cost of type safety inside.
-- **Chrome DevTools Protocol remains** for the `DevTools` namespace and `ExecuteCdpCommand`, which users call directly.
+- **Chrome DevTools Protocol (CDP) remains** for users who call it. The `DevTools` namespace has a connection of its own to
+  the browser. `ExecuteCdpCommandAsync` goes over BiDi, in a CDP session that only it uses: the session that Chrome shares
+  over BiDi is the one its own BiDi code needs, and disabling the `Network`, `Page` and `Runtime` domains there made the
+  next navigation time out.
+- **CDP errors have no codes over BiDi.** Their classic errors are chosen by message, so an unusual one can become an
+  "unknown error" where chromedriver reports something more exact.
+- **A CDP result with broken Unicode never arrives.** Observed in Chrome 159: if a string in it holds half of a surrogate
+  pair, the command times out. Chromedriver replaces the character.
 
 [spec]: https://w3c.github.io/webdriver-bidi/
 [library]: https://webdriverbidi-net.github.io/webdriverbidi-net/

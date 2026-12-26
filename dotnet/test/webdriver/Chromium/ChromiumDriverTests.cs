@@ -96,6 +96,67 @@ public class ChromiumDriverTests : DriverTestFixture
     }
 
     [Test]
+    public async Task ShouldKeepWhatACdpCommandSetsInItsWindow()
+    {
+        const string GetState = "return window.added + ' ' + location.hostname";
+        ChromiumDriver driver = (ChromiumDriver)Driver;
+        string window = await driver.GetCurrentWindowHandleAsync();
+        await driver.ExecuteCdpCommandAsync("Page.enable", []);
+        await driver.ExecuteCdpCommandAsync("Page.addScriptToEvaluateOnNewDocument", new Dictionary<string, object> { ["source"] = "window.added = 'cheese'" });
+
+        // The second address is another site, which the browser can give another process.
+        await driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+        Assert.That(await driver.ExecuteScriptAsync(GetState), Does.StartWith("cheese "));
+        await driver.Navigate().GoToUrlAsync(Urls.WhereElseIs("simpleTest.html"));
+        Assert.That(await driver.ExecuteScriptAsync(GetState), Does.StartWith("cheese "));
+
+        await driver.SwitchTo().NewWindowAsync(WindowType.Tab);
+        try
+        {
+            await driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+            Assert.That(await driver.ExecuteScriptAsync(GetState), Does.StartWith("undefined "));
+        }
+        finally
+        {
+            await driver.CloseAsync();
+            await driver.SwitchTo().WindowAsync(window);
+            await CreateFreshDriverAsync();
+        }
+    }
+
+    [Test]
+    public async Task ShouldKeepWorkingAfterCdpCommandsDisableDomains()
+    {
+        // Over classic HTTP, chromedriver runs these in the CDP session it needs itself, and then cannot navigate.
+        RequireBiDi();
+        ChromiumDriver driver = (ChromiumDriver)Driver;
+        foreach (string domain in new[] { "Network", "Page", "Runtime" })
+        {
+            await driver.ExecuteCdpCommandAsync(domain + ".disable", []);
+        }
+
+        await driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+
+        Assert.That(await driver.GetTitleAsync(), Is.EqualTo("Hello WebDriver"));
+    }
+
+    [Test]
+    public async Task ShouldLeaveAnAlertThatACdpCommandOpensToTheUser()
+    {
+        RequireBiDi();
+        ChromiumDriver driver = (ChromiumDriver)Driver;
+        await driver.Navigate().GoToUrlAsync(Urls.SimpleTestPage);
+
+        object result = await driver.ExecuteCdpCommandAsync("Runtime.evaluate", new Dictionary<string, object> { ["expression"] = "alert('cheese')" });
+
+        Assert.That(result, Is.Null);
+        IAlert alert = await driver.SwitchTo().AlertAsync();
+        Assert.That(await alert.GetTextAsync(), Is.EqualTo("cheese"));
+        await alert.DismissAsync();
+        Assert.That(await driver.GetTitleAsync(), Is.EqualTo("Hello WebDriver"));
+    }
+
+    [Test]
     public async Task ShouldStartWhenTheCultureIsArabic()
     {
         // Java once wrote the driver's port with the culture's digits, so the driver never started in an Arabic culture.

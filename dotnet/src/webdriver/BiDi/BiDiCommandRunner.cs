@@ -104,6 +104,11 @@ internal sealed class BiDiCommandRunner
         {
             group.AddHandlers(this.handlers);
         }
+
+        if (!session.IsFirefox)
+        {
+            new CdpCommands(session, this.waiter).AddHandlers(this.handlers);
+        }
     }
 
     /// <summary>
