@@ -49,4 +49,29 @@ public static class PortUtilities
             return ((IPEndPoint)ipV6socket.LocalEndPoint!).Port;
         }
     }
+
+    /// <summary>
+    /// Determines whether a port can be listened on, on both the IPv4 and the IPv6 loopback address.
+    /// An address family that the machine does not support does not count against the port.
+    /// </summary>
+    /// <param name="port">The port to check.</param>
+    /// <returns><see langword="true"/> if nothing holds the port; otherwise, <see langword="false"/>.</returns>
+    internal static bool IsPortFree(int port)
+    {
+        return CanBind(IPAddress.Loopback, port) && CanBind(IPAddress.IPv6Loopback, port);
+    }
+
+    private static bool CanBind(IPAddress address, int port)
+    {
+        try
+        {
+            using var socket = new Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
+            socket.Bind(new IPEndPoint(address, port));
+            return true;
+        }
+        catch (SocketException e)
+        {
+            return e.SocketErrorCode is not (SocketError.AddressAlreadyInUse or SocketError.AccessDenied);
+        }
+    }
 }

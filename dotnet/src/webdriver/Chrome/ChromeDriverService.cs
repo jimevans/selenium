@@ -18,7 +18,6 @@
 // </copyright>
 
 using OpenQA.Selenium.Chromium;
-using OpenQA.Selenium.Internal;
 
 namespace OpenQA.Selenium.Chrome;
 
@@ -55,7 +54,7 @@ public sealed class ChromeDriverService : ChromiumDriverService
     /// <returns>A ChromeDriverService that implements default settings.</returns>
     public static ChromeDriverService CreateDefaultService()
     {
-        return new ChromeDriverService(null, null, PortUtilities.FindFreePort());
+        return new ChromeDriverService(null, null, port: 0);
     }
 
     /// <summary>
@@ -89,7 +88,7 @@ public sealed class ChromeDriverService : ChromiumDriverService
     /// <returns>A ChromeDriverService using a random port.</returns>
     public static ChromeDriverService CreateDefaultService(string? driverPath, string? driverExecutableFileName)
     {
-        return new ChromeDriverService(driverPath, driverExecutableFileName, PortUtilities.FindFreePort());
+        return new ChromeDriverService(driverPath, driverExecutableFileName, port: 0);
     }
 
 }

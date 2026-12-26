@@ -19,11 +19,15 @@
 
 using System.ComponentModel;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Edge;
 using OpenQA.Selenium.Firefox;
 using OpenQA.Selenium.IE;
 using OpenQA.Selenium.Safari;
+using OpenQA.Selenium.Testing.NUnit.Environment;
 
 namespace OpenQA.Selenium.Tests;
 
@@ -56,6 +60,177 @@ public class DriverServiceTests
         finally
         {
             Environment.SetEnvironmentVariable(environmentVariable, original);
+        }
+    }
+
+    [Test]
+    public async Task ChoosesAnotherPortWhenItsOwnIsTaken()
+    {
+        await AssertChoosesAnotherPort(answersStatus: false);
+    }
+
+    [Test]
+    public async Task ChoosesAnotherPortWhenAnotherDriverHasTakenItsOwn()
+    {
+        await AssertChoosesAnotherPort(answersStatus: true);
+    }
+
+    [Test]
+    public async Task StartsAgainOnAnotherPortWhenItsOwnIsTakenDuringTheStart()
+    {
+        using PortOccupier occupier = PortOccupier.OccupyAnyPort();
+        await using DriverService service = CreateServiceForCurrentBrowser();
+        List<int> ports = [];
+        service.DriverProcessStarting += (sender, args) =>
+        {
+            ports.Add(service.Port);
+            if (ports.Count == 1)
+            {
+                // Sends the driver to a taken port after the service has checked that its own is free.
+                args.DriverServiceProcessStartInfo.Arguments =
+                    args.DriverServiceProcessStartInfo.Arguments.Replace($"{service.Port}", $"{occupier.Port}");
+            }
+        };
+
+        await service.StartAsync();
+
+        Assert.That(ports, Has.Count.GreaterThan(1));
+        Assert.That(ports[^1], Is.EqualTo(service.Port));
+        Assert.That(service.Port, Is.Not.EqualTo(ports[0]));
+        Assert.That(service.IsRunning, Is.True);
+    }
+
+    [Test]
+    public async Task ReportsWhyTheDriverExitedWhenTheRequestedPortIsTaken()
+    {
+        using PortOccupier occupier = PortOccupier.OccupyAnyPort();
+        await using DriverService service = CreateServiceForCurrentBrowser();
+        service.Port = occupier.Port;
+        int starts = 0;
+        service.DriverProcessStarting += (sender, args) => starts++;
+
+        Assert.That(
+            async () => await service.StartAsync(),
+            Throws.InstanceOf<WebDriverException>()
+                .With.Message.Contains("Exit code: ")
+                .And.Message.Match("port not available|(?i:address already in use)|os error"));
+        Assert.That(service.Port, Is.EqualTo(occupier.Port));
+        Assert.That(starts, Is.EqualTo(1));
+        Assert.That(
+            async () => await service.StartAsync(),
+            Throws.InstanceOf<WebDriverException>(),
+            "A service that failed to start must not report success when started again");
+    }
+
+    private static async Task AssertChoosesAnotherPort(bool answersStatus)
+    {
+        DriverService service = CreateServiceForCurrentBrowser();
+        PortOccupier occupier;
+        while (!PortOccupier.TryOccupy(service.Port, answersStatus, out occupier))
+        {
+            await service.DisposeAsync();
+            service = CreateServiceForCurrentBrowser();
+        }
+
+        using (occupier)
+        await using (service)
+        {
+            await service.StartAsync();
+
+            Assert.That(service.Port, Is.Not.EqualTo(occupier.Port));
+            Assert.That(service.ServiceUrl.Port, Is.EqualTo(service.Port));
+            Assert.That(service.IsRunning, Is.True);
+        }
+    }
+
+    private static DriverService CreateServiceForCurrentBrowser()
+    {
+        return EnvironmentManager.Instance.Browser switch
+        {
+            Browser.Chrome => ChromeDriverService.CreateDefaultService(),
+            Browser.Edge => EdgeDriverService.CreateDefaultService(),
+            Browser.Firefox => FirefoxDriverService.CreateDefaultService(),
+            Browser.IE => InternetExplorerDriverService.CreateDefaultService(),
+            Browser.Safari => SafariDriverService.CreateDefaultService(),
+            _ => throw new InvalidOperationException($"No driver service for {EnvironmentManager.Instance.Browser}"),
+        };
+    }
+
+    /// <summary>
+    /// Holds a port, as another process would. It either accepts connections and says nothing,
+    /// or answers every request with success, as another driver answers a status request.
+    /// </summary>
+    private sealed class PortOccupier : IDisposable
+    {
+        private readonly TcpListener listener;
+        private readonly Task answering = Task.CompletedTask;
+
+        private PortOccupier(TcpListener listener, bool answersStatus)
+        {
+            this.listener = listener;
+            this.Port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            if (answersStatus)
+            {
+                this.answering = Task.Run(this.AnswerAsync);
+            }
+        }
+
+        public int Port { get; }
+
+        public static PortOccupier OccupyAnyPort()
+        {
+            TcpListener listener = new(IPAddress.Loopback, 0);
+            listener.Start();
+            return new PortOccupier(listener, answersStatus: false);
+        }
+
+        public static bool TryOccupy(int port, bool answersStatus, out PortOccupier occupier)
+        {
+            TcpListener listener = new(IPAddress.Loopback, port);
+            try
+            {
+                listener.Start();
+            }
+            catch (SocketException)
+            {
+                occupier = null;
+                return false;
+            }
+
+            occupier = new PortOccupier(listener, answersStatus);
+            return true;
+        }
+
+        public void Dispose()
+        {
+            this.listener.Stop();
+            this.answering.Wait(TimeSpan.FromSeconds(30));
+        }
+
+        private async Task AnswerAsync()
+        {
+            byte[] response = Encoding.ASCII.GetBytes(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 37\r\nConnection: close\r\n\r\n"
+                + "{\"value\":{\"ready\":true,\"message\":\"\"}}");
+            byte[] request = new byte[4096];
+            while (true)
+            {
+                try
+                {
+                    using TcpClient client = await this.listener.AcceptTcpClientAsync();
+                    NetworkStream stream = client.GetStream();
+                    await stream.ReadAsync(request);
+                    await stream.WriteAsync(response);
+                }
+                catch (IOException)
+                {
+                    // The client went away, so wait for the next one.
+                }
+                catch (Exception e) when (e is SocketException or ObjectDisposedException or InvalidOperationException)
+                {
+                    return;
+                }
+            }
         }
     }
 }

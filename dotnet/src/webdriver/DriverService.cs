@@ -20,6 +20,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using OpenQA.Selenium.Internal;
 using OpenQA.Selenium.Internal.Logging;
 
 namespace OpenQA.Selenium;
@@ -30,14 +31,19 @@ namespace OpenQA.Selenium;
 public abstract class DriverService : IDisposable, IAsyncDisposable
 {
     private static readonly ILogger _logger = Log.GetLogger<DriverService>();
+    private const int MaximumStartAttempts = 3;
+    private const int MaximumPortChoices = 10;
+    private static readonly TimeSpan outputTimeout = TimeSpan.FromSeconds(5);
     private bool isDisposed;
+    private int port;
+    private bool isPortChosenAutomatically;
     private Process? driverServiceProcess;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DriverService"/> class.
     /// </summary>
     /// <param name="servicePath">The full path to the directory containing the executable providing the service to drive the browser.</param>
-    /// <param name="port">The port on which the driver executable should listen.</param>
+    /// <param name="port">The port on which the driver executable should listen, or 0 to choose a free one.</param>
     /// <param name="driverServiceExecutableName">The file name of the driver service executable.</param>
     /// <exception cref="ArgumentException">
     /// If the path specified is <see langword="null"/> or an empty string.
@@ -49,12 +55,14 @@ public abstract class DriverService : IDisposable, IAsyncDisposable
     {
         this.DriverServicePath = servicePath;
         this.DriverServiceExecutableName = driverServiceExecutableName;
-        this.Port = port;
+        this.isPortChosenAutomatically = port == 0;
+        this.port = this.isPortChosenAutomatically ? PortUtilities.FindFreePort() : port;
     }
 
     /// <summary>
     /// Occurs when the driver process is starting.
     /// </summary>
+    /// <remarks>This occurs again each time the driver is started on another port because it exited early.</remarks>
     public event EventHandler<DriverProcessStartingEventArgs>? DriverProcessStarting;
 
     /// <summary>
@@ -87,7 +95,20 @@ public abstract class DriverService : IDisposable, IAsyncDisposable
     /// <summary>
     /// Gets or sets the port of the service.
     /// </summary>
-    public int Port { get; set; }
+    /// <remarks>
+    /// Unless a port is set, a free one is chosen when the service is created. If another process takes that
+    /// port before the driver listens on it, <see cref="StartAsync"/> chooses another one, so read this property
+    /// and <see cref="ServiceUrl"/> after starting the service. A port that is set is never changed.
+    /// </remarks>
+    public int Port
+    {
+        get => this.port;
+        set
+        {
+            this.port = value;
+            this.isPortChosenAutomatically = false;
+        }
+    }
 
     /// <summary>
     /// Gets or sets a value indicating whether the initial diagnostic information is suppressed
@@ -216,7 +237,6 @@ public abstract class DriverService : IDisposable, IAsyncDisposable
     /// <exception cref="InvalidOperationException">If the driver service path is specified but the driver service executable name is not.</exception>
     /// <exception cref="WebDriverException">If the service fails to initialize within the timeout period or exits unexpectedly.</exception>
     /// <exception cref="OperationCanceledException">If the operation is cancelled via the cancellation token.</exception>
-    [MemberNotNull(nameof(driverServiceProcess))]
     public async ValueTask StartAsync(CancellationToken cancellationToken = default)
     {
         if (this.driverServiceProcess != null)
@@ -224,58 +244,17 @@ public abstract class DriverService : IDisposable, IAsyncDisposable
             return;
         }
 
-        this.driverServiceProcess = new Process();
+        string driverPath = await this.FindDriverPathAsync(cancellationToken).ConfigureAwait(false);
+        using var timeoutCts = new CancellationTokenSource(this.InitializationTimeout);
 
-        if (this.DriverServicePath != null)
+        int attempt = 1;
+        while (!await this.TryStartProcessAsync(driverPath, attempt, timeoutCts.Token, cancellationToken).ConfigureAwait(false))
         {
-            if (this.DriverServiceExecutableName is null)
-            {
-                throw new InvalidOperationException("If the driver service path is specified, the driver service executable name must be as well");
-            }
-
-            this.driverServiceProcess.StartInfo.FileName = Path.Combine(this.DriverServicePath, this.DriverServiceExecutableName);
-        }
-        else if (this.DriverPathFromEnvironment is string environmentDriverPath)
-        {
-            if (_logger.IsEnabled(LogEventLevel.Debug))
-            {
-                _logger.Debug($"Skipping Selenium Manager; using driver from {this.DriverServiceEnvironmentVariableName}: {environmentDriverPath}");
-            }
-
-            this.driverServiceProcess.StartInfo.FileName = environmentDriverPath;
-        }
-        else
-        {
-            var driverFinder = new DriverFinder(this.GetDefaultDriverOptions());
-            var driverPath = await driverFinder.GetDriverPathAsync(cancellationToken).ConfigureAwait(false);
-            this.driverServiceProcess.StartInfo.FileName = driverPath;
+            attempt++;
+            this.port = PortUtilities.FindFreePort();
         }
 
-        this.driverServiceProcess.StartInfo.Arguments = this.CommandLineArguments;
-        this.driverServiceProcess.StartInfo.UseShellExecute = false;
-        this.driverServiceProcess.StartInfo.CreateNoWindow = this.HideCommandPromptWindow;
-
-        this.driverServiceProcess.StartInfo.RedirectStandardOutput = true;
-        this.driverServiceProcess.StartInfo.RedirectStandardError = true;
-
-        if (this.EnableProcessRedirection)
-        {
-            this.driverServiceProcess.OutputDataReceived += this.OnDriverProcessDataReceived;
-            this.driverServiceProcess.ErrorDataReceived += this.OnDriverProcessDataReceived;
-        }
-
-        DriverProcessStartingEventArgs eventArgs = new DriverProcessStartingEventArgs(this.driverServiceProcess.StartInfo);
-        this.OnDriverProcessStarting(eventArgs);
-
-        this.driverServiceProcess.Start();
-
-        // Important: Start the process and immediately begin reading the output and error streams to avoid IO deadlocks.
-        this.driverServiceProcess.BeginOutputReadLine();
-        this.driverServiceProcess.BeginErrorReadLine();
-
-        await this.WaitForServiceInitializationAsync(cancellationToken).ConfigureAwait(false);
-
-        DriverProcessStartedEventArgs processStartedEventArgs = new DriverProcessStartedEventArgs(this.driverServiceProcess);
+        DriverProcessStartedEventArgs processStartedEventArgs = new DriverProcessStartedEventArgs(this.driverServiceProcess!);
         this.OnDriverProcessStarted(processStartedEventArgs);
     }
 
@@ -503,61 +482,208 @@ public abstract class DriverService : IDisposable, IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// Waits until the service is initialized, or the timeout set
-    /// by the <see cref="InitializationTimeout"/> property is reached.
-    /// </summary>
-    /// <param name="cancellationToken">A cancellation token to observe while waiting for the service to initialize.</param>
-    /// <exception cref="WebDriverException">If the service fails to start within the timeout period.</exception>
-    private async Task WaitForServiceInitializationAsync(CancellationToken cancellationToken = default)
+    private async Task<string> FindDriverPathAsync(CancellationToken cancellationToken)
     {
-        using var timeoutCts = new CancellationTokenSource(this.InitializationTimeout);
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+        if (this.DriverServicePath != null)
+        {
+            if (this.DriverServiceExecutableName is null)
+            {
+                throw new InvalidOperationException("If the driver service path is specified, the driver service executable name must be as well");
+            }
 
+            return Path.Combine(this.DriverServicePath, this.DriverServiceExecutableName);
+        }
+
+        if (this.DriverPathFromEnvironment is string environmentDriverPath)
+        {
+            if (_logger.IsEnabled(LogEventLevel.Debug))
+            {
+                _logger.Debug($"Skipping Selenium Manager; using driver from {this.DriverServiceEnvironmentVariableName}: {environmentDriverPath}");
+            }
+
+            return environmentDriverPath;
+        }
+
+        var driverFinder = new DriverFinder(this.GetDefaultDriverOptions());
+        return await driverFinder.GetDriverPathAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Starts the driver process, and waits until it accepts commands.
+    /// </summary>
+    /// <param name="driverPath">The path to the driver executable.</param>
+    /// <param name="attempt">The number of this attempt, starting at 1.</param>
+    /// <param name="timeoutToken">A token that is canceled when the <see cref="InitializationTimeout"/> has passed.</param>
+    /// <param name="cancellationToken">A token to observe while waiting for the service to initialize.</param>
+    /// <returns><see langword="true"/> if the service is running; <see langword="false"/> if the process exited
+    /// early and is worth starting on another port.</returns>
+    /// <exception cref="WebDriverException">If the service did not start, and must not be started on another port.</exception>
+    private async Task<bool> TryStartProcessAsync(string driverPath, int attempt, CancellationToken timeoutToken, CancellationToken cancellationToken)
+    {
+        this.ReplaceTakenPort();
+
+        Process process = new();
+        this.driverServiceProcess = process;
+        bool isLaunched = false;
+        bool isStarted = false;
+        try
+        {
+            process.StartInfo.FileName = driverPath;
+            process.StartInfo.Arguments = this.CommandLineArguments;
+            process.StartInfo.UseShellExecute = false;
+            process.StartInfo.CreateNoWindow = this.HideCommandPromptWindow;
+            process.StartInfo.RedirectStandardOutput = true;
+            process.StartInfo.RedirectStandardError = true;
+
+            if (this.EnableProcessRedirection)
+            {
+                process.OutputDataReceived += this.OnDriverProcessDataReceived;
+                process.ErrorDataReceived += this.OnDriverProcessDataReceived;
+            }
+
+            ProcessOutputRecorder output = new(process);
+
+            this.OnDriverProcessStarting(new DriverProcessStartingEventArgs(process.StartInfo));
+
+            process.Start();
+            isLaunched = true;
+
+            // Important: Start the process and immediately begin reading the output and error streams to avoid IO deadlocks.
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+
+            isStarted = await this.WaitForServiceInitializationAsync(process, timeoutToken, cancellationToken).ConfigureAwait(false);
+            if (isStarted)
+            {
+                output.Stop();
+                return true;
+            }
+
+            await output.WaitForEndAsync(outputTimeout).ConfigureAwait(false);
+            string message = $"Driver service process exited unexpectedly before initialization completed. Exit code: {process.ExitCode}. Service URL: {this.ServiceUrl}{output.Describe()}";
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!this.isPortChosenAutomatically || attempt >= MaximumStartAttempts || timeoutToken.IsCancellationRequested)
+            {
+                throw new WebDriverException(message);
+            }
+
+            if (_logger.IsEnabled(LogEventLevel.Warn))
+            {
+                _logger.Warn($"{message}{Environment.NewLine}Starting it again on another port, in case its port was taken.");
+            }
+
+            return false;
+        }
+        finally
+        {
+            if (!isStarted)
+            {
+                if (isLaunched)
+                {
+                    // Don't ask for a graceful shutdown: another process may be the one listening on the port.
+                    this.TryKillProcess(process);
+                }
+
+                process.Dispose();
+                this.driverServiceProcess = null;
+            }
+        }
+    }
+
+    private void ReplaceTakenPort()
+    {
+        if (!this.isPortChosenAutomatically)
+        {
+            return;
+        }
+
+        for (int choice = 0; choice < MaximumPortChoices && !PortUtilities.IsPortFree(this.port); choice++)
+        {
+            int takenPort = this.port;
+            this.port = PortUtilities.FindFreePort();
+            if (_logger.IsEnabled(LogEventLevel.Debug))
+            {
+                _logger.Debug($"Port {takenPort} was taken before the driver service started; using port {this.port}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Waits until the service is initialized, its process exits, or the time to wait has passed.
+    /// </summary>
+    /// <param name="process">The driver process.</param>
+    /// <param name="timeoutToken">A token that is canceled when the <see cref="InitializationTimeout"/> has passed.</param>
+    /// <param name="cancellationToken">A token to observe while waiting for the service to initialize.</param>
+    /// <returns><see langword="true"/> if the service is initialized; <see langword="false"/> if its process exited.</returns>
+    /// <exception cref="WebDriverException">If the service fails to start within the timeout period.</exception>
+    private async Task<bool> WaitForServiceInitializationAsync(Process process, CancellationToken timeoutToken, CancellationToken cancellationToken)
+    {
+        using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutToken);
+
+        // Whatever holds the driver's port may never answer, so watch for the exit during a request too.
+        Task exited = WaitForProcessExitAsync(process, waitCts.Token);
+        Task ready = this.WaitForSuccessfulStatusAsync(waitCts.Token);
+        await Task.WhenAny(exited, ready).ConfigureAwait(false);
+        waitCts.Cancel();
+
+        try
+        {
+            await Task.WhenAll(exited, ready).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // The one that did not finish first was canceled, or both were.
+        }
+
+        // Another process on the same port may have answered, so an answer counts only while the driver runs.
+        if (process.HasExited)
+        {
+            return false;
+        }
+
+        if (ready.Status == TaskStatus.RanToCompletion)
+        {
+            if (_logger.IsEnabled(LogEventLevel.Debug))
+            {
+                _logger.Debug($"Driver service initialized successfully and ready to accept commands at {this.ServiceUrl}");
+            }
+
+            return true;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        throw new WebDriverException($"Timed out waiting for driver service to initialize after {this.InitializationTimeout.TotalSeconds} seconds. Service URL: {this.ServiceUrl}");
+    }
+
+    private async Task WaitForSuccessfulStatusAsync(CancellationToken cancellationToken)
+    {
         using var httpClient = new HttpClient();
+        httpClient.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
         httpClient.DefaultRequestHeaders.ConnectionClose = true;
 
         Uri serviceHealthUri = new(this.ServiceUrl, new Uri(DriverCommand.Status, UriKind.Relative));
 
-        try
+        while (true)
         {
-            while (true)
+            try
             {
-                linkedCts.Token.ThrowIfCancellationRequested();
+                using var response = await httpClient.GetAsync(serviceHealthUri, cancellationToken).ConfigureAwait(false);
 
-                // If the driver service process has exited, we can exit early.
-                if (!this.IsRunning)
+                // TODO: Consider checking the content of the response to ensure that the service is fully initialized
+                // and ready to accept commands, rather than just checking for a successful status code.
+                if (response.IsSuccessStatusCode)
                 {
-                    throw new WebDriverException($"Driver service process exited unexpectedly before initialization completed. Service URL: {this.ServiceUrl}");
+                    return;
                 }
-
-                try
-                {
-                    using var response = await httpClient.GetAsync(serviceHealthUri, linkedCts.Token).ConfigureAwait(false);
-
-                    // TODO: Consider checking the content of the response to ensure that the service is fully initialized
-                    // and ready to accept commands, rather than just checking for a successful status code.
-                    if (response.IsSuccessStatusCode)
-                    {
-                        if (_logger.IsEnabled(LogEventLevel.Debug))
-                        {
-                            _logger.Debug($"Driver service initialized successfully and ready to accept commands at {this.ServiceUrl}");
-                        }
-                        return;
-                    }
-                }
-                catch (HttpRequestException)
-                {
-                    // The exception is expected, meaning driver service is not yet initialized.
-                }
-
-                // Avoid busy-waiting by introducing a small delay between polling attempts.
-                await Task.Delay(50, linkedCts.Token).ConfigureAwait(false);
             }
-        }
-        catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
-        {
-            throw new WebDriverException($"Timed out waiting for driver service to initialize after {this.InitializationTimeout.TotalSeconds} seconds. Service URL: {this.ServiceUrl}");
+            catch (HttpRequestException)
+            {
+                // The exception is expected, meaning driver service is not yet initialized.
+            }
+
+            // Avoid busy-waiting by introducing a small delay between polling attempts.
+            await Task.Delay(50, cancellationToken).ConfigureAwait(false);
         }
     }
 }

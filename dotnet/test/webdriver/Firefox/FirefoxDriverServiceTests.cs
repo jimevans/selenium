@@ -18,6 +18,8 @@
 // </copyright>
 
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using OpenQA.Selenium.Firefox;
 using OpenQA.Selenium.Internal.Logging;
 using OpenQA.Selenium.Testing.NUnit.Environment;
@@ -75,6 +77,46 @@ public class FirefoxDriverServiceTests
         }
         finally
         {
+            File.Delete(logPath);
+        }
+    }
+
+    [Test]
+    public async Task ShouldLogToFileWhenGeckoDriverStartsAgainOnAnotherPort()
+    {
+        string logPath = Path.GetTempFileName();
+        using TcpListener occupier = new(IPAddress.Loopback, 0);
+        occupier.Start();
+        int takenPort = ((IPEndPoint)occupier.LocalEndpoint).Port;
+
+        FirefoxDriverService service = FirefoxDriverService.CreateDefaultService();
+        service.LogPath = logPath;
+        service.LogLevel = FirefoxDriverLogLevel.Info;
+        int starts = 0;
+        service.DriverProcessStarting += (sender, args) =>
+        {
+            starts++;
+            if (starts == 1)
+            {
+                args.DriverServiceProcessStartInfo.Arguments =
+                    args.DriverServiceProcessStartInfo.Arguments.Replace($"{service.Port}", $"{takenPort}");
+            }
+        };
+
+        try
+        {
+            await service.StartAsync();
+
+            // Closes the log file, which DisposeAsync does not.
+            service.Dispose();
+
+            Assert.That(starts, Is.GreaterThan(1));
+            string logContent = File.ReadAllText(logPath);
+            Assert.That(logContent, Does.Contain("error: "), "The output of the first start, which failed, was not logged");
+        }
+        finally
+        {
+            service.Dispose();
             File.Delete(logPath);
         }
     }

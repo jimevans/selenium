@@ -20,7 +20,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
-using OpenQA.Selenium.Internal;
 
 namespace OpenQA.Selenium.Firefox;
 
@@ -35,6 +34,9 @@ public sealed class FirefoxDriverService : DriverService
     /// Process management fields for the log writer.
     /// </summary>
     private StreamWriter? logWriter;
+
+    // The driver's output and error streams are read on different threads, and both are written to the log.
+    private readonly object logWriterLock = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FirefoxDriverService"/> class.
@@ -266,7 +268,8 @@ public sealed class FirefoxDriverService : DriverService
     /// </remarks>
     protected override void OnDriverProcessStarting(DriverProcessStartingEventArgs eventArgs)
     {
-        if (!string.IsNullOrEmpty(this.LogPath))
+        // The driver can be started more than once if its port is taken, and the log file is locked while it is open.
+        if (!string.IsNullOrEmpty(this.LogPath) && logWriter == null)
         {
             string? directory = Path.GetDirectoryName(this.LogPath);
             if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
@@ -292,9 +295,9 @@ public sealed class FirefoxDriverService : DriverService
 
         if (!string.IsNullOrEmpty(this.LogPath))
         {
-            if (logWriter != null)
+            lock (logWriterLock)
             {
-                logWriter.WriteLine(args.Data);
+                logWriter?.WriteLine(args.Data);
             }
         }
         else
@@ -315,10 +318,13 @@ public sealed class FirefoxDriverService : DriverService
     {
         base.Dispose(disposing);
 
-        if (logWriter != null && disposing)
+        if (disposing)
         {
-            logWriter.Dispose();
-            logWriter = null;
+            lock (logWriterLock)
+            {
+                logWriter?.Dispose();
+                logWriter = null;
+            }
         }
     }
 
@@ -328,7 +334,7 @@ public sealed class FirefoxDriverService : DriverService
     /// <returns>A FirefoxDriverService that implements default settings.</returns>
     public static FirefoxDriverService CreateDefaultService()
     {
-        return new FirefoxDriverService(null, null, PortUtilities.FindFreePort());
+        return new FirefoxDriverService(null, null, port: 0);
     }
 
 
@@ -363,7 +369,7 @@ public sealed class FirefoxDriverService : DriverService
     /// <returns>A FirefoxDriverService using a random port.</returns>
     public static FirefoxDriverService CreateDefaultService(string? driverPath, string? driverExecutableFileName)
     {
-        return new FirefoxDriverService(driverPath, driverExecutableFileName, PortUtilities.FindFreePort());
+        return new FirefoxDriverService(driverPath, driverExecutableFileName, port: 0);
     }
 
     /// <summary>

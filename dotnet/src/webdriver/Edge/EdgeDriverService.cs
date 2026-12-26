@@ -18,7 +18,6 @@
 // </copyright>
 
 using OpenQA.Selenium.Chromium;
-using OpenQA.Selenium.Internal;
 
 namespace OpenQA.Selenium.Edge;
 
@@ -55,7 +54,7 @@ public sealed class EdgeDriverService : ChromiumDriverService
     /// <returns>A EdgeDriverService that implements default settings.</returns>
     public static EdgeDriverService CreateDefaultService()
     {
-        return new EdgeDriverService(null, null, PortUtilities.FindFreePort());
+        return new EdgeDriverService(null, null, port: 0);
     }
 
     /// <summary>
@@ -89,7 +88,7 @@ public sealed class EdgeDriverService : ChromiumDriverService
     /// <returns>A EdgeDriverService using a random port.</returns>
     public static EdgeDriverService CreateDefaultService(string? driverPath, string? driverExecutableFileName)
     {
-        return new EdgeDriverService(driverPath, driverExecutableFileName, PortUtilities.FindFreePort());
+        return new EdgeDriverService(driverPath, driverExecutableFileName, port: 0);
     }
 
 }

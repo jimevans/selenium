@@ -18,7 +18,6 @@
 // </copyright>
 
 using System.Text;
-using OpenQA.Selenium.Internal;
 
 namespace OpenQA.Selenium.Safari;
 
@@ -104,7 +103,7 @@ public sealed class SafariDriverService : DriverService
     /// <returns>A SafariDriverService that implements default settings.</returns>
     public static SafariDriverService CreateDefaultService()
     {
-        return new SafariDriverService(null, null, PortUtilities.FindFreePort());
+        return new SafariDriverService(null, null, port: 0);
     }
 
     /// <summary>
@@ -138,6 +137,6 @@ public sealed class SafariDriverService : DriverService
     /// <returns>A SafariDriverService using a random port.</returns>
     public static SafariDriverService CreateDefaultService(string? driverPath, string? driverExecutableFileName)
     {
-        return new SafariDriverService(driverPath, driverExecutableFileName, PortUtilities.FindFreePort());
+        return new SafariDriverService(driverPath, driverExecutableFileName, port: 0);
     }
 }

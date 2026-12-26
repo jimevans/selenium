@@ -19,7 +19,6 @@
 
 using System.Globalization;
 using System.Text;
-using OpenQA.Selenium.Internal;
 
 namespace OpenQA.Selenium.IE;
 
@@ -142,7 +141,7 @@ public sealed class InternetExplorerDriverService : DriverService
     /// <returns>A InternetExplorerDriverService that implements default settings.</returns>
     public static InternetExplorerDriverService CreateDefaultService()
     {
-        return new InternetExplorerDriverService(null, null, PortUtilities.FindFreePort());
+        return new InternetExplorerDriverService(null, null, port: 0);
     }
 
     /// <summary>
@@ -176,6 +175,6 @@ public sealed class InternetExplorerDriverService : DriverService
     /// <returns>A InternetExplorerDriverService using a random port.</returns>
     public static InternetExplorerDriverService CreateDefaultService(string? driverPath, string? driverExecutableFileName)
     {
-        return new InternetExplorerDriverService(driverPath, driverExecutableFileName, PortUtilities.FindFreePort());
+        return new InternetExplorerDriverService(driverPath, driverExecutableFileName, port: 0);
     }
 }
