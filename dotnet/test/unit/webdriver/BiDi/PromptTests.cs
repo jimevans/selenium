@@ -267,6 +267,54 @@ public class PromptTests : BiDiTestFixture
         });
     }
 
+    [Test]
+    public async Task ShouldWaitForANavigationThatClosingAPromptLetsBegin()
+    {
+        RemoteWebDriver driver = await CreateDriverWithPromptAsync("alert", UnhandledPromptBehavior.Ignore);
+        TaskCompletionSource<bool> asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        RemoteEnd.Answer("script.callFunction", parameters =>
+        {
+            Assert.That((string)parameters["arguments"][0]["value"], Is.EqualTo("hasNavigated"));
+            asked.TrySetResult(true);
+            return Task.FromResult<JsonNode>(FakeRemoteEnd.CreateScriptResult("true"));
+        });
+
+        Task dismissal = (await driver.SwitchTo().AlertAsync()).DismissAsync();
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await RemoteEnd.SendNavigationEventAsync("navigationStarted", "navigation-1");
+        Assert.That(dismissal.IsCompleted, Is.False);
+        await RemoteEnd.SendNavigationEventAsync("load", "navigation-1");
+
+        await dismissal.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    [Test]
+    public async Task ShouldWaitForTheNavigationOfAScriptThatMayHaveSubmittedAForm()
+    {
+        RemoteWebDriver driver = await CreateDriverAsync();
+        TaskCompletionSource<bool> asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        RemoteEnd.Answer("script.callFunction", parameters =>
+        {
+            if ((string)parameters["arguments"][0]["value"] == "hasNavigated")
+            {
+                asked.TrySetResult(true);
+                return Task.FromResult<JsonNode>(FakeRemoteEnd.CreateScriptResult("true"));
+            }
+
+            JsonObject answer = FakeRemoteEnd.CreateScriptResult("null");
+            answer["result"]["value"][1] = new JsonObject { ["type"] = "null" };
+            return Task.FromResult<JsonNode>(answer);
+        });
+
+        Task script = driver.ExecuteScriptAsync("document.forms[0].submit()");
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await RemoteEnd.SendNavigationEventAsync("navigationStarted", "navigation-1");
+        Assert.That(script.IsCompleted, Is.False);
+        await RemoteEnd.SendNavigationEventAsync("load", "navigation-1");
+
+        await script.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
     private async Task<RemoteWebDriver> CreateDriverWithPromptAsync(string type, UserPromptHandler behavior)
     {
         RemoteWebDriver driver = await CreateDriverAsync(new ChromeOptions { UnhandledPromptBehavior = behavior });

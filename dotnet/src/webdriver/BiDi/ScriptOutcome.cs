@@ -23,5 +23,5 @@ namespace OpenQA.Selenium.BiDi;
 /// What came of running a script.
 /// </summary>
 /// <param name="Value">The result, in classic shapes.</param>
-/// <param name="HasNavigated">Whether the script began a navigation.</param>
-internal sealed record ScriptOutcome(object? Value, bool HasNavigated);
+/// <param name="HasNavigated">Whether the script began a navigation, or <see langword="null"/> if it may have submitted a form.</param>
+internal sealed record ScriptOutcome(object? Value, bool? HasNavigated);

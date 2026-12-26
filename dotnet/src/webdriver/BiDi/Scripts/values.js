@@ -56,7 +56,7 @@ export function readArguments(json, nodes) {
   })
 }
 
-// Creates an answer: a status, whether a navigation began, then either the result as JSON text followed by the nodes
+// Creates an answer: a status, whether a navigation began (null if that is not known yet), then either the result as JSON text followed by the nodes
 // it refers to, or a message.
 export function createAnswer(result, navigated) {
   const nodes = []

@@ -164,11 +164,13 @@ internal sealed class PromptCommands : ICommandGroup
             {
                 _logger.Debug($"Input interrupted by a prompt ended with an error: {ex.ProtocolErrorMessage}");
             }
+        }
 
-            if (this.session.State.Exists(this.session.CurrentContext))
-            {
-                await this.settler.SettleAsync(activityBefore, null, cancellationToken).ConfigureAwait(false);
-            }
+        // A script or a timer that opened the prompt goes on too, and can also begin a navigation. Firefox may never
+        // answer a command that navigates while another navigation is under way.
+        if (this.session.State.Exists(this.session.CurrentContext))
+        {
+            await this.settler.SettleAsync(activityBefore, null, cancellationToken).ConfigureAwait(false);
         }
 
         return true;

@@ -26,9 +26,9 @@ export function startCounting() {
   }
   globalThis.navigation.addEventListener('navigate', (event) => {
     // The page can cancel a navigation, and a download never shows a page. Both are known once its own listeners have
-    // run.
+    // run. Nor is there a page to wait for if the document stays the same.
     queueMicrotask(() => {
-      if (!event.defaultPrevented && event.downloadRequest == null) {
+      if (!event.defaultPrevented && event.downloadRequest == null && !event.destination.sameDocument) {
         count++
       }
     })
@@ -40,10 +40,13 @@ export function resetNavigations() {
   count = 0
 }
 
-// Lets the page's pending zero-delay work run, then says whether a navigation has begun.
+// Lets the page's pending zero-delay work run, then says whether a navigation has begun since the last time this was
+// asked. A navigation that led nowhere is so reported only once.
 export async function hasNavigated() {
   await new Promise((resolve) => setTimeout(() => setTimeout(resolve, 0), 0))
-  return count > 0
+  const navigated = count > 0
+  count = 0
+  return navigated
 }
 
 // Marks the document, so that getMarkedState can tell when another has taken its place. The mark is different each

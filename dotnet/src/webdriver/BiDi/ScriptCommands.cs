@@ -96,9 +96,9 @@ internal sealed class ScriptCommands : ICommandGroup
         object?[] arguments = ((IEnumerable)parameters["args"]!).Cast<object?>().ToArray();
         ScriptOutcome? outcome = await this.scripts.RunUserScriptAsync(script, arguments, usesCallback, cancellationToken, context, sandbox).ConfigureAwait(false);
         // Only the current window's navigation is waited for, as after any other command.
-        if (outcome is { HasNavigated: true } && context == this.session.CurrentContext)
+        if (outcome is { HasNavigated: not false } && context == this.session.CurrentContext)
         {
-            await this.settler.SettleAsync(activityBefore, true, cancellationToken).ConfigureAwait(false);
+            await this.settler.SettleAsync(activityBefore, outcome.HasNavigated, cancellationToken).ConfigureAwait(false);
         }
 
         return outcome?.Value;

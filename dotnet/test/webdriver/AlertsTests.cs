@@ -243,6 +243,21 @@ public class AlertsTests : DriverTestFixture
         Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Testing Alerts"));
     }
 
+    [TestCase("alert('cheese'); HTMLFormElement.prototype.submit.call(document.forms[0]);")]
+    [TestCase("alert('cheese'); location.href = document.forms[0].action;")]
+    [TestCase("setTimeout(() => { alert('cheese'); location.href = document.forms[0].action; }, 0);")]
+    public async Task ShouldWaitForThePageThatClosingAnAlertLeadsTo(string script)
+    {
+        RequireBiDi();
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("form_handling_js_submit.html"));
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(script);
+        IAlert alert = await WaitForAsync<IAlert>(AlertToBePresent, "No alert found");
+
+        await alert.DismissAsync();
+
+        Assert.That(await Driver.GetUrlAsync(), Does.Contain("submitted_page.html"));
+    }
+
     [Test]
     public async Task SwitchingToMissingAlertThrows()
     {

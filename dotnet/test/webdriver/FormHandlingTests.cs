@@ -318,6 +318,17 @@ public class FormHandlingTests : DriverTestFixture
     }
 
     [Test]
+    public async Task ShouldWaitForTheNextPageAfterSubmittingAForm()
+    {
+        RequireBiDi();
+        await Driver.Navigate().GoToUrlAsync(Urls.FormsPage);
+
+        await (await Driver.FindElementAsync(By.Name("login"))).SubmitAsync();
+
+        Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("We Arrive Here"));
+    }
+
+    [Test]
     public async Task CanClickOnASubmitButton()
     {
         await CheckSubmitButton("internal_explicit_submit");

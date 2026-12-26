@@ -240,7 +240,7 @@ internal sealed class ScriptRunner
         }
 
         string status = values[0].As<StringRemoteValue>().Value;
-        bool hasNavigated = values[1].As<BooleanRemoteValue>().Value;
+        bool? hasNavigated = (values[1] as BooleanRemoteValue)?.Value;
         string content = values[2].As<StringRemoteValue>().Value;
         if (status != "ok")
         {

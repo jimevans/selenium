@@ -21,11 +21,17 @@ import { createAnswer, createErrorAnswer, readArguments } from './values.js'
 
 // values holds the arguments as JSON text, followed by the nodes that it refers to.
 export default async function callInPage(script, [json, ...nodes], usesCallback) {
+  // Null means that it is not known yet, and the page has to be asked.
   let navigated = false
   const onNavigate = (event) =>
     queueMicrotask(() => {
       navigated = navigated || (!event.defaultPrevented && event.downloadRequest == null)
     })
+  // A form that a script submits navigates only after the script has ended. This event comes at once. It bubbles, and
+  // also comes when a page only reads a form, so it proves nothing by itself.
+  const onFormData = () => {
+    navigated = navigated || null
+  }
   const canListen = globalThis.navigation && navigation.addEventListener
   let values
   try {
@@ -36,6 +42,7 @@ export default async function callInPage(script, [json, ...nodes], usesCallback)
   if (canListen) {
     navigation.addEventListener('navigate', onNavigate)
   }
+  addEventListener('formdata', onFormData, true)
   try {
     // An error from the script itself is left to fail the BiDi command, which reports its stack frames.
     const result = usesCallback ? await callWithCallback(script, values) : await script.apply(window, values)
@@ -45,6 +52,7 @@ export default async function callInPage(script, [json, ...nodes], usesCallback)
       return createErrorAnswer(error, navigated)
     }
   } finally {
+    removeEventListener('formdata', onFormData, true)
     if (canListen) {
       navigation.removeEventListener('navigate', onNavigate)
     }
