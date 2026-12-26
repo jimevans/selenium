@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\webdriver\Selenium.WebDriver.csproj" />
+    <ProjectReference Include="..\..\testing.webserver\Selenium.Testing.WebServer.csproj" />
   </ItemGroup>
 
 </Project>

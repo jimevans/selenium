@@ -19,9 +19,11 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
@@ -49,13 +51,25 @@ public class AppServer : IAsyncDisposable
 
         var certificate = GenerateSelfSignedCertificate();
 
+        List<Socket> httpSockets = BindLoopbackPort();
+        List<Socket> httpsSockets = BindLoopbackPort();
+        Dictionary<EndPoint, Socket> sockets = httpSockets.Concat(httpsSockets).ToDictionary(socket => socket.LocalEndPoint!);
+
+        builder.WebHost.UseSockets(options => options.CreateBoundListenSocket = endpoint => sockets[endpoint]);
         builder.WebHost.ConfigureKestrel(options =>
         {
-            options.Listen(IPAddress.Loopback, 0);
-            options.Listen(IPAddress.Loopback, 0, listenOptions =>
+            foreach (Socket socket in httpSockets)
             {
-                listenOptions.UseHttps(certificate);
-            });
+                options.Listen((IPEndPoint)socket.LocalEndPoint!);
+            }
+
+            foreach (Socket socket in httpsSockets)
+            {
+                options.Listen((IPEndPoint)socket.LocalEndPoint!, listenOptions =>
+                {
+                    listenOptions.UseHttps(certificate);
+                });
+            }
         });
         builder.Services.AddDirectoryBrowser();
 
@@ -93,10 +107,10 @@ public class AppServer : IAsyncDisposable
             });
         }
 
-        await _app.StartAsync();
+        int httpPort = ((IPEndPoint)httpSockets[0].LocalEndPoint!).Port;
+        int httpsPort = ((IPEndPoint)httpsSockets[0].LocalEndPoint!).Port;
 
-        int httpPort = new Uri(_app.Urls.First(u => u.StartsWith("http://"))).Port;
-        int httpsPort = new Uri(_app.Urls.First(u => u.StartsWith("https://"))).Port;
+        await _app.StartAsync();
 
         var httpUrl = $"http://localhost:{httpPort}";
         var httpsUrl = $"https://localhost:{httpsPort}";
@@ -119,6 +133,47 @@ public class AppServer : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await StopAsync();
+    }
+
+    /// <summary>
+    /// Binds a free port on the IPv4 loopback address, and the same one on the IPv6 loopback address if there is one.
+    /// The pages' addresses say "localhost", which can mean either, so a process that held the port on the other address
+    /// would get some of the requests.
+    /// </summary>
+    private static List<Socket> BindLoopbackPort()
+    {
+        const int maximumAttempts = 50;
+        for (int attempt = 1; ; attempt++)
+        {
+            Socket ipv4 = Bind(IPAddress.Loopback, 0);
+            try
+            {
+                return [ipv4, Bind(IPAddress.IPv6Loopback, ((IPEndPoint)ipv4.LocalEndPoint!).Port)];
+            }
+            catch (SocketException e) when (e.SocketErrorCode is SocketError.AddressAlreadyInUse or SocketError.AccessDenied && attempt < maximumAttempts)
+            {
+                ipv4.Dispose();
+            }
+            catch (SocketException e) when (e.SocketErrorCode is SocketError.AddressNotAvailable or SocketError.AddressFamilyNotSupported)
+            {
+                return [ipv4];
+            }
+        }
+    }
+
+    private static Socket Bind(IPAddress address, int port)
+    {
+        Socket socket = new(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
+        try
+        {
+            socket.Bind(new IPEndPoint(address, port));
+            return socket;
+        }
+        catch (SocketException)
+        {
+            socket.Dispose();
+            throw;
+        }
     }
 
     private void MapEndpoints(IEndpointRouteBuilder endpoints)
