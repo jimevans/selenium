@@ -100,6 +100,72 @@ public class AlertHandlerTests : BiDiTestFixture
     }
 
     [Test]
+    public async Task ShouldWaitBeforeTheNextCommandForANavigationThatClosingTheAlertLetsBegin()
+    {
+        RemoteWebDriver driver = await CreateDriverAsync();
+        TaskCompletionSource<bool> closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await driver.Alerts.AddHandlerAsync(async alert =>
+        {
+            await alert.AcceptAsync();
+            closed.SetResult(true);
+        });
+        TaskCompletionSource<bool> asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        RemoteEnd.Answer("script.callFunction", parameters =>
+        {
+            if ((string)parameters["arguments"][0]["value"] == "hasNavigated")
+            {
+                asked.TrySetResult(true);
+            }
+
+            return Task.FromResult<JsonNode>(FakeRemoteEnd.CreateScriptResult("true"));
+        });
+        await OpenPromptAsync(driver, "alert");
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Task command = driver.GetTitleAsync();
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await RemoteEnd.SendNavigationEventAsync("navigationStarted", "navigation-1");
+        Assert.That(command.IsCompleted, Is.False);
+        await RemoteEnd.SendNavigationEventAsync("load", "navigation-1");
+
+        await command.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    [Test]
+    public async Task ShouldWaitForANavigationWhoseStartWasNotAnnounced()
+    {
+        RemoteWebDriver driver = await CreateDriverAsync();
+        TaskCompletionSource<bool> closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await driver.Alerts.AddHandlerAsync(async alert =>
+        {
+            await alert.AcceptAsync();
+            closed.SetResult(true);
+        });
+        TaskCompletionSource<bool> asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        RemoteEnd.Answer("script.callFunction", parameters =>
+        {
+            if ((string)parameters["arguments"][0]["value"] == "hasNavigated")
+            {
+                // Firefox never answers a script that a navigation cuts off.
+                asked.TrySetResult(true);
+                return new TaskCompletionSource<JsonNode>().Task;
+            }
+
+            return Task.FromResult<JsonNode>(FakeRemoteEnd.CreateScriptResult("true"));
+        });
+        await OpenPromptAsync(driver, "beforeunload");
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Task command = driver.GetTitleAsync();
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await RemoteEnd.SendNavigationEventAsync("navigationCommitted", "navigation-1");
+        Assert.That(command.IsCompleted, Is.False);
+        await RemoteEnd.SendNavigationEventAsync("load", "navigation-1");
+
+        await command.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    [Test]
     public async Task ShouldCallOnlyTheNewestHandler()
     {
         RemoteWebDriver driver = await CreateDriverAsync();

@@ -17,6 +17,7 @@
 // under the License.
 // </copyright>
 
+using System.Collections.Concurrent;
 using System.Globalization;
 using OpenQA.Selenium.Internal.Logging;
 using WebDriverBiDi;
@@ -43,6 +44,7 @@ internal sealed class AlertHandlers
     private readonly EventQueue events;
     private readonly object registrationLock = new();
     private readonly List<Registration> registrations = [];
+    private readonly ConcurrentDictionary<string, long> activityBeforeClosing = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AlertHandlers"/> class.
@@ -189,6 +191,18 @@ internal sealed class AlertHandlers
     }
 
     /// <summary>
+    /// Takes the record that a prompt in a window was closed here, after which the page may have begun a navigation that
+    /// nothing has waited for.
+    /// </summary>
+    /// <param name="windowId">The window.</param>
+    /// <returns>The window's activity count before the last such prompt closed, or <see langword="null"/> if none has
+    /// closed since the last call.</returns>
+    public long? TakeActivityBeforeClosing(string windowId)
+    {
+        return this.activityBeforeClosing.TryRemove(windowId, out long activity) ? activity : null;
+    }
+
+    /// <summary>
     /// Stores text to type into a prompt, which is sent when it is accepted.
     /// </summary>
     /// <param name="prompt">The prompt.</param>
@@ -224,6 +238,8 @@ internal sealed class AlertHandlers
             command.UserText = prompt.TypedText ?? prompt.DefaultValue ?? string.Empty;
         }
 
+        // Recorded before the prompt can close, so that no command finds it closed without knowing this.
+        this.activityBeforeClosing[prompt.WindowId] = this.session.State.GetActivityCount(prompt.WindowId);
         try
         {
             await this.session.Connection.BrowsingContext.HandleUserPromptAsync(command, null, cancellationToken).ConfigureAwait(false);

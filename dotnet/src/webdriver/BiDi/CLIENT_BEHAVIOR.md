@@ -229,6 +229,9 @@ for the prompt's window is called, and the unhandled prompt behavior does not ap
   that opened a confirm returns the answer. If it leaves the prompt open, treat that as under `ignore`.
 - **A command that the handler sends must not wait for the handler**, nor for the command that is waiting for it. Fail
   one that needs the prompt's window at once with "unexpected alert open", since the browser cannot run it.
+- **Look for a navigation before the next command**, once a handler has closed a prompt, as whenever a prompt closes. The
+  handler must not wait for it, since a command may be waiting for the handler. Observed in Firefox: without that, a
+  navigate command sent right after a handler closed a timer's alert was never answered in 12 of 24 tries.
 - **Limit the wait.** A handler that waits for the test, which waits for the handler, never finishes. After the
   command timeout, fail the waiting command, and treat the prompt as left open from then on.
 - **Run handlers away from the thread that delivers events.** Closing a prompt waits for the event that says it has

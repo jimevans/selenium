@@ -371,6 +371,11 @@ internal sealed class BiDiCommandRunner
         await this.prompts.HandleUnexpectedPromptAsync(cancellationToken).ConfigureAwait(false);
         if (!HttpFallback.IsIndependentOfPage(commandName) && !this.fallback.UsesChromeContext)
         {
+            while (await this.prompts.SettleAfterHandlerAsync(cancellationToken).ConfigureAwait(false))
+            {
+                await this.prompts.HandleUnexpectedPromptAsync(cancellationToken).ConfigureAwait(false);
+            }
+
             await this.waiter.WaitForPageAsync(cancellationToken).ConfigureAwait(false);
         }
     }

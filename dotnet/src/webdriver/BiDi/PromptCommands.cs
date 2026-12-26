@@ -52,6 +52,30 @@ internal sealed class PromptCommands : ICommandGroup
     }
 
     /// <summary>
+    /// Waits for the navigation that the page may have begun once an alert handler closed a prompt in the current window.
+    /// The handler does not wait for it itself, because a command may be waiting for the handler.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels the wait.</param>
+    /// <returns><see langword="true"/> if there was a closed prompt to look into, in which case another prompt may be
+    /// open now.</returns>
+    public async Task<bool> SettleAfterHandlerAsync(CancellationToken cancellationToken)
+    {
+        string window = this.session.CurrentWindow;
+        if (this.session.Alerts.TakeActivityBeforeClosing(window) is not { } activityBefore || !this.session.State.Exists(this.session.CurrentContext))
+        {
+            return false;
+        }
+
+        // A navigation that has been announced needs no question. Every command waits for those.
+        if (this.session.State.GetActivityCount(window) == activityBefore)
+        {
+            await this.settler.SettleAsync(this.session.State.GetActivityCount(this.session.CurrentContext), null, cancellationToken).ConfigureAwait(false);
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Applies the unhandled prompt behavior, if a prompt is open that the command did not expect. A prompt that an
     /// alert handler is running for is waited for first; one that a handler left open is treated as under "ignore".
     /// </summary>

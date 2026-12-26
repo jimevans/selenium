@@ -112,6 +112,25 @@ public class AlertHandlerTests : DriverTestFixture
         Assert.That(await Driver.GetTitleAsync(), Is.EqualTo("Testing Alerts"));
     }
 
+    [TestCase("alert('cheese'); HTMLFormElement.prototype.submit.call(document.forms[0]);")]
+    [TestCase("setTimeout(() => { alert('cheese'); HTMLFormElement.prototype.submit.call(document.forms[0]); }, 0);")]
+    [TestCase("setTimeout(() => { alert('cheese'); location.href = document.forms[0].action; }, 0);")]
+    public async Task ShouldWaitForThePageThatAnAlertClosedByAHandlerLeadsTo(string script)
+    {
+        await Driver.Navigate().GoToUrlAsync(Urls.WhereIs("form_handling_js_submit.html"));
+        TaskCompletionSource<bool> closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using AlertHandler handler = await alerts.AddHandlerAsync(async alert =>
+        {
+            await alert.AcceptAsync();
+            closed.SetResult(true);
+        });
+
+        await ((IJavaScriptExecutor)Driver).ExecuteScriptAsync(script);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.That(await Driver.GetUrlAsync(), Does.Contain("submitted_page.html"));
+    }
+
     [Test]
     public async Task ShouldCallOnlyTheNewestHandler()
     {
