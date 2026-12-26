@@ -156,10 +156,20 @@ internal sealed class BrowserState
         });
     }
 
-    public void NavigationCommitted(string id, string url)
+    public void NavigationCommitted(string id, string? navigationId, string url)
     {
         this.UpdateContext(id, context =>
         {
+            // The start of a navigation can go unannounced, or be announced in a form that cannot be read. This is then
+            // the first sign of it, and its page is still to load.
+            if (!context.IsNavigating && navigationId is not null && navigationId != context.NavigationId)
+            {
+                this.TotalActivityCount++;
+                context.ActivityCount++;
+                context.IsNavigating = true;
+                context.NavigationId = navigationId;
+            }
+
             context.Url = url;
             context.CommitCount++;
             context.ElementIds.Clear();

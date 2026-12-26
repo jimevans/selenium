@@ -289,6 +289,29 @@ public class PromptTests : BiDiTestFixture
     }
 
     [Test]
+    public async Task ShouldWaitForANavigationWhoseStartWasNotAnnounced()
+    {
+        RemoteWebDriver driver = await CreateDriverWithPromptAsync("alert", UnhandledPromptBehavior.Ignore);
+        TaskCompletionSource<bool> asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        RemoteEnd.Answer("script.callFunction", parameters =>
+        {
+            Assert.That((string)parameters["arguments"][0]["value"], Is.EqualTo("hasNavigated"));
+
+            // Firefox never answers a script that a navigation cuts off.
+            asked.TrySetResult(true);
+            return new TaskCompletionSource<JsonNode>().Task;
+        });
+
+        Task dismissal = (await driver.SwitchTo().AlertAsync()).DismissAsync();
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await RemoteEnd.SendNavigationEventAsync("navigationCommitted", "navigation-1");
+        Assert.That(dismissal.IsCompleted, Is.False);
+        await RemoteEnd.SendNavigationEventAsync("load", "navigation-1");
+
+        await dismissal.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    [Test]
     public async Task ShouldWaitForTheNavigationOfAScriptThatMayHaveSubmittedAForm()
     {
         RemoteWebDriver driver = await CreateDriverAsync();
