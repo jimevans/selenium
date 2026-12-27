@@ -315,9 +315,10 @@ public class ExecutingAsyncJavascriptTests : DriverTestFixture
     [Test]
     public async Task ThrowsIfAlertHappensDuringScript()
     {
-        await Driver.Navigate().GoToUrlAsync(Urls.SlowLoadingAlertPage);
+        await OpenPageThatAlertsDuringAScriptAsync();
         await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromSeconds(5));
-        await ((IJavaScriptExecutor)Driver).ExecuteAsyncScriptAsync("setTimeout(arguments[0], 1000);");
+        await ((IJavaScriptExecutor)Driver).ExecuteAsyncScriptAsync(
+            "addEventListener('alertclosed', arguments[0]); document.documentElement.dataset.script = 'running';");
         Assert.That(async () => await Driver.GetTitleAsync(), Throws.InstanceOf<UnhandledAlertException>());
 
         // Shouldn't throw
@@ -339,13 +340,30 @@ public class ExecutingAsyncJavascriptTests : DriverTestFixture
     [Test]
     public async Task ThrowsIfAlertHappensDuringScriptWhichTimesOut()
     {
-        await Driver.Navigate().GoToUrlAsync(Urls.SlowLoadingAlertPage);
+        await OpenPageThatAlertsDuringAScriptAsync();
         await Driver.Manage().Timeouts().SetAsynchronousJavaScriptAsync(TimeSpan.FromSeconds(5));
-        await ((IJavaScriptExecutor)Driver).ExecuteAsyncScriptAsync("");
+        await ((IJavaScriptExecutor)Driver).ExecuteAsyncScriptAsync("document.documentElement.dataset.script = 'running';");
         Assert.That(async () => await Driver.GetTitleAsync(), Throws.InstanceOf<UnhandledAlertException>());
 
         // Shouldn't throw
         string title = await Driver.GetTitleAsync();
+    }
+
+    /// <summary>
+    /// Opens a page that shows an alert itself, but only once a script says that it is running. An alert that opened
+    /// a fixed time after the page loaded could come before the script on a slow machine.
+    /// </summary>
+    private Task OpenPageThatAlertsDuringAScriptAsync()
+    {
+        return Driver.Navigate().GoToUrlAsync(Urls.CreateInlinePage(new InlinePage()
+            .WithScripts(
+                "const timer = setInterval(() => {",
+                "  if (document.documentElement.dataset.script === 'running') {",
+                "    clearInterval(timer);",
+                "    alert('Look, an alert!');",
+                "    dispatchEvent(new Event('alertclosed'));",
+                "  }",
+                "}, 10);")));
     }
 
     [Test]
