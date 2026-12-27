@@ -322,6 +322,9 @@ public class FormHandlingTests : DriverTestFixture
         string text = await alert.GetTextAsync();
         await alert.DismissAsync();
 
+        // The form is submitted once the alert has closed, and its page must not arrive during the next test.
+        await WaitForAsync(async () => (await Driver.GetUrlAsync()).Contains("submitted_page.html"), "The form was not submitted");
+
         Assert.That(text, Is.EqualTo("Tasty cheese"));
     }
 
