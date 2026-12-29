@@ -18,6 +18,8 @@
 // </copyright>
 
 using System.Collections.Concurrent;
+using System.Text.Json;
+using OpenQA.Selenium.Internal;
 using WebDriverBiDi;
 using WebDriverBiDi.Chromium.Cdp;
 
@@ -81,7 +83,7 @@ internal sealed class CdpCommands : ICommandGroup
                 return null;
             }
 
-            return ReadValue((await call.ConfigureAwait(false)).Result);
+            return ReadResult((await call.ConfigureAwait(false)).ResultJson);
         }
         catch (WebDriverBiDiErrorResponseException ex)
         {
@@ -126,16 +128,15 @@ internal sealed class CdpCommands : ICommandGroup
     }
 
     /// <summary>
-    /// Copies a value into the types that classic commands return.
+    /// Reads a result in the same way as the responses to classic commands, so that it has the same types.
     /// </summary>
-    private static object? ReadValue(object? value)
+    private static object? ReadResult(ReadOnlyMemory<byte> json)
     {
-        return value switch
-        {
-            IReadOnlyDictionary<string, object?> properties => properties.ToDictionary(property => property.Key, property => ReadValue(property.Value)),
-            IReadOnlyList<object?> items => items.Select(ReadValue).ToArray(),
-            _ => value,
-        };
+        // The library has already limited the depth. The usual limit of 64 is too low for a whole document, which
+        // DOM.getDocument returns with two levels of JSON for each level of elements.
+        Utf8JsonReader reader = new(json.Span, new JsonReaderOptions { MaxDepth = int.MaxValue });
+        reader.Read();
+        return new ResponseValueJsonConverter().Read(ref reader, typeof(object), ResponseJsonSerializerContext.Default.Options);
     }
 
     /// <summary>

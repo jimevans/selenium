@@ -78,6 +78,33 @@ public class CdpCommandTests : BiDiTestFixture
         Assert.That(((Dictionary<string, object>)properties["object"])["flag"], Is.True);
     }
 
+    [Test]
+    public async Task ShouldReturnDeeplyNestedResults()
+    {
+        // The whole document that DOM.getDocument returns nests twice for each level of elements.
+        const int Depth = 200;
+        answer = () =>
+        {
+            JsonObject node = new() { ["name"] = "innermost" };
+            for (int i = 0; i < Depth; i++)
+            {
+                node = new JsonObject { ["child"] = node };
+            }
+
+            return node;
+        };
+        RemoteWebDriver driver = await CreateChromiumDriverAsync();
+
+        object result = await ExecuteCdpCommandAsync(driver, "Some.command", []);
+
+        for (int i = 0; i < Depth; i++)
+        {
+            result = ((Dictionary<string, object>)result)["child"];
+        }
+
+        Assert.That(((Dictionary<string, object>)result)["name"], Is.EqualTo("innermost"));
+    }
+
     [TestCase("'Some.command' wasn't found", typeof(NotImplementedException))]
     [TestCase("Invalid parameters", typeof(WebDriverArgumentException))]
     [TestCase("Cannot navigate to invalid URL", typeof(WebDriverArgumentException))]
